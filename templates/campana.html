@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="es" data-modo="{{ orco_modo }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Campaña · O.R.C.O.</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/orco.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/campana.css') }}">
+</head>
+<body>
+{% set orco_activo = "campana" %}{% include "layout/orco_barra.html" %}
+
+<aside id="lado" aria-label="Notas de la campaña">
+  <div class="buscar"><i data-i="search"></i><input id="buscar" type="search" placeholder="Buscar notas y texto…" autocomplete="off"></div>
+  <div id="resultados" hidden></div>
+  <section id="accesos" aria-label="Accesos de la campaña"></section>
+  <div class="cab"><span>Notas · <span id="raizNombre"></span></span><button id="nuevaBtn" class="boton-mini" title="Nueva nota (Ctrl+Alt+N)"><i data-i="plus"></i>Nueva</button></div>
+  <nav id="arbol"></nav>
+</aside>
+
+<main id="centro">
+  <div class="titulo">
+    <div class="ruta" id="miga">Elige una nota a la izquierda</div>
+    <div class="pest" role="tablist">
+      <button id="modoEditar" aria-pressed="true"><i data-i="pencil"></i>Editar</button>
+      <button id="modoLeer" aria-pressed="false"><i data-i="eye"></i>Leer</button>
+    </div>
+    <button id="proyectar" class="boton-mini" title="Enseñar la nota (o lo seleccionado) en la pantalla de jugadores"><i data-i="monitor"></i>Proyectar</button>
+  </div>
+  <article class="hoja">
+    <div id="editor" hidden></div>
+    <div id="lectura" class="md" hidden></div>
+    <div id="vacio" class="vacio">
+      <h2>Campaña</h2>
+      <p>Las notas son ficheros Markdown de tu carpeta de campañas: lo que escribas aquí se ve igual en Obsidian, y al revés.</p>
+      <ul>
+        <li><b>[[</b> enlaza otra nota; clic en el enlace (o Ctrl+clic en la línea donde escribes) para abrirla.</li>
+        <li>Las marcas de Markdown se esconden salvo en la línea donde está el cursor.</li>
+        <li><b>- [ ]</b> crea una casilla que se marca con un clic.</li>
+        <li>Se guarda solo. Si Obsidian cambia la misma nota a la vez, te avisa.</li>
+      </ul>
+    </div>
+  </article>
+</main>
+
+<aside id="info" aria-label="Propiedades y enlaces">
+  <section>
+    <div class="cab"><span>Propiedades</span></div>
+    <div id="chips"></div>
+    <textarea id="props" spellcheck="false" placeholder="clave: valor&#10;tipo: PNJ&#10;lugar: &quot;[[Saloburgo]]&quot;"></textarea>
+    <p class="nota">El frontmatter YAML de la nota (lo que Obsidian llama propiedades).</p>
+  </section>
+  <section>
+    <div class="cab"><span>Enlazan aquí</span><b id="numEnlaces"></b></div>
+    <div id="entrantes"><p class="nota">—</p></div>
+  </section>
+</aside>
+
+<dialog id="dNueva">
+  <h2>Nueva nota</h2>
+  <label>Nombre <input id="nNombre" maxlength="120" placeholder="p. ej. Sesión 4 — El vado de las sales"></label>
+  <label>Carpeta <select id="nCarpeta"></select></label>
+  <label>Plantilla <select id="nPlantilla">
+    <option value="vacia">En blanco</option><option value="sesion">Sesión</option><option value="pj">PJ</option>
+    <option value="pnj">PNJ</option><option value="lugar">Lugar</option><option value="faccion">Facción</option></select></label>
+  <div class="pie"><span id="nAviso"></span><button id="nCancelar">Cancelar</button><button id="nCrear" class="fuerte">Crear</button></div>
+</dialog>
+
+<dialog id="dConflicto">
+  <h2><i data-i="triangle-alert"></i>La nota ha cambiado fuera</h2>
+  <p>Mientras la editabas, alguien (Obsidian u otro dispositivo) guardó otra versión de <b id="cNombre"></b>.</p>
+  <div class="pie"><button id="cSuya">Usar la otra versión</button><button id="cMia" class="fuerte">Guardar la mía encima</button></div>
+</dialog>
+
+<script src="{{ url_for('static', filename='js/orco-iconos.js') }}"></script>
+<script src="{{ url_for('static', filename='js/orco-tema.js') }}"></script>
+<script src="{{ url_for('static', filename='vendor/orco-editor.js') }}"></script>
+<script src="{{ url_for('static', filename='js/campana.js') }}"></script>
+</body>
+</html>

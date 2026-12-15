@@ -1,0 +1,54 @@
+# ── Entorno Python ───────────────────────────────────────────────────────────
+venv/
+__pycache__/
+*.py[cod]
+*.pyo
+.env
+
+# ── Datos de instancia (base de datos, configs, secretos) ────────────────────
+instance/
+chroma_db/
+
+# ── Contenido con copyright (libros de rol) ───────────────────────────────────
+# Los directorios resources/ contienen texto extraído de manuales con derechos.
+# Cada usuario añade su propio contenido tras clonar.
+resources/
+
+# ── Imágenes con copyright ────────────────────────────────────────────────────
+static/img/monsters/
+static/img/players/
+static/portrait/
+
+# ── Contenido subido por el usuario ──────────────────────────────────────────
+static/uploads/
+
+# ── PDFs y material de campaña con copyright ─────────────────────────────────
+*.pdf
+*.avif
+distress-signal.html
+tripulacion-ids.html
+
+# ── Estado de runtime (no es código) ─────────────────────────────────────────
+game_state.json
+
+# ── Logs y temporales ────────────────────────────────────────────────────────
+*.log
+*.sqlite
+*.db
+.DS_Store
+
+# Worktree de O.R.C.O.: enlaces simbólicos al venv y a resources de la copia principal
+/venv
+/resources
+frontend/node_modules/
+/static/img/monsters
+/static/img/players
+/static/portrait
+/static/uploads
+
+# ── Tablas de reglas del usuario (derechos de autor) ───────────────────────────
+datos_locales/*
+!datos_locales/LEEME.md
+
+# ── Secretos de la campaña (sustituciones para preparar_ejemplo.py) ────────────
+tools/secretos_locales.py

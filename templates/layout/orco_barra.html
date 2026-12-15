@@ -1,0 +1,13 @@
+{# Barra común de O.R.C.O.: {% set orco_activo = "campana" %}{% include "layout/orco_barra.html" %} #}
+<header class="orco-barra">
+  <a class="marca" href="/campana" title="Organizador Rolero de Campañas OSR"><i data-i="orco"></i><div><b>O.R.C.O.</b><small>Campañas OSR</small></div></a>
+  <nav aria-label="Módulos">
+    <a href="/master"{% if orco_activo == "mesa" %} aria-current="page"{% endif %}><i data-i="swords"></i>Mesa</a>
+    <a href="/campana"{% if orco_activo == "campana" %} aria-current="page"{% endif %}><i data-i="scroll-text"></i>Campaña</a>
+    <a href="/mapa/"{% if orco_activo == "mapa" %} aria-current="page"{% endif %}><i data-i="map"></i>Mapa</a>
+    <a href="/player/screen" target="_blank" rel="noopener"><i data-i="monitor"></i>Pantalla</a>
+  </nav>
+  <div class="hueco"></div>
+  <div class="estado"><span>Tema</span><select class="orco-tema" aria-label="Tema" title="Tema de O.R.C.O."><option value="claro">Claro</option><option value="oscuro">Oscuro</option><option value="auto">Automático</option><option value="tomo">Tomo antiguo (AD&amp;D)</option></select></div>
+  <div class="estado" id="orcoEstadoC"><span>Estado</span><b id="orcoEstado">Listo</b></div>
+</header>

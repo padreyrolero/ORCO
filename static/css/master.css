@@ -1,0 +1,1163 @@
+:root{
+  --bg:#0b0d10;
+  --panel:#141821;
+  --panel2:#10141c;
+  --text:#e7eaf0;
+  --muted:#8898b8;
+  --line:#3a4560;
+  --accent:#00bfa5;
+  --danger:#d32f2f;
+  --warn:#f0b429;
+  --card:#1a2030;
+  --chip:#20283a;
+}
+
+*{ box-sizing:border-box; }
+html,body{ height:100%; }
+body{
+  margin:0;
+  /* Red de seguridad: el diseño da por hecho que la cabecera + los 3
+     paneles caben exactos en 100vh, pero eso puede no cumplirse (ventana
+     estrecha, zoom del navegador, cabecera con muchos botones que se
+     desborda...). Sin esto, si algo no encaja queda cortado sin ninguna
+     forma de llegar a verlo — con esto, al menos se puede hacer scroll de
+     toda la página para alcanzarlo. */
+  overflow-y: auto;
+  background: radial-gradient(1200px 600px at 30% 10%, #121a2a 0%, var(--bg) 60%);
+  color:var(--text);
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+}
+
+header{
+  padding:14px 18px;
+  border-bottom:1px solid var(--line);
+  background: rgba(10,12,18,.7);
+  backdrop-filter: blur(6px);
+  position: sticky;
+  top:0;
+  z-index: 50;
+}
+
+header h1{
+  margin:0 0 8px 0;
+  font-size: 18px;
+  letter-spacing:.5px;
+}
+
+.version-badge{
+  font-size:0.6rem;
+  color:var(--muted);
+  background:rgba(180,150,80,.1);
+  border:1px solid rgba(180,150,80,.3);
+  border-radius:3px;
+  padding:0.1rem 0.35rem;
+  vertical-align:middle;
+  margin-left:4px;
+  letter-spacing:0;
+}
+
+.status-bar{
+  display:flex;
+  flex-wrap: wrap;
+  row-gap: 6px;
+  gap:14px;
+  align-items:center;
+  color:var(--muted);
+  font-size: 13px;
+}
+.status-indicator{
+  width:10px;height:10px;border-radius:50%;
+  background: var(--accent);
+  display:inline-block;
+  margin-left:auto;
+}
+#statusText{ color:var(--text); opacity:.9; }
+
+.change-system-link{
+  font-size:12px;
+  color:var(--muted);
+  text-decoration:none;
+  border:1px solid var(--line);
+  padding:3px 8px;
+  border-radius:6px;
+  white-space:nowrap;
+  transition:color .2s, border-color .2s;
+}
+.change-system-link:hover{ color:var(--accent); border-color:var(--accent); }
+button.change-system-link{ background:none; font-family:inherit; cursor:pointer; }
+button.change-system-link.active{ color:var(--accent); border-color:var(--accent); background:rgba(200,144,42,.12); }
+
+.main-container{
+  display:grid;
+  grid-template-columns: 340px 1fr 360px;
+  gap:12px;
+  padding:12px;
+  height: calc(100vh - 74px);
+}
+
+.panel{
+  background: linear-gradient(180deg, rgba(20,24,33,.96) 0%, rgba(16,20,28,.96) 100%);
+  border:1px solid var(--line);
+  border-radius: 14px;
+  padding: 12px;
+  /* overflow-y:auto (no "hidden") a propósito: normalmente no cambia nada
+     visualmente (los hijos ya gestionan su propio scroll interno), pero
+     sirve de red de seguridad real. Con overflow:hidden, la rueda del
+     ratón queda "atrapada" en el panel y nunca llega a mover la página por
+     debajo aunque el body sí pudiera hacer scroll — con touch/gestos esto
+     no pasa igual, por eso solo fallaba con ratón. */
+  overflow-x: hidden;
+  overflow-y: auto;
+  display:flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  box-shadow: 0 12px 30px rgba(0,0,0,.25);
+}
+
+.panel h2{
+  margin:0 0 10px 0;
+  font-size: 15px;
+  color: var(--text);
+}
+.panel h3{
+  margin:0 0 10px 0;
+  font-size: 14px;
+  color: var(--text);
+}
+
+.controls-row, .row-tight{
+  display:flex;
+  gap:8px;
+  margin-bottom:10px;
+  align-items:center;
+  overflow-x: auto;
+}
+.row-tight{ margin-bottom:8px; }
+
+.input-flex{
+  flex:1;
+  background: rgba(0,0,0,.25);
+  border: 1px solid var(--line);
+  color: var(--text);
+  padding: 8px 10px;
+  border-radius: 10px;
+}
+.input-small{
+  width:72px;
+  background: rgba(0,0,0,.25);
+  border: 1px solid var(--line);
+  color: var(--text);
+  padding: 8px 10px;
+  border-radius: 10px;
+}
+.input-yt{
+  flex:1;
+  background: rgba(0,0,0,.25);
+  border: 1px solid var(--line);
+  color: var(--text);
+  padding: 8px 10px;
+  border-radius: 10px;
+}
+
+button{
+  background: rgba(255,255,255,.06);
+  border: 1px solid var(--line);
+  color: var(--text);
+  padding: 8px 10px;
+  border-radius: 10px;
+  cursor:pointer;
+  transition: transform .05s ease, background .15s ease, border-color .15s ease;
+}
+button:hover{
+  background: rgba(255,255,255,.10);
+  border-color: rgba(255,255,255,.15);
+}
+button:active{ transform: translateY(1px); }
+button.primary{
+  background: rgba(0,191,165,.15);
+  border-color: rgba(0,191,165,.35);
+}
+button.primary:hover{
+  background: rgba(0,191,165,.22);
+}
+button.danger{
+  background: rgba(211,47,47,.15);
+  border-color: rgba(211,47,47,.35);
+}
+button.danger:hover{
+  background: rgba(211,47,47,.22);
+}
+
+.footer-row{ margin-top:auto; }
+
+/* ===== INITIATIVE LIST ===== */
+.initiative-list{
+  border:1px solid var(--line);
+  border-radius: 12px;
+  padding:8px;
+  overflow:auto;
+  min-height: 0;
+  background: rgba(0,0,0,.20);
+}
+
+.initiative-item{
+  display:flex;
+  justify-content: space-between;
+  align-items:center;
+  gap:10px;
+  padding:10px 10px;
+  border-radius: 10px;
+  background: rgba(255,255,255,.04);
+  border:1px solid rgba(255,255,255,.06);
+  margin-bottom:8px;
+}
+.initiative-item:last-child{ margin-bottom:0; }
+
+.initiative-item.active-turn{
+  outline: 2px solid rgba(0,191,165,.45);
+  box-shadow: 0 0 0 4px rgba(0,191,165,.12);
+}
+.initiative-item.defeated{
+  opacity:.55;
+  filter: grayscale(.2);
+}
+
+.hp-input{
+  width:70px;
+  background: rgba(0,0,0,.25);
+  border:1px solid var(--line);
+  color:var(--text);
+  padding: 7px 8px;
+  border-radius: 10px;
+}
+
+/* ===== RIGHT PANEL - ACTIVE TURN PORTRAIT ===== */
+#active-turn-container{
+  display:none;
+  border: 1px solid rgba(0,191,165,.30);
+  background: rgba(0,191,165,.08);
+  border-radius: 12px;
+  padding: 10px;
+  margin-bottom: 10px;
+  align-items:center;
+  gap:10px;
+}
+#active-turn-container img{
+  width: 48px; height:48px;
+  border-radius: 10px;
+  object-fit: cover;
+  border:1px solid rgba(255,255,255,.12);
+}
+#active-turn-name{
+  font-weight: 700;
+  color: var(--text);
+}
+
+.active-turn-sheet{
+  border: 1px solid rgba(0,191,165,.30);
+  background: rgba(0,191,165,.05);
+  border-radius: 12px;
+  padding: 10px 12px;
+  margin-bottom: 10px;
+  font-size: 12px;
+  max-height: 260px;
+  overflow-y: auto;
+}
+.active-turn-sheet__stats{
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+  margin-bottom:8px;
+}
+.active-turn-sheet__stats .stat{
+  background: rgba(255,255,255,.05);
+  border-radius: 6px;
+  padding: 3px 8px;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  min-width:42px;
+}
+.active-turn-sheet__stats .stat__k{
+  font-size:9px;
+  color:var(--muted,#aaa);
+  text-transform:uppercase;
+}
+.active-turn-sheet__stats .stat__v{
+  font-weight:700;
+  color:var(--text);
+}
+.active-turn-sheet__body{
+  line-height:1.5;
+  color: var(--text);
+}
+.active-turn-sheet__body h1{ display:none; }
+.active-turn-sheet__body h3{ font-size:11.5px; margin:8px 0 4px; }
+.active-turn-sheet__body table{ font-size:11px; }
+
+/* ===== Tabs + Lists ===== */
+.tabs{
+  display:grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap:6px;
+  margin-bottom: 10px;
+}
+.tab-btn{
+  padding: 6px 4px;
+  font-size: 11px;
+  border-radius: 12px;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  text-align:center;
+}
+.tab-btn.active{
+  background: rgba(0,191,165,.14);
+  border-color: rgba(0,191,165,.35);
+}
+
+.tab-content{
+  display:none;
+  min-height: 0;
+  flex:1;
+  overflow: hidden;
+}
+.tab-content.active{
+  display:flex;
+  flex-direction: column;
+}
+
+.search-box{
+  background: rgba(0,0,0,.25);
+  border: 1px solid var(--line);
+  color: var(--text);
+  padding: 8px 10px;
+  border-radius: 12px;
+  margin-bottom: 10px;
+}
+
+.card-list{
+  overflow:auto;
+  flex: 1;
+  min-height: 0;
+  border:1px solid var(--line);
+  border-radius: 12px;
+  padding: 8px;
+  background: rgba(0,0,0,.20);
+}
+
+/* Sub-pestañas (p. ej. Jugadores > PJs/PNJs): deben ser un contenedor flex
+   que ceda su altura a su .card-list interno, igual que .tab-content.active
+   — si no, el .card-list no tiene una altura acotada y no aparece su scroll. */
+.players-subtab{
+  display:flex;
+  flex-direction:column;
+  flex:1;
+  min-height:0;
+  overflow:hidden;
+}
+.tarjeta{
+  padding: 10px 10px;
+  border-radius: 12px;
+  background: rgba(255,255,255,.04);
+  border:1px solid rgba(255,255,255,.06);
+  margin-bottom: 8px;
+  cursor:pointer;
+}
+.tarjeta:hover{
+  background: rgba(255,255,255,.07);
+}
+.tarjeta strong{
+  display:block;
+  margin-bottom: 4px;
+}
+.tarjeta small{
+  color: var(--muted);
+}
+
+/* ===== Center tabs (whiteboard/markdown) ===== */
+.center-tabs{
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap:8px;
+  margin: 6px 0 10px 0;
+}
+.center-tab-btn{
+  width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  border-radius: 12px;
+  font-size: 13px;
+}
+.center-tab-btn.active{
+  background: rgba(0,191,165,.14);
+  border-color: rgba(0,191,165,.35);
+}
+
+/* ===== Audio ===== */
+.audio-section{
+  margin-top: 6px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255,255,255,.06);
+}
+.audio-controls{
+  display:flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.form-control{
+  background: rgba(0,0,0,.25);
+  border:1px solid var(--line);
+  color: var(--text);
+  padding: 8px 10px;
+  border-radius: 10px;
+}
+.audio-buttons{
+  display:flex;
+  gap:4px;
+  flex-wrap:wrap;
+}
+.audio-playlist-bar{
+  display:flex;
+  gap:4px;
+  align-items:center;
+  flex-wrap:wrap;
+  margin-top:4px;
+}
+.audio-playlist-select{
+  flex:1;
+  min-width:80px;
+  background:var(--panel2,#1a1a2e);
+  color:var(--text,#eee);
+  border:1px solid var(--line,#333);
+  padding:2px 4px;
+  font-size:11px;
+  border-radius:2px;
+}
+.audio-track-item.in-playlist{ border-left:3px solid var(--accent,#5a8a5a); }
+.audio-add-btn{
+  font-size:10px;padding:1px 4px;border:1px solid var(--line,#333);
+  background:transparent;cursor:pointer;color:var(--muted,#888);
+  border-radius:2px;flex-shrink:0;
+}
+.audio-track-item.in-playlist .audio-add-btn{ color:var(--accent,#5a8a5a); border-color:var(--accent,#5a8a5a); }
+.audio-toggle-btn{ opacity:0.45; }
+.audio-toggle-btn.on{ opacity:1; background:var(--accent,#3a5a3a) !important; color:#fff !important; }
+.volume-range{
+  width: 100%;
+}
+
+/* ===== Whiteboard / Markdown wrappers ===== */
+#whiteboard-wrapper,
+#markdown-viewer-wrapper{
+  display:none;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
+  flex:1;
+  border:1px solid rgba(255,255,255,.06);
+  border-radius: 12px;
+  overflow: hidden;
+  background: rgba(0,0,0,.18);
+}
+#whiteboard-wrapper.visible{ display:flex; }
+#markdown-viewer-wrapper.visible{ display:flex; }
+#webpage-control-wrapper{ display:none; flex-direction:column; gap:8px; padding:4px 0; }
+#webpage-control-wrapper.visible{ display:flex; }
+#audioCenterWrapper{
+  display:none;
+  flex-direction: column;
+  min-height: 0;
+  width: 100%;
+  box-sizing: border-box;
+  flex:1;
+  overflow-y: auto;
+}
+
+/* Antorcha: último minuto y agotada — roja, más grande, parpadeante.
+   !important porque el elemento ya trae color/font-size inline. */
+#torchDisplay.torch-warning{
+  color: #ff3b3b !important;
+  font-size: 22px !important;
+  font-weight: 700;
+  animation: torchPulse 1s ease-in-out infinite;
+}
+@keyframes torchPulse{
+  0%, 100% { opacity: 1; }
+  50% { opacity: .5; }
+}
+#audioCenterWrapper.visible{ display:flex; }
+
+.wb-toolbar{
+  display:flex;
+  gap:8px;
+  align-items:center;
+  padding: 10px;
+  border-bottom:1px solid rgba(255,255,255,.06);
+  background: rgba(0,0,0,.20);
+}
+.tool-btn{
+  width:40px;
+  height:40px;
+  border-radius: 12px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
+.tool-btn.active{
+  background: rgba(0,191,165,.14);
+  border-color: rgba(0,191,165,.35);
+}
+
+#canvasContainer{
+  flex:1;
+  min-height: 0;
+  position: relative;
+}
+#masterCanvas{
+  width: 100%;
+  height: 100%;
+  display:block;
+  background: #fff;
+}
+
+.wb-footer{
+  padding: 10px;
+  border-top:1px solid rgba(255,255,255,.06);
+  background: rgba(0,0,0,.20);
+  display:flex;
+  justify-content:flex-end;
+}
+.wb-fullscreen-btn{ border-radius: 12px; }
+
+/* Fullscreen whiteboard mode */
+#whiteboard-wrapper.wb-fullscreen{
+  position: fixed;
+  inset: 10px;
+  z-index: 2000;
+  box-shadow: 0 0 0 9999px rgba(0,0,0,.75);
+}
+
+/* ===== Markdown viewer ===== */
+.md-toolbar{
+  display:flex;
+  gap:10px;
+  align-items:center;
+  height: 45px;
+  box-sizing: border-box;
+  padding: 0 10px;
+  border-bottom:1px solid rgba(255,255,255,.06);
+  background: rgba(0,0,0,.20);
+}
+.md-filename{
+  color: var(--muted);
+  font-size: 12px;
+}
+/* Igual que #campaignNoteContent (panel derecho, que sí funciona bien):
+   caja de bloque normal con una altura máxima fija, NADA de flex:1/stretch.
+   La altura la calcula ajustarAlturaVisorMdCentral() en master.html, porque
+   a diferencia del panel derecho, aquí lo que hay "por encima" varía
+   (árbol de campañas visible o no), así que un calc() fijo no vale. */
+#md-content-area{
+  width: 100%;
+  box-sizing: border-box;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 14px;
+  background: rgba(0,0,0,.12);
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+#md-content-area img{
+  max-width: 100%;
+  height: auto;
+}
+#md-content-area pre{
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow-x: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+#md-content-area code{
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+/* Las tablas son lo único que no se puede "envolver" sin romperlas —
+   si una es más ancha que la caja, que haga scroll horizontal ELLA SOLA
+   (patrón habitual, ej. GitHub), no toda la caja ni el resto del texto. */
+#md-content-area table{
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+}
+.md-empty{
+  color: var(--muted);
+}
+/* El tema activo pone scrollbars globales de 4px casi invisibles (a
+   propósito, para el resto de la interfaz) — aquí se necesita que se note
+   que hay más contenido debajo, así que se ensancha solo en estos dos
+   lectores de notas largas (Visor MD central y el visor de Campañas). */
+#md-content-area,
+#campaignNoteContent{
+  scrollbar-width: auto;
+}
+#md-content-area::-webkit-scrollbar,
+#campaignNoteContent::-webkit-scrollbar{
+  width: 7px;
+}
+#md-content-area::-webkit-scrollbar-track,
+#campaignNoteContent::-webkit-scrollbar-track{
+  background: rgba(255,255,255,.04);
+}
+#md-content-area::-webkit-scrollbar-thumb,
+#campaignNoteContent::-webkit-scrollbar-thumb{
+  background: var(--accent, #c9a84c);
+  border-radius: 6px;
+}
+
+/* ===== Modal ===== */
+.modal{
+  display:none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,.65);
+  z-index: 3000;
+  padding: 18px;
+  align-items: center;
+  justify-content: center;
+}
+/* Paneles fijados: cada popup de referencia que se fija (GAC0, una ficha del
+   Grimorio...) se convierte en uno de estos, independiente y arrastrable —
+   a diferencia del modal normal (uno compartido, una cosa a la vez), aquí
+   puede haber varios a la vez en pantalla. Viven en #pinnedPanelsHost, que
+   no bloquea nada (pointer-events:none), solo los propios paneles sí. */
+#pinnedPanelsHost{
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2500;
+}
+.pinned-panel{
+  position: fixed;
+  width: 380px;
+  height: 55vh;
+  min-width: 220px;
+  min-height: 120px;
+  max-width: calc(100vw - 16px);
+  max-height: calc(100vh - 16px);
+  display: flex;
+  flex-direction: column;
+  background: var(--panel, #181818);
+  border: 1px solid var(--line, #333);
+  border-radius: 8px;
+  box-shadow: 0 6px 24px rgba(0,0,0,.6);
+  pointer-events: auto;
+  overflow: hidden;
+  resize: both;
+}
+.pinned-panel__header{
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px 6px 10px;
+  background: rgba(0,0,0,.3);
+  cursor: move;
+  flex-shrink: 0;
+}
+.pinned-panel__titulo{
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text, #ccc);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pinned-panel__cerrar{
+  background: none;
+  border: none;
+  color: var(--muted, #aaa);
+  cursor: pointer;
+  font-size: 14px;
+  line-height: 1;
+  padding: 2px 4px;
+  flex-shrink: 0;
+}
+.pinned-panel__cerrar:hover{ color: var(--danger, #d33); }
+.pinned-panel__body{
+  overflow-y: auto;
+  padding: 10px;
+  font-size: 12px;
+}
+.modal-content{
+  max-width: 980px;
+  margin: 0 auto;
+  height: calc(100vh - 36px);
+  background: #0e1220;
+  border:1px solid rgba(255,255,255,.10);
+  border-radius: 16px;
+  overflow: hidden;
+  display:flex;
+  flex-direction: column;
+}
+.modal-content--compact{
+  max-width: 800px;
+  height: auto;
+  max-height: calc(100vh - 60px);
+  overflow-y: auto;
+  padding: 18px;
+}
+.modal-content--compact h3 em { font-style: normal; }
+.close{
+  position:absolute;
+  right: 26px;
+  top: 22px;
+  font-size: 26px;
+  color: var(--muted);
+  cursor: pointer;
+  user-select:none;
+}
+#monsterDetailContent{
+  flex: 1;
+  padding: 18px;
+  overflow:auto;
+  min-height: 0;
+}
+.modal-footer{
+  display:flex;
+  gap:10px;
+  align-items:center;
+  padding: 12px;
+  border-top:1px solid rgba(255,255,255,.06);
+  background: rgba(0,0,0,.25);
+}
+.modal-ini{
+  width: 90px;
+  background: rgba(0,0,0,.25);
+  border:1px solid var(--line);
+  color: var(--text);
+  padding: 8px 10px;
+  border-radius: 10px;
+}
+
+/* ===== Markdown body styling inside modal/info card ===== */
+.markdown-body{
+  color: var(--text);
+  line-height: 1.55;
+  font-size: 14px;
+}
+.markdown-body h1,.markdown-body h2,.markdown-body h3{
+  color: var(--text);
+  margin-top: 16px;
+}
+.markdown-body hr{
+  border:0;
+  border-top: 1px solid rgba(255,255,255,.10);
+  margin: 16px 0;
+}
+.markdown-body table{
+  width:100%;
+  border-collapse: collapse;
+  margin: 12px 0;
+}
+.markdown-body th,.markdown-body td{
+  border:1px solid rgba(255,255,255,.12);
+  padding: 8px;
+}
+.markdown-body th{
+  background: rgba(255,255,255,.06);
+}
+.markdown-body code{
+  background: rgba(0,0,0,.35);
+  padding: 2px 6px;
+  border-radius: 6px;
+  border:1px solid rgba(255,255,255,.08);
+}
+
+/* ===== content-detail (monstruo_detalle) ===== */
+.content-detail__header{
+  margin-bottom: 12px;
+}
+.content-detail__title{
+  margin: 0 0 8px 0;
+  font-size: 20px;
+}
+.content-detail__meta{
+  display:flex;
+  flex-wrap: wrap;
+  gap:8px;
+}
+.chip{
+  background: rgba(255,255,255,.06);
+  border: 1px solid rgba(255,255,255,.10);
+  padding: 4px 8px;
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.content-detail__portrait{
+  margin: 12px 0 0 0;
+}
+.content-detail__portrait img{
+  width: 100%;
+  max-height: 260px;
+  object-fit: cover;
+  border-radius: 14px;
+  border:1px solid rgba(255,255,255,.10);
+}
+.content-detail__stats{
+  display:flex;
+  gap:10px;
+  margin-top: 12px;
+}
+.stat{
+  flex: 0 0 auto;
+  background: rgba(255,255,255,.05);
+  border:1px solid rgba(255,255,255,.08);
+  border-radius: 12px;
+  padding: 8px 10px;
+}
+.stat__k{
+  display:block;
+  font-size: 11px;
+  color: var(--muted);
+}
+.stat__v{
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--text);
+}
+.content-detail__divider{
+  border:0;
+  border-top: 1px solid rgba(255,255,255,.10);
+  margin: 14px 0;
+}
+
+/* Generadores de tablas (d30 etc.) */
+.generator-roll{
+  display:flex;
+  align-items:center;
+  gap:12px;
+  margin-top: 12px;
+  padding: 10px 12px;
+  background: rgba(255,255,255,.04);
+  border: 1px solid rgba(255,255,255,.10);
+  border-radius: 12px;
+}
+.generator-roll__btn{
+  flex: 0 0 auto;
+  background: var(--accent, #6b4fbb);
+  color: #fff;
+  border: none;
+  border-radius: 10px;
+  padding: 8px 16px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.generator-roll__btn:hover{
+  filter: brightness(1.1);
+}
+.generator-roll__result{
+  font-size: 14px;
+  color: var(--text);
+}
+.generator-roll__result .roll-num{
+  font-weight: 700;
+  color: var(--accent, #6b4fbb);
+  margin-right: 6px;
+}
+.content-detail__body table tr.roll-highlight{
+  background: rgba(107,79,187,.25);
+  outline: 2px solid var(--accent, #6b4fbb);
+}
+
+/* Generadores editables/seleccionables (BD) */
+.generator-roll__btn--ghost{
+  background: transparent;
+  border: 1px solid rgba(255,255,255,.20);
+  color: var(--text);
+}
+.generator-list{
+  display:flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 10px;
+}
+.generator-entry{
+  display:flex;
+  align-items:flex-start;
+  gap:8px;
+  padding: 8px 10px;
+  background: rgba(255,255,255,.03);
+  border: 1px solid rgba(255,255,255,.08);
+  border-radius: 10px;
+  transition: background .15s ease;
+}
+.generator-entry--usado{
+  opacity: .5;
+}
+.generator-entry--usado .generator-entry__texto{
+  text-decoration: line-through;
+}
+.generator-entry.roll-highlight{
+  background: rgba(107,79,187,.25);
+  outline: 2px solid var(--accent, #6b4fbb);
+  opacity: 1;
+}
+.generator-entry__check{
+  flex: 0 0 auto;
+  padding-top: 2px;
+}
+.generator-entry__num{
+  flex: 0 0 auto;
+  font-size: 11px;
+  color: var(--muted);
+  min-width: 18px;
+  padding-top: 2px;
+}
+.generator-entry__texto{
+  flex: 1 1 auto;
+  font-size: 14px;
+  line-height: 1.4;
+  cursor: text;
+}
+.generator-entry__texto[contenteditable="true"]{
+  outline: 1px dashed var(--accent, #6b4fbb);
+  border-radius: 4px;
+  padding: 2px 4px;
+}
+.generator-entry__del{
+  flex: 0 0 auto;
+  background: transparent;
+  border: none;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 14px;
+  padding: 0 4px;
+}
+.generator-entry__del:hover{
+  color: #e35d5d;
+}
+.generator-add-row{
+  display:flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+.generator-add-row .search-box{
+  flex: 1 1 auto;
+}
+.generator-empty{
+  color: var(--muted);
+  font-size: 13px;
+  padding: 10px 0;
+}
+
+/* Panel de generación de PNJ por categoría (PNJ Rápido) */
+.pnj-gen-panel{
+  margin-top: 16px;
+  padding: 12px;
+  background: rgba(255,255,255,.04);
+  border: 1px solid rgba(255,255,255,.10);
+  border-radius: 12px;
+}
+.pnj-gen-panel__title{
+  margin: 0 0 10px 0;
+  font-size: 14px;
+  color: var(--text);
+}
+.pnj-gen-panel__row{
+  display:flex;
+  flex-wrap: wrap;
+  align-items:center;
+  gap: 8px;
+}
+.pnj-gen-panel__azar{
+  display:flex;
+  align-items:center;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.pnj-gen-resultado{
+  margin-top: 10px;
+}
+.pnj-gen-resultado__nombre{
+  display:flex;
+  align-items:center;
+  gap: 8px;
+  font-size: 16px;
+}
+.pnj-gen-resultado__nombre strong{
+  color: var(--accent, #6b4fbb);
+}
+.pnj-gen-resultado__stats{
+  display:flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0;
+}
+.pnj-gen-resultado__equipo{
+  margin: 6px 0 0 0;
+  padding-left: 18px;
+  font-size: 13px;
+}
+.pnj-gen-nueva-cat{
+  margin-top: 14px;
+  border-top: 1px solid rgba(255,255,255,.08);
+  padding-top: 10px;
+}
+.pnj-gen-nueva-cat summary{
+  cursor: pointer;
+  color: var(--accent, #6b4fbb);
+  font-size: 13px;
+}
+.pnj-cat-form__title{
+  margin: 14px 0 6px 0;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  color: var(--muted);
+}
+.pnj-cat-listado{
+  display:flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 8px;
+}
+.pnj-cat-listado__item{
+  display:flex;
+  align-items:center;
+  gap: 8px;
+  padding: 6px 8px;
+  background: rgba(255,255,255,.03);
+  border-radius: 8px;
+  font-size: 13px;
+}
+.pnj-cat-listado__item strong{
+  flex: 1 1 auto;
+}
+.pnj-cat-listado__item button{
+  background: transparent;
+  border: none;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 13px;
+}
+.pnj-cat-listado__item button:hover{
+  color: var(--accent, #6b4fbb);
+}
+.pnj-cat-stats-table{
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 6px;
+  font-size: 12px;
+}
+.pnj-cat-stats-table th{
+  text-align: left;
+  color: var(--muted);
+  font-weight: 400;
+  padding: 4px 6px;
+}
+.pnj-cat-stats-table td{
+  padding: 3px 6px;
+}
+.pnj-cat-equipo-listado{
+  display:flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 6px;
+  max-height: 240px;
+  overflow-y: auto;
+}
+.pnj-cat-equipo-grupo{
+  margin-bottom: 4px;
+}
+.pnj-cat-equipo-grupo summary{
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted, #aaa);
+  padding: 3px 4px;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+}
+.pnj-cat-equipo-grupo summary:hover{
+  color: var(--text, #ccc);
+}
+.pnj-cat-equipo-listado__item{
+  display:flex;
+  align-items:center;
+  gap: 8px;
+  font-size: 13px;
+  padding: 3px 4px;
+}
+.pnj-cat-equipo-listado__item label{
+  flex: 1 1 auto;
+  display:flex;
+  align-items:center;
+  gap: 6px;
+}
+.pnj-cat-equipo-listado__item input[type="number"]{
+  width: 55px;
+}
+.pnj-rasgos-grid{
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  margin-top: 8px;
+  max-height: 160px;
+  overflow-y: auto;
+}
+.pnj-rasgo-chip{
+  display:flex;
+  align-items:center;
+  gap: 4px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+/* Responsive */
+@media (max-width: 1100px){
+  .main-container{
+    grid-template-columns: 1fr;
+    height: auto;
+  }
+  header{ position: static; }
+}
+
+/* ===== Móvil: ficha de monstruo / modales =====
+   El pie de la ficha tiene muchos botones (Fijar, Editar, Borrar, Imagen, iniciativa, + Añadir, Proyectar…) en una sola fila.
+   En una pantalla estrecha se salía por la derecha y «+ Añadir» quedaba fuera de la vista. Aquí el pie pasa a varias líneas,
+   la iniciativa y «+ Añadir» van primero y a todo el ancho, y el modal usa la altura visible real (dvh) para que el pie no
+   quede tapado por la barra del navegador. */
+@supports (height: 100dvh){
+  .modal-content{ height: calc(100dvh - 36px); }
+}
+@media (max-width: 760px){
+  .modal{ padding: 8px; }
+  .modal-content{ border-radius: 12px; }
+  #monsterDetailContent{ padding: 12px; }
+  .modal-footer{
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 10px;
+    max-height: 46%;
+    overflow-y: auto;
+  }
+  .modal-footer > div[style*="flex:1"]{ display: none; }          /* el hueco que empujaba los botones a la derecha */
+  .modal-footer > button,
+  .modal-footer > label,
+  .modal-footer > input{ flex: 1 1 calc(50% - 8px); min-height: 42px; }
+  /* iniciativa + «+ Añadir» arriba, a todo el ancho */
+  #monsterModal .modal-footer > label{ order: -3; flex: 0 0 auto; align-self: center; }
+  #monsterModal .modal-footer > .modal-ini{ order: -2; flex: 0 0 80px; width: 80px; }
+  #monsterModal #btnAddToInitiative{ order: -1; flex: 1 1 0; font-size: 15px; font-weight: 700; }
+}

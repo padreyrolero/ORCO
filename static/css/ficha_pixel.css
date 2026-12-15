@@ -1,0 +1,284 @@
+/* Pantalla de turnos y vida con tokens en pixel art. Usa las variables del tema activo (--bg, --panel, --accent…). */
+.tp-app { max-width: 560px; margin: 0 auto; min-height: 100vh; padding: 0 12px 96px; }
+.tp-px { font-family: 'Press Start 2P', ui-monospace, monospace; letter-spacing: 0; }
+
+.tp-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 2px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--bg); z-index: 5; }
+.tp-system { font-size: 14px; color: var(--accent); }
+.tp-round { font-size: 12px; color: var(--muted); display: flex; align-items: baseline; gap: 6px; }
+.tp-round small { font-size: 10px; letter-spacing: 1px; }
+.tp-round b { font-family: 'Press Start 2P', monospace; font-size: 18px; color: var(--gold, var(--accent)); font-weight: normal; }
+.tp-right { display: flex; align-items: center; gap: 10px; }
+.tp-mode { background: var(--chip, var(--panel)); color: var(--muted); border: 1px solid var(--line); border-radius: 6px; font-size: 16px; padding: 4px 8px; cursor: pointer; opacity: .6; }
+.tp-mode.on { opacity: 1; color: var(--accent); border-color: var(--accent); }
+.tp-dot { width: 10px; height: 10px; border-radius: 50%; background: #4caf50; box-shadow: 0 0 6px #4caf50; }
+.tp-dot.off { background: #c0392b; box-shadow: 0 0 6px #c0392b; }
+
+/* ---- Token ---- */
+.tp-token { position: relative; flex: 0 0 auto; border-radius: 50%; padding: 4px; background: radial-gradient(circle at 50% 35%, #3a2a16, #1b120a); border: 3px solid var(--accent); box-shadow: 0 0 0 2px #000 inset; }
+.tp-token canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; image-rendering: crisp-edges; border-radius: 50%; }
+.tp-token.monster { border-color: var(--danger, #a3271f); background: radial-gradient(circle at 50% 35%, #3a1612, #1b0a08); }
+.tp-token.sz-s { width: 56px; height: 56px; }
+.tp-token.sz-m { width: 92px; height: 92px; }
+.tp-token.sz-l { width: 144px; height: 144px; border-width: 4px; }
+.tp-token.low { border-color: #e04b3a; }
+.tp-token.dead { filter: grayscale(1) brightness(.55); }
+.tp-token.dead::after { content: '☠'; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 28px; color: #fff; text-shadow: 0 0 6px #000; }
+
+/* ---- Turno actual ---- */
+.tp-now { margin: 12px 0 6px; padding: 12px; display: flex; gap: 14px; align-items: center; border: 2px solid var(--accent); border-radius: 10px; background: linear-gradient(180deg, var(--panel), var(--panel2, var(--panel))); box-shadow: 0 0 18px rgba(255, 200, 80, .15); }
+.tp-now .tp-token { animation: tp-pulse 1.8s ease-in-out infinite; }
+.tp-now-info { flex: 1; min-width: 0; }
+.tp-now-label { font-family: 'Press Start 2P', monospace; font-size: 9px; color: var(--accent); margin-bottom: 8px; }
+.tp-now-name { font-size: 22px; line-height: 1.1; margin-bottom: 8px; word-break: break-word; }
+.tp-now.mine { border-color: #ffd34d; box-shadow: 0 0 26px rgba(255, 211, 77, .55); }
+.tp-now.mine .tp-now-label { color: #ffd34d; }
+.tp-now.slide { animation: tp-slide .35s ease-out; }
+
+/* ---- Lista ---- */
+.tp-list { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+.tp-card { display: flex; gap: 12px; align-items: center; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--card, var(--panel)); cursor: pointer; position: relative; transition: transform .1s, border-color .2s; -webkit-tap-highlight-color: transparent; }
+.tp-card:active { transform: scale(.985); }
+.tp-card.cur { border-color: var(--accent); background: var(--panel); }
+.tp-card.cur::before { content: '▶'; position: absolute; left: -9px; top: 50%; transform: translateY(-50%); color: var(--accent); font-size: 14px; }
+.tp-card.me { outline: 2px dashed var(--gold, var(--accent)); outline-offset: 1px; }
+.tp-card.dead { opacity: .65; }
+.tp-info { flex: 1; min-width: 0; }
+.tp-name { font-size: 16px; margin-bottom: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tp-badge { font-family: 'Press Start 2P', monospace; font-size: 8px; color: #1c1208; background: var(--gold, var(--accent)); padding: 2px 4px; border-radius: 3px; margin-left: 6px; vertical-align: middle; }
+.tp-order { font-family: 'Press Start 2P', monospace; font-size: 10px; color: var(--muted); align-self: flex-start; }
+
+/* ---- Barra de vida y chips ---- */
+.tp-bar { height: 12px; background: #120b05; border: 2px solid #000; border-radius: 3px; overflow: hidden; position: relative;
+  background-image: repeating-linear-gradient(90deg, transparent 0 7px, rgba(0,0,0,.35) 7px 8px); }
+.tp-bar > i { display: block; height: 100%; background: #4caf50; transition: width .35s steps(10), background .3s; }
+.tp-bar > i.mid { background: #e0b43c; }
+.tp-bar > i.low { background: #d9442f; animation: tp-blink 1s steps(2) infinite; }
+.tp-stats { display: flex; gap: 6px; align-items: center; margin-top: 6px; flex-wrap: wrap; }
+.tp-hp { font-family: 'Press Start 2P', monospace; font-size: 11px; color: var(--text); }
+.tp-chip { font-family: 'Press Start 2P', monospace; font-size: 9px; color: var(--muted); background: var(--chip, var(--panel2, #000)); border: 1px solid var(--line); padding: 3px 5px; border-radius: 3px; }
+
+/* ---- Feedback de daño y curación ---- */
+.tp-card.hit, .tp-now.hit { animation: tp-hit .5s; }
+.tp-card.heal, .tp-now.heal { animation: tp-heal .6s; }
+
+/* ---- Pie de turno (modo máster) ---- */
+.tp-footer { position: fixed; left: 0; right: 0; bottom: 0; display: flex; gap: 10px; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); background: var(--bg); border-top: 1px solid var(--line); z-index: 8; max-width: 560px; margin: 0 auto; }
+.tp-btn { flex: 1; padding: 14px 8px; font-size: 16px; font-family: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; cursor: pointer; }
+.tp-btn.tp-primary { background: var(--accent); color: #1c1208; border-color: var(--accent); font-weight: 700; }
+.tp-btn:active { transform: scale(.97); }
+
+/* ---- Hoja del personaje ---- */
+.tp-sheet { position: fixed; inset: 0; z-index: 20; display: flex; align-items: flex-end; justify-content: center; }
+.tp-sheet[hidden], .tp-now[hidden], .tp-footer[hidden] { display: none; }
+.tp-sheet-back { position: absolute; inset: 0; background: rgba(0, 0, 0, .65); }
+.tp-sheet-card { position: relative; width: 100%; max-width: 560px; max-height: 92vh; overflow-y: auto; background: var(--panel); border: 2px solid var(--accent); border-bottom: 0; border-radius: 14px 14px 0 0; padding: 18px 16px calc(18px + env(safe-area-inset-bottom)); animation: tp-up .22s ease-out; }
+.tp-sh-top { display: flex; gap: 14px; align-items: center; margin-bottom: 14px; }
+.tp-sh-name { font-size: 24px; line-height: 1.1; margin-bottom: 8px; word-break: break-word; }
+.tp-sh-hp { font-family: 'Press Start 2P', monospace; font-size: 22px; margin: 10px 0 8px; text-align: center; }
+.tp-sh-hp small { font-size: 10px; color: var(--muted); display: block; margin-bottom: 6px; }
+.tp-sh-row { display: flex; gap: 6px; margin: 10px 0; }
+.tp-sh-row button { flex: 1; padding: 12px 0; font-family: 'Press Start 2P', monospace; font-size: 11px; color: var(--text); background: var(--chip, var(--panel2)); border: 1px solid var(--line); border-radius: 6px; cursor: pointer; }
+.tp-sh-row button.dmg { color: #ff8b7a; }
+.tp-sh-row button.heal { color: #8be08f; }
+.tp-sh-custom { display: flex; gap: 6px; margin: 10px 0; }
+.tp-sh-custom input { flex: 1; min-width: 0; padding: 12px; font-size: 18px; text-align: center; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; font-family: 'Press Start 2P', monospace; }
+.tp-sh-custom button { padding: 12px 14px; font-size: 14px; border-radius: 6px; border: 1px solid var(--line); cursor: pointer; color: #1c1208; font-weight: 700; }
+.tp-sh-custom .b-dmg { background: #e0705f; }
+.tp-sh-custom .b-heal { background: #7fcf84; }
+.tp-sh-tools { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+.tp-sh-tools button { flex: 1; padding: 10px; font-size: 13px; color: var(--muted); background: transparent; border: 1px dashed var(--line); border-radius: 6px; cursor: pointer; font-family: inherit; }
+.tp-sh-tools button.on { color: var(--gold, var(--accent)); border-color: var(--gold, var(--accent)); }
+.tp-sh-close { width: 100%; margin-top: 14px; padding: 12px; background: var(--accent); color: #1c1208; border: 0; border-radius: 8px; font-size: 16px; font-weight: 700; cursor: pointer; font-family: inherit; }
+.tp-sh-ro { font-size: 12px; color: var(--muted); text-align: center; margin: 6px 0; }
+
+.tp-empty { text-align: center; color: var(--muted); padding: 40px 10px; font-size: 15px; line-height: 1.5; }
+
+/* ---- Animaciones ---- */
+@keyframes tp-pulse { 0%, 100% { box-shadow: 0 0 0 2px #000 inset, 0 0 0 rgba(255, 200, 80, 0); } 50% { box-shadow: 0 0 0 2px #000 inset, 0 0 22px rgba(255, 200, 80, .75); } }
+@keyframes tp-blink { 50% { opacity: .55; } }
+@keyframes tp-hit { 0% { background: rgba(220, 60, 40, .45); transform: translateX(0); } 20% { transform: translateX(-5px); } 40% { transform: translateX(5px); } 60% { transform: translateX(-3px); } 100% { transform: none; } }
+@keyframes tp-heal { 0% { background: rgba(80, 200, 100, .4); } 100% { background: transparent; } }
+@keyframes tp-slide { from { transform: translateY(-10px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes tp-up { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .tp-now .tp-token, .tp-bar > i.low, .tp-card.hit, .tp-card.heal, .tp-now.slide, .tp-sheet-card { animation: none; }
+}
+
+/* ================= Jugador conectado, dados, ficha y registro de tiradas ================= */
+.tp-on { color: #4caf50; font-size: 11px; margin-left: 6px; text-shadow: 0 0 6px #4caf50; vertical-align: middle; }
+
+/* Botón flotante de dados */
+.tp-fab { position: fixed; right: 14px; bottom: 16px; width: 58px; height: 58px; border-radius: 14px; font-size: 28px; background: var(--accent); color: #1c1208;
+  border: 3px solid #000; box-shadow: 0 4px 0 #000, 0 0 16px rgba(255, 200, 80, .35); cursor: pointer; z-index: 9; }
+.tp-fab:active { transform: translateY(3px); box-shadow: 0 1px 0 #000; }
+.tp-gm .tp-fab { bottom: 84px; }
+
+/* Aviso de tirada de otro jugador */
+.tp-toast { position: fixed; left: 50%; top: 10px; transform: translateX(-50%); z-index: 30; max-width: 92vw; padding: 10px 14px; font-size: 14px; color: var(--text);
+  background: var(--panel); border: 2px solid var(--accent); border-radius: 10px; box-shadow: 0 6px 20px rgba(0,0,0,.6); animation: tp-slide .25s ease-out; }
+.tp-toast[hidden] { display: none; }
+.tp-toast-n { font-family: 'Press Start 2P', monospace; font-size: 15px; color: var(--gold, var(--accent)); font-weight: normal; }
+
+/* Registro de tiradas */
+.tp-feed { margin-top: 14px; padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel2, var(--panel)); }
+.tp-feed[hidden] { display: none; }
+.tp-feed-title { font-family: 'Press Start 2P', monospace; font-size: 9px; color: var(--accent); margin-bottom: 8px; }
+.tp-roll { display: flex; gap: 8px; align-items: baseline; padding: 5px 0; border-bottom: 1px dashed var(--line); font-size: 14px; }
+.tp-roll:last-child { border-bottom: 0; }
+.tp-roll-who { color: var(--accent); white-space: nowrap; max-width: 34%; overflow: hidden; text-overflow: ellipsis; }
+.tp-roll-what { flex: 1; color: var(--muted); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tp-roll-total { font-family: 'Press Start 2P', monospace; font-size: 13px; font-weight: normal; color: var(--text); }
+.tp-roll.crit .tp-roll-total { color: #ffd34d; text-shadow: 0 0 8px #ffd34d; }
+.tp-roll.fumble .tp-roll-total { color: #ff6b5a; }
+.tp-roll-o.ok { color: #6fd072; } .tp-roll-o.no { color: #e5584a; }
+
+/* Hoja de dados */
+.tp-dice-head { font-family: 'Press Start 2P', monospace; font-size: 12px; color: var(--accent); margin-bottom: 12px; line-height: 1.5; }
+.tp-lbl { display: block; font-size: 13px; color: var(--muted); margin-bottom: 10px; }
+.tp-lbl select { display: block; width: 100%; margin-top: 4px; padding: 10px; font-size: 16px; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; }
+.tp-lbl b { color: var(--text); }
+.tp-pool { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 8px 0 4px; }
+.tp-pool button { position: relative; padding: 16px 0; font-family: 'Press Start 2P', monospace; font-size: 11px; color: var(--text); background: var(--chip, var(--panel2)); border: 2px solid var(--line); border-radius: 8px; cursor: pointer; }
+.tp-pool button.on { border-color: var(--accent); color: var(--accent); background: var(--panel); }
+.tp-pool button i { position: absolute; top: 3px; right: 5px; font-style: normal; font-size: 8px; color: var(--gold, var(--accent)); }
+.tp-pool-help { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+.tp-clear { background: none; border: 0; color: var(--accent); font-size: 12px; text-decoration: underline; cursor: pointer; padding: 0; font-family: inherit; }
+.tp-presets { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0 10px; }
+.tp-presets button { padding: 8px 10px; font-size: 13px; color: var(--text); background: transparent; border: 1px dashed var(--accent); border-radius: 6px; cursor: pointer; font-family: inherit; }
+.tp-mod { display: flex; align-items: center; gap: 10px; margin: 6px 0 10px; }
+.tp-mod button { width: 46px; height: 42px; font-size: 22px; color: var(--text); background: var(--chip, var(--panel2)); border: 1px solid var(--line); border-radius: 6px; cursor: pointer; }
+.tp-mod span:not(.tp-modl) { min-width: 56px; text-align: center; font-family: 'Press Start 2P', monospace; font-size: 15px; }
+.tp-modl { font-size: 12px; color: var(--muted); }
+.tp-adv { display: flex; gap: 6px; margin-bottom: 10px; }
+.tp-adv button { flex: 1; padding: 9px 4px; font-size: 13px; color: var(--muted); background: transparent; border: 1px solid var(--line); border-radius: 6px; cursor: pointer; font-family: inherit; }
+.tp-adv button.on { color: var(--accent); border-color: var(--accent); }
+.tp-label { width: 100%; padding: 11px; font-size: 15px; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; margin-bottom: 10px; font-family: inherit; }
+.tp-expr { text-align: center; font-family: 'Press Start 2P', monospace; font-size: 14px; color: var(--gold, var(--accent)); margin: 4px 0 12px; word-break: break-all; }
+.tp-roll-btn { width: 100%; padding: 18px; font-family: 'Press Start 2P', monospace; font-size: 15px; letter-spacing: 1px; color: #1c1208; background: var(--accent); border: 3px solid #000; border-radius: 10px; box-shadow: 0 5px 0 #000; cursor: pointer; }
+.tp-roll-btn:active { transform: translateY(4px); box-shadow: 0 1px 0 #000; }
+.tp-roll-btn:disabled { opacity: .4; }
+
+/* Resultado de una tirada */
+.tp-result, #tp-sheet-result { text-align: center; margin: 12px 0; }
+.tp-result:empty, #tp-sheet-result:empty { display: none; }
+.tp-res-who { font-size: 14px; color: var(--muted); margin-bottom: 6px; }
+.tp-res-num { font-family: 'Press Start 2P', monospace; font-size: 46px; line-height: 1.2; color: var(--text); }
+.tp-res-num.tumble { color: var(--muted); animation: tp-hit .3s infinite; }
+.tp-res-expr { font-size: 13px; color: var(--muted); margin-top: 6px; word-break: break-word; }
+.tp-res-t { font-size: 12px; color: var(--muted); margin-top: 4px; }
+.tp-out { display: inline-block; margin-top: 6px; padding: 5px 10px; font-family: 'Press Start 2P', monospace; font-size: 11px; border-radius: 4px; border: 2px solid #000; }
+.tp-out.ok { background: #6fd072; color: #0d2a0f; }
+.tp-out.fail { background: #e5584a; color: #fff; }
+.tp-out.crit { background: #ffd34d; color: #3a2600; animation: tp-pulse 1s infinite; }
+
+/* Resumen de ficha */
+.tp-sum { margin: 14px 0 4px; }
+.tp-sum-load { text-align: center; color: var(--muted); font-size: 13px; padding: 10px; }
+.tp-sum-sec { margin-bottom: 12px; }
+.tp-sum-title { font-family: 'Press Start 2P', monospace; font-size: 9px; color: var(--accent); margin-bottom: 6px; line-height: 1.5; }
+.tp-sum-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 6px; }
+.tp-it { display: flex; flex-direction: column; gap: 3px; align-items: flex-start; text-align: left; padding: 7px 8px; background: var(--chip, var(--panel2)); border: 1px solid var(--line); border-radius: 6px; color: var(--text); font-family: inherit; }
+.tp-it span { font-size: 11px; color: var(--muted); line-height: 1.2; }
+.tp-it b { font-size: 15px; font-weight: normal; word-break: break-word; }
+button.tp-it { cursor: pointer; border-color: var(--accent); }
+button.tp-it:active { transform: scale(.97); }
+.tp-it.rl b::after { content: ' 🎲'; font-size: 11px; }
+.tp-it.ro { opacity: .8; }
+
+/* Selector «¿quién eres?» */
+.tp-pick { display: flex; flex-direction: column; gap: 8px; }
+.tp-pick-it { display: flex; align-items: center; gap: 12px; padding: 8px 10px; font-size: 17px; color: var(--text); background: var(--card, var(--panel)); border: 1px solid var(--line); border-radius: 8px; cursor: pointer; font-family: inherit; text-align: left; }
+.tp-pick-it:active { border-color: var(--accent); }
+
+/* ===== Lo que proyecta el máster, reflejado en el móvil ===== */
+.tp-media { position: fixed; inset: 0; z-index: 40; display: flex; flex-direction: column; background: rgba(0, 0, 0, .94); animation: tp-slide .25s ease-out; }
+.tp-media[hidden] { display: none; }
+.tp-media-x { position: absolute; top: calc(10px + env(safe-area-inset-top)); right: 12px; z-index: 2; width: 44px; height: 44px; font-size: 20px; color: #fff; background: rgba(0, 0, 0, .65); border: 2px solid var(--accent); border-radius: 50%; cursor: pointer; }
+.tp-media-body { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; overflow: auto; padding: 12px; -webkit-overflow-scrolling: touch; }
+.tp-media-body img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.tp-media-body img.zoom { max-width: none; max-height: none; width: 220%; object-fit: contain; align-self: flex-start; }
+.tp-media-body video { max-width: 100%; max-height: 100%; background: #000; }
+.tp-media-body iframe { width: 100%; max-height: 100%; aspect-ratio: 16 / 9; border: 0; background: #000; }
+.tp-media-card { width: 100%; max-width: 560px; max-height: 100%; overflow: auto; padding: 16px; color: var(--text); background: var(--panel); border: 2px solid var(--accent); border-radius: 10px; font-size: 15px; line-height: 1.5; align-self: center; }
+.tp-media-card img { max-width: 100%; height: auto; }
+.tp-media-card table { width: 100%; border-collapse: collapse; }
+.tp-media-card th, .tp-media-card td { border: 1px solid var(--line); padding: 4px 6px; }
+.tp-media-hint { position: absolute; bottom: calc(10px + env(safe-area-inset-bottom)); left: 0; right: 0; text-align: center; font-size: 12px; color: #bbb; pointer-events: none; }
+
+
+/* ================= Ficha de personaje: pestañas, héroe, chat ================= */
+.tp-app { padding-bottom: 150px; }
+.tp-view[hidden] { display: none; }
+.tp-fab { bottom: 78px; }
+.tp-gm .tp-fab { bottom: 78px; }
+
+/* Orden de turnos, siempre a la vista */
+.tp-strip { display: flex; gap: 8px; overflow-x: auto; padding: 8px 2px; border-bottom: 1px solid var(--line); -webkit-overflow-scrolling: touch; }
+.tp-strip:empty { display: none; }
+.tp-st { position: relative; flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 3px; background: none; border: 2px solid transparent; border-radius: 10px; cursor: pointer; }
+.tp-st.cur { border-color: var(--accent); background: var(--panel); }
+.tp-st.me .tp-token { box-shadow: 0 0 0 2px var(--gold, var(--accent)); }
+.tp-st.dead { opacity: .6; }
+.tp-token.sz-xs { width: 42px; height: 42px; padding: 2px; border-width: 2px; }
+.tp-st-bar { display: block; width: 42px; height: 5px; background: #120b05; border: 1px solid #000; border-radius: 2px; overflow: hidden; }
+.tp-st-bar b { display: block; height: 100%; background: #4caf50; }
+.tp-st-bar b.mid { background: #e0b43c; } .tp-st-bar b.low { background: #d9442f; }
+
+/* Barra de pestañas */
+.tp-nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; display: flex; max-width: 560px; margin: 0 auto; background: var(--bg); border-top: 2px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
+.tp-nav button { position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px 7px; font-size: 20px; color: var(--muted); background: none; border: 0; border-top: 3px solid transparent; cursor: pointer; font-family: inherit; }
+.tp-nav button span { font-size: 12px; }
+.tp-nav button.on { color: var(--accent); border-top-color: var(--accent); }
+.tp-badge-n { position: absolute; top: 3px; left: calc(50% + 8px); min-width: 18px; padding: 1px 5px; font-style: normal; font-size: 11px; font-weight: 700; color: #fff; background: #d9442f; border-radius: 9px; }
+.tp-badge-n[hidden] { display: none; }
+
+/* Mi personaje */
+.tp-hero { position: relative; margin: 12px 0; padding: 14px 12px 8px; border: 2px solid var(--line); border-radius: 12px; background: linear-gradient(180deg, var(--panel), var(--panel2, var(--panel))); }
+.tp-hero.mine-turn { border-color: #ffd34d; box-shadow: 0 0 24px rgba(255, 211, 77, .5); }
+.tp-hero-turn { position: absolute; top: -11px; left: 14px; font-family: 'Press Start 2P', monospace; font-size: 9px; color: #1c1208; background: #ffd34d; padding: 4px 8px; border-radius: 4px; }
+.tp-hero-turn:empty { display: none; }
+.tp-hero-top { display: flex; gap: 14px; align-items: center; margin-bottom: 8px; }
+.tp-hero-info { flex: 1; min-width: 0; }
+.tp-hero-sub { font-size: 14px; color: var(--muted); margin-bottom: 6px; }
+.tp-hero.hit { animation: tp-hit .5s; } .tp-hero.heal { animation: tp-heal .6s; }
+.tp-stress { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 6px 0 4px; font-size: 14px; color: var(--muted); }
+.tp-stress button { width: 42px; height: 38px; font-size: 20px; color: var(--text); background: var(--chip, var(--panel2)); border: 1px solid var(--line); border-radius: 6px; cursor: pointer; }
+.tp-stress b { font-family: 'Press Start 2P', monospace; font-weight: normal; font-size: 13px; color: var(--text); }
+.tp-roll-open { width: 100%; margin: 4px 0 12px; padding: 14px; font-family: 'Press Start 2P', monospace; font-size: 12px; color: #1c1208; background: var(--accent); border: 3px solid #000; border-radius: 10px; box-shadow: 0 4px 0 #000; cursor: pointer; }
+.tp-roll-open:active { transform: translateY(3px); box-shadow: 0 1px 0 #000; }
+.tp-sheet-result, #tp-sheet-result, .tp-result { margin: 12px 0; }
+.tp-sheet-result:empty { display: none; }
+.tp-gmbar { display: flex; gap: 10px; margin: 12px 0 4px; }
+#tp-view-mesa .tp-list { margin-top: 12px; }
+#tp-view-ficha .tp-sh-tools { margin-bottom: 8px; }
+
+/* Chat */
+#tp-view-chat { display: flex; flex-direction: column; }
+.tp-chat-list { height: calc(100dvh - 260px); min-height: 220px; overflow-y: auto; padding: 10px 2px; display: flex; flex-direction: column; gap: 8px; -webkit-overflow-scrolling: touch; }
+.tp-msg { max-width: 88%; align-self: flex-start; padding: 8px 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px 12px 12px 3px; font-size: 15px; word-break: break-word; }
+.tp-msg.mine { align-self: flex-end; border-radius: 12px 12px 3px 12px; border-color: var(--accent); }
+.tp-msg-h { font-size: 12px; color: var(--accent); margin-bottom: 3px; }
+.tp-msg-b { line-height: 1.35; }
+.tp-msg-dice { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.tp-msg-t { font-family: 'Press Start 2P', monospace; font-weight: normal; font-size: 17px; color: var(--text); }
+.tp-msg-x { font-size: 11px; color: var(--muted); margin-top: 3px; }
+.tp-msg.crit { border-color: #ffd34d; box-shadow: 0 0 12px rgba(255, 211, 77, .35); }
+.tp-msg.fumble { border-color: #e5584a; }
+.tp-chat-form { position: sticky; bottom: calc(62px + env(safe-area-inset-bottom)); display: flex; gap: 8px; padding: 8px 0; background: var(--bg); }
+.tp-chat-form input { flex: 1; min-width: 0; padding: 12px; font-size: 16px; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; font-family: inherit; }
+.tp-chat-send { padding: 0 16px; font-size: 15px; font-weight: 700; color: #1c1208; background: var(--accent); border: 0; border-radius: 8px; cursor: pointer; font-family: inherit; }
+
+/* ================= Ilustración del personaje en el token (sustituye al pixel art) ================= */
+.tp-token { --tk: 56px; }
+.tp-token.sz-xs { --tk: 42px; } .tp-token.sz-s { --tk: 56px; } .tp-token.sz-m { --tk: 92px; } .tp-token.sz-l { --tk: 144px; }
+.tp-token img, .tp-token video { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 20%; border-radius: 50%; background: #1b120a; }
+.tp-token .tp-ph { display: flex; width: 100%; height: 100%; align-items: center; justify-content: center; border-radius: 50%; font-weight: 700; font-size: calc(var(--tk) * .42);
+  color: var(--gold, var(--accent)); background: radial-gradient(circle at 50% 35%, #4a3318, #1b120a); }
+.tp-token.monster .tp-ph { color: #ff9a8a; background: radial-gradient(circle at 50% 35%, #4a1c16, #1b0a08); }
+.tp-st.me .tp-token { box-shadow: 0 0 0 2px var(--gold, var(--accent)); }
+
+/* ================= Dados: cada dado con su botón para quitarlo ================= */
+.tp-pool .tp-pd { display: flex; flex-direction: column; gap: 4px; }
+.tp-pool .tp-pd-sub { padding: 7px 0; font-family: inherit; font-size: 20px; line-height: 1; color: var(--text); background: var(--chip, var(--panel2)); border: 1px solid var(--line); border-radius: 6px; cursor: pointer; }
+.tp-pool .tp-pd-sub:disabled { opacity: .25; cursor: default; }

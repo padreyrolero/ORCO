@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>d30 en castellano (OGL)</title>
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<header>
+  <h1>🎲 d30 <small>castellano · OGL</small></h1>
+  <nav>
+    <a href="#generar" data-v="generar">Generar</a>
+    <a href="#tablas" data-v="tablas">Tablas</a>
+  </nav>
+</header>
+
+<main>
+  <section id="v-generar" class="vista">
+    <div class="panel">
+      <h2 class="ptit">Personajes</h2>
+      <label>Reglas
+        <select id="edicion">
+          <option value="1e">AD&amp;D 1e (y 2e)</option>
+          <option value="BX">BX (razas como clase)</option>
+          <option value="Oe">Oe</option>
+        </select>
+      </label>
+      <label>Tramo de niveles: desde
+        <input id="nivel-base" type="number" min="1" value="1" inputmode="numeric">
+      </label>
+      <div class="botones">
+        <button id="gen-clase">PNJ con clase</button>
+        <button id="gen-oficio">PNJ con oficio</button>
+      </div>
+    </div>
+    <div class="panel">
+      <h2 class="ptit">Asentamientos</h2>
+      <label>Tamaño del asentamiento
+        <select id="tipo-asent"></select>
+      </label>
+      <div class="botones">
+        <button id="gen-asent">Asentamiento</button>
+        <button id="gen-taberna">Taberna</button>
+        <button id="gen-tienda">Tienda</button>
+      </div>
+      <label>Grupo armado
+        <select id="tipo-guardia">
+          <option value="guardia">guardia de la ciudad</option>
+          <option value="dia">ronda de día</option>
+          <option value="noche">ronda de noche</option>
+          <option value="patrulla">patrulla fronteriza</option>
+        </select>
+      </label>
+      <div class="botones"><button id="gen-guardia">Guardias</button></div>
+    </div>
+    <div class="panel">
+      <h2 class="ptit">Aventuras y lugares</h2>
+      <div class="botones">
+        <button id="gen-aventura">Aventura</button>
+        <button id="gen-ruina">Ruina</button>
+        <button id="gen-templo">Templo</button>
+        <button id="gen-culto">Culto</button>
+        <button id="gen-lugar">Lugar mágico</button>
+        <button id="gen-peregrinos">Peregrinos</button>
+        <button id="gen-castillo">Castillo</button>
+        <button id="gen-heraldica">Blasón</button>
+        <button id="gen-noble">Noble</button>
+        <button id="gen-sabio">Sabio</button>
+      </div>
+    </div>
+    <div class="panel">
+      <h2 class="ptit">Viaje y naturaleza</h2>
+      <div class="grupo">
+        <label>Densidad <select id="densidad"></select></label>
+        <button id="gen-camino">Encuentro de camino</button>
+      </div>
+      <div class="grupo">
+        <label>Clima <select id="clima"></select></label>
+        <label>Terreno <select id="terreno"></select></label>
+        <label>Mes <select id="mes"></select></label>
+        <button id="gen-clima">Clima del día</button>
+      </div>
+      <div class="grupo">
+        <label>Cazadores <input id="cazadores" type="number" min="1" value="1" inputmode="numeric"></label>
+        <label class="check"><input id="pericia" type="checkbox"> con pericia</label>
+        <button id="gen-caza">Caza y forrajeo</button>
+        <span class="ayuda">usa el clima, terreno y mes de arriba</span>
+      </div>
+      <div class="grupo">
+        <label>Penalización <input id="penal" type="number" min="0" value="2" inputmode="numeric"></label>
+        <label>Bonificación <input id="bonif" type="number" min="0" value="0" inputmode="numeric"></label>
+        <button id="gen-desvio">Desvío del rumbo</button>
+      </div>
+      <div class="grupo">
+        <label>Condiciones (−12 a +12) <input id="mod-recl" type="number" min="-12" max="12" value="0" inputmode="numeric"></label>
+        <button id="gen-recl">Reclutar secuaces</button>
+      </div>
+    </div>
+    <div class="panel">
+      <h2 class="ptit">Mazmorras (DM Companion)</h2>
+      <div class="grupo">
+        <label>Nivel <select id="nivel-mazmorra"></select></label>
+        <button id="gen-encm">Encuentro de mazmorra</button>
+      </div>
+      <div class="botones">
+        <button id="gen-sala">Sala</button>
+        <button id="gen-trampa">Trampa</button>
+        <button id="gen-veneno">Veneno</button>
+        <button id="gen-tesorop">Tesoro protegido</button>
+        <button id="gen-moho">Moho o seta</button>
+      </div>
+      <div class="grupo">
+        <label>Tipo de tesoro <select id="tipo-tesoro"></select></label>
+        <button id="gen-tesoro">Tesoro</button>
+        <label>Clase de objeto
+          <select id="clase-objeto">
+            <option value="a">cualquiera</option>
+            <option value="armas">arma, armadura o protección</option>
+            <option value="pergamino">pergamino</option>
+            <option value="pocion">poción</option>
+            <option value="invocacion">invocación o control</option>
+            <option value="variado">objeto variado</option>
+          </select>
+        </label>
+        <button id="gen-objeto">Objeto mágico</button>
+      </div>
+    </div>
+    <article id="ficha"><p class="vacio">Pulsa un botón para generar lo que necesites. Cada línea con ↻ se puede volver a tirar por separado.</p></article>
+  </section>
+
+  <section id="v-tablas" class="vista" hidden>
+    <nav id="indice"></nav>
+    <article id="tabla"></article>
+  </section>
+</main>
+
+<footer>
+  Tablas traducidas del <i>d30 Sandbox Companion</i> © 2013 y del <i>d30 DM Companion</i> © 2012, Richard J. LeBlanc, Jr. / New Big Dragon Games Unlimited,
+  contenido abierto bajo la <a href="ogl.html">Open Game License 1.0a</a>. Esta traducción al castellano se publica también como contenido abierto bajo la misma licencia.
+</footer>
+<script src="tablas.js"></script>
+<script src="tablas-asentamientos.js"></script>
+<script src="tablas-tierras.js"></script>
+<script src="tablas-mundo.js"></script>
+<script src="tablas-dm1.js"></script>
+<script src="datos-dm2.js"></script>
+<script src="tablas-dm2.js"></script>
+<script src="datos-dm3.js"></script>
+<script src="tablas-dm3.js"></script>
+<script src="app.js"></script>
+<script src="app-asentamientos.js"></script>
+<script src="app-mundo.js"></script>
+<script src="app-dm.js"></script>
+</body>
+</html>

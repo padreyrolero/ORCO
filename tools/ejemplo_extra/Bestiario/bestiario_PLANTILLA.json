@@ -1,0 +1,38 @@
+[
+  {
+    "nombre": "Moho caminante",
+    "carpeta": "Plantilla",
+    "hd_texto": "2",
+    "pg_dado": "2d8",
+    "pg_medio": 9,
+    "hd_salv": 2,
+    "ca": 8,
+    "thac0": 19,
+    "mov": 30,
+    "ataques": "Zarcillo 1d6 (el golpeado pierde 1 de DES hasta descansar)",
+    "moral": 10,
+    "xp": 35,
+    "alineamiento": "N",
+    "apariciones": "1d4",
+    "tamano": "M",
+    "notas": "Ejemplo inventado. Se agrupa en suelos húmedos; el fuego le causa el doble de daño."
+  },
+  {
+    "nombre": "Cuervo de ceniza",
+    "carpeta": "Plantilla",
+    "hd_texto": "1/2",
+    "pg_dado": "1d4",
+    "pg_medio": 2,
+    "hd_salv": 0,
+    "ca": 7,
+    "thac0": 20,
+    "mov": 120,
+    "ataques": "Pico 1d3",
+    "moral": 7,
+    "xp": 5,
+    "alineamiento": "N",
+    "apariciones": "3d6",
+    "tamano": "P",
+    "notas": "Ejemplo inventado. Sigue a los grupos heridos; huye si cae uno de sus compañeros."
+  }
+]

@@ -1,0 +1,140 @@
+/* ================================================================
+   O.R.C.O. — «HOJA DE EXPLORACIÓN» (tema de AD&D 2.ª)
+   Sale de Hexmapa (~/hexmapa/DESIGN.md): papel frío, tinta grafito, mobiliario de formulario en
+   verde azulado y un solo bermellón para selección y acción. Reglas de 1 px, esquinas rectas, sin brillos.
+   Fuente: Archivo (y JetBrains Mono para cifras de tabla).
+   ================================================================ */
+@import url('https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..800&family=JetBrains+Mono:wght@400;600&display=swap');
+
+:root{
+  --papel:#EDF0EF; --papel2:#E3E8E8; --hoja:#FAFBFA; --blanco:#FFFFFF;
+  --tinta:#1A1D20; --tenue:#59626A; --form:#3F767C; --regla:#B9CACC; --regla2:#DCE5E6;
+  --rojo:#C33B24; --rojo2:#A32F1B; --ok:#2E6B57; --ocre:#8A5A00; --rojo-suave:#FFF7F5;
+  --tinta-rgb:26 29 32; --rojo-rgb:195 59 36; --rojo2-rgb:163 47 27; --form-rgb:63 118 124;
+  --sombra:0 8px 24px -6px rgba(26,29,32,.22), 0 2px 6px -2px rgba(26,29,32,.12);
+  color-scheme:light;
+  /* las variables que usan master.css y el resto de hojas de Pantallasistemas, en función de la paleta */
+  --bg:var(--papel); --panel:var(--hoja); --panel2:var(--papel2); --text:var(--tinta); --muted:var(--tenue); --line:var(--regla);
+  --accent:var(--rojo); --danger:var(--rojo2); --warn:var(--ocre); --card:var(--blanco); --chip:var(--papel2);
+  --gold:var(--form); --crimson:var(--rojo);
+  --f:"Archivo","Helvetica Neue",Arial,sans-serif; --mono:"JetBrains Mono",ui-monospace,monospace;
+}
+/* hoja de exploración de noche: modo oscuro elegido, o automático con el sistema en oscuro */
+html[data-modo="oscuro"]{
+  --papel:#15181B; --papel2:#1C2024; --hoja:#1F2327; --blanco:#262B30;
+  --tinta:#E4E8EA; --tenue:#9BA5AC; --form:#72AAB0; --regla:#3B4348; --regla2:#2C3237;
+  --rojo:#E2593F; --rojo2:#F07B61; --ok:#5DAA8B; --ocre:#D8A548; --rojo-suave:#3A211D;
+  --tinta-rgb:228 232 234; --rojo-rgb:226 89 63; --rojo2-rgb:240 123 97; --form-rgb:114 170 176;
+  --sombra:0 8px 24px -6px rgba(0,0,0,.55), 0 2px 6px -2px rgba(0,0,0,.4);
+  color-scheme:dark;
+}
+@media (prefers-color-scheme:dark){html[data-modo="auto"]{
+  --papel:#15181B; --papel2:#1C2024; --hoja:#1F2327; --blanco:#262B30;
+  --tinta:#E4E8EA; --tenue:#9BA5AC; --form:#72AAB0; --regla:#3B4348; --regla2:#2C3237;
+  --rojo:#E2593F; --rojo2:#F07B61; --ok:#5DAA8B; --ocre:#D8A548; --rojo-suave:#3A211D;
+  --tinta-rgb:228 232 234; --rojo-rgb:226 89 63; --rojo2-rgb:240 123 97; --form-rgb:114 170 176;
+  --sombra:0 8px 24px -6px rgba(0,0,0,.55), 0 2px 6px -2px rgba(0,0,0,.4);
+  color-scheme:dark;
+}}
+
+/* ==COMPONENTES== */
+body.theme-orco { background: var(--papel); color: var(--tinta); font-family: var(--f); font-variant-numeric: tabular-nums; }
+.theme-orco ::selection { background: var(--rojo); color: var(--papel); }
+.theme-orco * { scrollbar-width: thin; scrollbar-color: var(--regla) transparent; }
+
+/* cabecera: como la barra de Hexmapa */
+.theme-orco header { background: var(--hoja); border-bottom: 1px solid var(--regla); box-shadow: none; backdrop-filter: none; }
+.theme-orco header h1 { font-family: var(--f); font-weight: 800; letter-spacing: .02em; color: var(--tinta); text-shadow: none; }
+.theme-orco .version-badge { background: transparent; border: 1px solid var(--regla); color: var(--tenue); border-radius: 0; font-family: var(--f); }
+.theme-orco .orco-marca { border-color: var(--rojo) !important; color: var(--rojo) !important; }
+.theme-orco .status-bar, .theme-orco .status-bar strong { color: var(--tenue); font-family: var(--f); }
+.theme-orco .status-bar strong { color: var(--tinta); }
+.theme-orco .status-indicator { background: var(--ok); box-shadow: none; }
+.theme-orco .change-system-link, .theme-orco .orco-mini a { border-radius: 0 !important; border: 1px solid var(--regla) !important; background: var(--blanco) !important; color: var(--tinta) !important; font-family: var(--f); }
+.theme-orco .change-system-link:hover, .theme-orco .orco-mini a:hover { border-color: var(--tinta) !important; }
+
+/* paneles: hojas con regla fina, sin degradados ni esquinas */
+.theme-orco .panel { background: var(--hoja); border: 1px solid var(--regla); border-radius: 0; box-shadow: var(--sombra); }
+.theme-orco .panel::before, .theme-orco header::after, body.theme-orco::before { display: none; }
+.theme-orco .panel h2, .theme-orco .panel h3 { font-family: var(--f); font-weight: 600; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--form); text-shadow: none; border-bottom: 1px solid var(--regla2); }
+
+/* botones: blanco con regla; el principal, grafito; peligro, bermellón oscuro */
+.theme-orco button { font-family: var(--f); border-radius: 0; background: var(--blanco); color: var(--tinta); border: 1px solid var(--regla); box-shadow: none; text-shadow: none; }
+.theme-orco button:hover { border-color: var(--tinta); background: var(--blanco); }
+.theme-orco button.primary { background: var(--tinta); color: var(--papel); border-color: var(--tinta); }
+.theme-orco button.primary:hover { opacity: .88; }
+.theme-orco button.danger { background: var(--blanco); color: var(--rojo2); border-color: var(--rojo2); }
+.theme-orco button.danger:hover { background: var(--rojo2); color: var(--papel); }
+
+/* campos */
+.theme-orco input[type="text"], .theme-orco input[type="number"], .theme-orco input[type="search"], .theme-orco select, .theme-orco textarea, .theme-orco .form-control {
+  background: var(--blanco); color: var(--tinta); border: 1px solid var(--regla); border-radius: 0; font-family: var(--f); }
+.theme-orco input:focus, .theme-orco select:focus, .theme-orco textarea:focus { outline: 0; border-color: var(--form); box-shadow: inset 0 0 0 1px var(--form); }
+.theme-orco input[type="range"] { accent-color: var(--rojo); }
+
+/* pestañas: la activa con subrayado bermellón, como en la barra de O.R.C.O. */
+.theme-orco .tab-btn, .theme-orco .center-tab-btn { background: transparent; border: 0; border-bottom: 1px solid var(--regla2); color: var(--tenue); font-weight: 600; border-radius: 0; }
+.theme-orco .tab-btn:hover, .theme-orco .center-tab-btn:hover { color: var(--tinta); background: var(--papel); }
+.theme-orco .tab-btn.active, .theme-orco .center-tab-btn.active { color: var(--tinta); background: transparent; box-shadow: inset 0 -3px 0 var(--rojo); border-color: var(--regla2); }
+
+/* iniciativa: fichas en blanco; el turno activo, con filo bermellón */
+.theme-orco .initiative-item { background: var(--blanco); border: 1px solid var(--regla2); border-radius: 0; box-shadow: none; }
+.theme-orco .initiative-item:hover { border-color: var(--regla); background: var(--blanco); }
+.theme-orco .initiative-item strong { color: var(--tinta); font-family: var(--f); }
+.theme-orco .initiative-item .char-meta, .theme-orco .stat-label { color: var(--tenue); }
+.theme-orco .initiative-item.active-turn { border-color: var(--rojo); box-shadow: inset 4px 0 0 var(--rojo); background: var(--rojo-suave); }
+.theme-orco .initiative-item.active-turn strong { color: var(--rojo2); }
+.theme-orco .initiative-item.defeated { opacity: .45; background: var(--papel2); }
+.theme-orco #active-turn-name { font-family: var(--f); color: var(--tinta); text-shadow: none; }
+.theme-orco #active-turn-img { border: 1px solid var(--regla); border-radius: 0; box-shadow: none; }
+
+/* grimorio y tarjetas */
+.theme-orco .tarjeta { background: var(--blanco); border: 1px solid var(--regla2); border-radius: 0; box-shadow: none; }
+.theme-orco .tarjeta:hover { border-color: var(--tinta); }
+.theme-orco .tarjeta strong { color: var(--tinta); font-family: var(--f); }
+.theme-orco .tarjeta small { color: var(--tenue); }
+
+/* ventanas */
+.theme-orco .modal { background: rgba(0,0,0,.4); }
+.theme-orco .modal-content { background: var(--hoja); color: var(--tinta); border: 1px solid var(--regla); border-radius: 0; box-shadow: var(--sombra); }
+.theme-orco .close { color: var(--tenue); }
+.theme-orco .close:hover { color: var(--rojo); }
+
+/* texto Markdown (reglas, conjuros, notas proyectadas) */
+.theme-orco .markdown-body { color: var(--tinta); font-family: var(--f); line-height: 1.6; }
+.theme-orco .markdown-body h1, .theme-orco .markdown-body h2, .theme-orco .markdown-body h3 { font-family: var(--f); color: var(--tinta); text-shadow: none; border-color: var(--regla2); }
+.theme-orco .markdown-body th { background: var(--papel); color: var(--tinta); }
+.theme-orco .markdown-body th, .theme-orco .markdown-body td { border: 1px solid var(--regla2); }
+.theme-orco .markdown-body strong { color: var(--tinta); }
+.theme-orco .markdown-body em { color: var(--tenue); }
+.theme-orco .markdown-body hr { border: 0; border-top: 1px solid var(--regla); }
+
+/* pizarra y visor */
+.theme-orco #canvasContainer, .theme-orco #md-content-area { background: var(--blanco); border: 1px solid var(--regla2); }
+.theme-orco .tool-btn.active, .theme-orco .btn-tool.active { background: var(--tinta); color: var(--papel); }
+
+/* barras de desplazamiento */
+.theme-orco ::-webkit-scrollbar { width: 8px; height: 8px; }
+.theme-orco ::-webkit-scrollbar-track { background: transparent; }
+.theme-orco ::-webkit-scrollbar-thumb { background: var(--regla); border-radius: 0; }
+
+/* widget «Mesa» (table_feed.js: tiradas y jugadores conectados), con su estilo propio de tomo antiguo */
+.theme-orco .tf-wrap { font-family: var(--f); color: var(--tinta); }
+.theme-orco .tf-pill { background: var(--hoja); border: 1px solid var(--regla); border-radius: 0; box-shadow: var(--sombra); color: var(--tinta); }
+.theme-orco .tf-pill b { color: var(--rojo); font-weight: 700; }
+.theme-orco .tf-dot { background: var(--ok); box-shadow: none; }
+.theme-orco .tf-panel { background: var(--hoja); border: 1px solid var(--regla); border-radius: 0; box-shadow: var(--sombra); }
+.theme-orco .tf-h { color: var(--form); font-weight: 600; letter-spacing: .1em; }
+.theme-orco .tf-chip { background: var(--blanco); border: 1px solid var(--regla2); border-radius: 0; color: var(--tinta); }
+.theme-orco .tf-chip.gm { border-color: var(--rojo); }
+.theme-orco .tf-row { border-bottom: 1px solid var(--regla2); }
+.theme-orco .tf-row .n { color: var(--tinta); }
+.theme-orco .tf-row .w { color: var(--form); }
+.theme-orco .tf-row .l, .theme-orco .tf-empty { color: var(--tenue); }
+.theme-orco .tf-row.crit .n { color: var(--ok); text-shadow: none; }
+.theme-orco .tf-row.fum .n { color: var(--rojo); }
+.theme-orco .tf-form input { background: var(--blanco); color: var(--tinta); border: 1px solid var(--regla); border-radius: 0; }
+.theme-orco .tf-form button { background: var(--tinta); color: var(--papel); border-radius: 0; }
+
+/* selector de tema (barra de O.R.C.O. y cabecera de la Mesa) */
+.theme-orco .orco-tema, .orco-tema { font: 600 12.5px var(--f); color: var(--tinta); background: var(--blanco); border: 1px solid var(--regla); border-radius: 0; padding: 4px 6px; }

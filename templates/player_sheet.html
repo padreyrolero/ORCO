@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ metadata.nombre or metadata.title or slug }} · Ficha</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/themes/' + (system.theme or 'adnd2e') + '.css') }}">
+<style>
+  /* ── Página de ficha, independiente del resto de la interfaz ── */
+  body {
+    padding: 24px 16px 80px;
+    display: flex;
+    justify-content: center;
+  }
+  .sheet-page {
+    width: 100%;
+    max-width: 860px;
+  }
+
+  .sheet-toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+    gap: 8px;
+  }
+  .sheet-toolbar a { color: var(--muted); font-family: 'Cinzel', serif; font-size: 11px; letter-spacing: .08em; text-decoration: none; }
+  .sheet-toolbar a:hover { color: var(--gold); }
+
+  .sheet {
+    background: var(--panel);
+    border: 1px solid var(--accent);
+    border-radius: 2px;
+    padding: 24px 28px;
+    box-shadow: 0 6px 20px rgba(0,0,0,.45), inset 0 0 40px rgba(0,0,0,.35);
+  }
+
+  /* .sheet-header es un <header>; el tema define `header { background: ... }` de forma
+     genérica para la barra superior del máster — lo anulamos aquí explícitamente. */
+  .sheet-header {
+    margin-bottom: 18px; padding-bottom: 14px; border-bottom: 2px solid var(--accent);
+    background: transparent; position: static; box-shadow: none; backdrop-filter: none;
+  }
+  .sheet-header-inner { display: flex; align-items: center; gap: 18px; }
+  .sheet-header-text { flex: 1; min-width: 0; }
+  .sheet-header h1 {
+    font-family: 'Cinzel', serif;
+    font-size: 20px;
+    letter-spacing: .1em;
+    color: var(--gold);
+    margin: 0 0 5px;
+  }
+  .sheet-logo {
+    font-family: 'Cinzel', serif;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 7px;
+  }
+  .sheet-logo span {
+    display: block;
+    font-size: 8px;
+    letter-spacing: .08em;
+    color: var(--muted);
+    font-weight: 400;
+    text-shadow: none;
+    margin-top: 2px;
+  }
+  .sheet-header .subtitle {
+    font-family: 'Cinzel', serif;
+    font-size: 10px;
+    letter-spacing: .1em;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+  .sheet-header .subtitle--small {
+    font-size: 9px;
+    letter-spacing: .05em;
+    text-transform: none;
+    margin-top: 3px;
+    color: var(--muted);
+    opacity: .85;
+  }
+  .sheet-portrait-wrap { flex-shrink: 0; }
+  .sheet-portrait {
+    width: 190px;
+    height: 190px;
+    border-radius: 12px;
+    object-fit: cover;
+    object-position: 50% 20%;
+    border: 2px solid var(--accent);
+    display: block;
+    box-shadow: 0 3px 10px rgba(0,0,0,.4);
+  }
+  .sheet-portrait--empty {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 58px;
+    background: var(--card);
+    color: var(--muted);
+    opacity: .6;
+  }
+
+  /* ── Salto de página: Equipo empieza la 2.ª hoja (para imprimir a doble cara en un solo folio) ── */
+  .page-break { margin-top: 24px; padding-top: 16px; border-top: 2px dashed var(--line); }
+  @media print {
+    .page-break { border-top: none; margin-top: 0; padding-top: 0; break-before: page; page-break-before: always; }
+  }
+
+  /* ── Título de sección, para separar visualmente cada apartado ── */
+  .sheet-section { margin-bottom: 16px; }
+  .sheet-section-title {
+    font-family: 'Cinzel', serif;
+    font-size: 11px;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--accent);
+    border-bottom: 1px solid var(--accent);
+    padding-bottom: 3px;
+    margin: 0 0 8px;
+  }
+
+  /* ── Identidad / Familia y Estatus ── */
+  .identity-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+  .identity-box { border: 1px solid var(--line); border-radius: 6px; background: var(--card); padding: 5px 6px; box-shadow: 0 1px 3px rgba(0,0,0,.3); }
+  .identity-box .k { font-family: 'Cinzel', serif; font-size: 8px; letter-spacing: .04em; color: var(--muted); display: block; text-transform: uppercase; }
+  .identity-box .v { font-family: 'IM Fell English', Georgia, serif; font-size: 13px; color: var(--text); display: block; margin-top: 2px; min-height: 1.1em; }
+
+  /* ── Atributos ── */
+  .stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .stat-box { border: 1px solid var(--line); border-radius: 8px; background: var(--card); text-align: center; padding: 8px 4px; box-shadow: 0 2px 5px rgba(0,0,0,.3); }
+  .stat-box .k { font-family: 'Cinzel', serif; font-size: 13px; letter-spacing: .12em; color: var(--muted); display: block; }
+  .stat-box .v { font-family: 'Cinzel', serif; font-size: 28px; color: var(--gold); display: block; margin-top: 2px; min-height: 1em; }
+  .stat-derived { margin-top: 6px; border-top: 1px solid var(--line); padding-top: 4px; }
+  .stat-derived-row { display: grid; grid-template-columns: 1fr auto; gap: 6px; align-items: baseline; font-size: 13px; line-height: 1.4; font-family: 'IM Fell English', Georgia, serif; padding: 2px 0; }
+  .stat-derived-row .dk { color: var(--muted); text-align: left; }
+  .stat-derived-row .dv { color: var(--text); font-weight: 600; text-align: right; white-space: nowrap; font-size: 18px; }
+
+  /* ── Combate ── */
+  .combat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .combat-box { border: 1px solid var(--accent); border-radius: 8px; background: rgba(200,144,42,.06); text-align: center; padding: 10px 4px; box-shadow: 0 2px 6px rgba(0,0,0,.3); }
+  .combat-box .k { font-family: 'Cinzel', serif; font-size: 11px; letter-spacing: .12em; color: var(--muted); display: block; }
+  .combat-box .v { font-family: 'Cinzel', serif; font-size: 28px; color: var(--gold); display: block; margin-top: 2px; min-height: 1em; }
+
+  /* ── Tiradas de salvación ── */
+  .save-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+  .save-box { border: 1px solid var(--line); border-radius: 6px; background: var(--card); text-align: center; padding: 6px 3px; box-shadow: 0 1px 3px rgba(0,0,0,.3); }
+  .save-box .k { font-family: 'Cinzel', serif; font-size: 8px; letter-spacing: .05em; color: var(--muted); display: block; text-transform: uppercase; }
+  .save-box .v { font-family: 'Cinzel', serif; font-size: 17px; color: var(--gold); display: block; margin-top: 2px; min-height: 1em; }
+
+  /* ── Movimiento ── */
+  .move-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+  .move-box { border: 1px solid var(--line); border-radius: 6px; background: var(--card); text-align: center; padding: 6px 3px; box-shadow: 0 1px 3px rgba(0,0,0,.3); }
+  .move-box .k { font-family: 'Cinzel', serif; font-size: 9px; letter-spacing: .08em; color: var(--muted); display: block; }
+  .move-box .v { font-family: 'Cinzel', serif; font-size: 17px; color: var(--gold); display: block; margin-top: 2px; min-height: 1em; }
+
+  /* ── Provisiones: casillas para marcar a mano, como en la hoja física ── */
+  .prov-row { margin-bottom: 8px; }
+  .prov-row:last-child { margin-bottom: 0; }
+  .prov-label { display: flex; justify-content: space-between; align-items: baseline; font-family: 'Cinzel', serif; font-size: 10px; letter-spacing: .08em; color: var(--muted); text-transform: uppercase; margin-bottom: 4px; }
+  .prov-label .count { font-family: 'Cinzel', serif; color: var(--gold); font-size: 13px; text-transform: none; letter-spacing: 0; }
+  .prov-boxes { display: flex; gap: 3px; flex-wrap: wrap; }
+  .prov-check { width: 11px; height: 11px; border: 1px solid var(--line); border-radius: 1px; display: inline-block; }
+  .prov-check.filled { background: var(--accent); border-color: var(--accent); }
+
+  /* ── Tablas (armas, equipo, servidores...) ── */
+  .sheet-table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 2px 6px rgba(0,0,0,.3); }
+  .sheet-table { border-collapse: collapse; width: 100%; font-size: 12px; }
+  .sheet-table th { background: rgba(200,144,42,.1); color: var(--gold); font-family: 'Cinzel', serif; font-size: 10px; letter-spacing: .05em; white-space: nowrap; }
+  .sheet-table th, .sheet-table td { border: 1px solid var(--line); padding: 5px 6px; height: 1.6em; }
+  .sheet-table-wrap .sheet-table { border: none; }
+
+  /* ── Descripción de conjuros (apéndice, páginas adicionales) ── */
+  .conjuro-detalle { margin-bottom: 14px; break-inside: avoid; page-break-inside: avoid; }
+  .conjuro-detalle-body { font-family: 'IM Fell English', Georgia, serif; font-size: 12px; line-height: 1.5; }
+  .conjuro-detalle-body p { margin: 4px 0; }
+  .conjuro-detalle-body strong { color: var(--gold); }
+
+  /* ── Habilidades de raza/clase (calculadas, no escritas a mano) ── */
+  .habilidades-list { margin: 0; padding-left: 1.2em; font-size: 12px; line-height: 1.5; }
+  .habilidades-list li { margin-bottom: 3px; }
+
+  /* ── Bloques de texto libre, con espacio en blanco reservado para escribir a mano ── */
+  .text-block { margin-bottom: 10px; }
+  .text-block:last-child { margin-bottom: 0; }
+  .text-block-title { font-family: 'Cinzel', serif; font-size: .85em; color: var(--accent); margin: 0 0 3px; }
+  .text-block-body {
+    font-family: 'IM Fell English', Georgia, serif; font-size: 13px; line-height: 1.6;
+    white-space: pre-wrap; margin: 0; min-height: 3.2em;
+    border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; background: var(--card);
+    box-shadow: 0 1px 4px rgba(0,0,0,.3);
+  }
+  .text-block-body--lg { min-height: 6.4em; }
+  /* Ocupa el resto del hueco antes del salto de página (Equipo) — no hay una
+     forma fiable de medir "lo que queda de página" en CSS de impresión, así
+     que se aproxima con un número generoso de filas en blanco en vez de un
+     alto exacto. Los "renglones" son bordes reales de fila de tabla (mismo
+     mecanismo que tabla_lista/Idiomas), no un fondo CSS — así no dependen de
+     que ninguna otra regla no les pise el background. */
+  .sheet-section--fill { display: flex; flex-direction: column; flex: 1; }
+  .sheet-table-wrap--fill { flex: 1; display: flex; flex-direction: column; }
+  .sheet-table-wrap--fill .sheet-table { flex: 1; }
+
+  /* ── Cuerpo markdown de la ficha (reutiliza estilos del tema) ── */
+  .sheet-body h1, .sheet-body h2, .sheet-body h3 {
+    font-family: 'Cinzel', serif; color: var(--gold); letter-spacing: .08em; margin: 1.1em 0 .4em;
+  }
+  .sheet-body h1:first-child { margin-top: 0; }
+  .sheet-body h1 { font-size: 1.15em; border-bottom: 1px solid var(--line); padding-bottom: .3em; }
+  .sheet-body h2 { font-size: 1em; }
+  .sheet-body h3 { font-size: .9em; color: var(--accent); }
+  .sheet-body table { border-collapse: collapse; width: 100%; margin: .8em 0; }
+  .sheet-body th { background: rgba(200,144,42,.1); color: var(--gold); font-family: 'Cinzel', serif; font-size: 11px; letter-spacing: .08em; }
+  .sheet-body th, .sheet-body td { border: 1px solid var(--line); padding: 5px 8px; }
+  .sheet-body strong { color: var(--gold); }
+  .sheet-body hr { border-color: var(--line); margin: 1.2em 0; }
+  .sheet-body { font-family: 'IM Fell English', Georgia, serif; font-size: 14px; line-height: 1.7; }
+
+  /* ── Tirador de dados flotante (solo en pantalla) ── */
+  .dice-roller {
+    position: fixed;
+    bottom: 16px;
+    right: 16px;
+    background: #130e06;
+    border: 1px solid var(--accent);
+    border-radius: 3px;
+    padding: 10px;
+    width: 220px;
+    box-shadow: 0 0 24px rgba(0,0,0,.5);
+    z-index: 100;
+  }
+  .dice-roller h3 { margin: 0 0 8px; font-family: 'Cinzel', serif; font-size: 11px; letter-spacing: .12em; color: var(--gold); text-transform: uppercase; }
+  .dice-buttons { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-bottom: 8px; }
+  .dice-buttons button { padding: 6px 2px; font-size: 11px; }
+  .dice-custom { display: flex; gap: 4px; margin-bottom: 8px; }
+  .dice-custom input { flex: 1; min-width: 0; font-size: 12px; padding: 4px 6px; }
+  .dice-custom button { flex-shrink: 0; }
+  .dice-result { text-align: center; font-family: 'Cinzel', serif; font-size: 20px; color: var(--gold); min-height: 26px; }
+  .dice-result small { display: block; font-size: 10px; color: var(--muted); font-family: 'IM Fell English', Georgia, serif; }
+  .dice-log { max-height: 90px; overflow-y: auto; margin-top: 6px; font-size: 11px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 6px; }
+  .dice-log div { padding: 1px 0; }
+
+  /* ── Impresión ── */
+  @media print {
+    body { background: #fff !important; color: #000 !important; padding: 0; display: block; }
+    body::before { display: none !important; }
+    .sheet-toolbar, .dice-roller, #sheetEditor { display: none !important; }
+    .sheet-page { max-width: 100%; }
+
+    /* Que un salto de página no pille una sección a medias: cada apartado
+       (cabecera + su contenido) se mueve entero a la página siguiente si no
+       cabe entero en la que queda — nunca se corta por dentro. El cuerpo
+       libre (.sheet-body) queda fuera a propósito: ese sí puede ser largo
+       y fluir en varias páginas con normalidad. */
+    .sheet-section, .text-block, .prov-row {
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+    .sheet-table thead { display: table-header-group; }
+    .sheet-table tr {
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+    .sheet {
+      background: #fff !important;
+      border: 1px solid #000 !important;
+      box-shadow: none !important;
+      color: #000 !important;
+      padding: 8mm;
+    }
+    .sheet-header { border-bottom-color: #000 !important; background: #fff !important; }
+    .sheet-header h1, .sheet-header .subtitle, .sheet-header .subtitle--small,
+    .sheet-logo, .sheet-logo span,
+    .sheet-section-title,
+    .stat-box .v, .stat-box .k, .stat-derived-row .dk, .stat-derived-row .dv,
+    .combat-box .v, .combat-box .k,
+    .save-box .v, .save-box .k,
+    .identity-box .v, .identity-box .k, .move-box .v, .move-box .k,
+    .prov-label, .prov-label .count,
+    .sheet-table th, .text-block-title, .text-block-body, .habilidades-list,
+    .conjuro-detalle-body, .conjuro-detalle-body strong,
+    .sheet-body h1, .sheet-body h2, .sheet-body h3, .sheet-body strong {
+      color: #000 !important;
+      text-shadow: none !important;
+    }
+    .sheet-portrait { border-color: #000 !important; box-shadow: none !important; }
+    .stat-box, .combat-box, .save-box, .identity-box, .move-box,
+    .sheet-table th, .sheet-table td, .sheet-body th, .sheet-body td,
+    .text-block-body, .prov-check, .sheet-portrait--empty {
+      border-color: #000 !important;
+      background: #fff !important;
+    }
+    .prov-check.filled { background: #000 !important; }
+    a[href]::after { content: none !important; }
+  }
+</style>
+</head>
+<body class="theme-{{ system.theme or 'adnd2e' }}">
+  <div class="sheet-page">
+    <div class="sheet-toolbar">
+      <a href="/master" onclick="if (window.opener) { window.close(); return false; }">← Volver al máster</a>
+      <div style="display:flex;gap:8px;">
+        <button id="btnEditSheet" onclick="openSheetEditor()">✏️ Editar ficha</button>
+        <button class="primary" onclick="window.print()">🖨️ Imprimir ficha</button>
+      </div>
+    </div>
+
+    <div id="sheetEditor" style="display:none;margin-bottom:16px;">
+      <textarea id="sheetEditArea" spellcheck="false"
+        style="width:100%;min-height:480px;font-family:monospace;font-size:12px;
+        background:var(--panel,#1a1a1a);color:var(--text,#eee);border:1px solid var(--accent,#c8902a);
+        border-radius:2px;padding:12px;box-sizing:border-box;"></textarea>
+      <div style="display:flex;gap:8px;margin-top:8px;justify-content:flex-end;">
+        <span id="sheetEditStatus" style="margin-right:auto;color:var(--muted);font-size:12px;align-self:center;"></span>
+        <button onclick="closeSheetEditor()">Cancelar</button>
+        <button class="primary" onclick="saveSheetEditor()">💾 Guardar</button>
+      </div>
+    </div>
+
+    <div class="sheet" id="sheetView">
+      <header class="sheet-header">
+        <div class="sheet-header-inner">
+          <div class="sheet-portrait-wrap">
+            {% if metadata.portrait_path %}
+            <img class="sheet-portrait" src="{{ metadata.portrait_path }}" alt="">
+            {% else %}
+            <div class="sheet-portrait sheet-portrait--empty">🧙</div>
+            {% endif %}
+          </div>
+          <div class="sheet-header-text">
+            {% if derivados is not none %}
+            <div class="sheet-logo">Advanced Dungeons &amp; Dragons<span>· 2.ª Edición ·</span></div>
+            {% endif %}
+            <h1>{{ metadata.nombre or metadata.title or slug }}</h1>
+            <div class="subtitle">
+              {{ metadata.raza or '' }} {{ metadata.clase or '' }}
+              {% if metadata.nivel %}· Nv. {{ metadata.nivel }}{% endif %}
+              {% if metadata.alineamiento %}· {{ metadata.alineamiento }}{% endif %}
+              {% if metadata.jugador %}· Jugador: {{ metadata.jugador }}{% endif %}
+              {% if metadata['campaña'] %}· {{ metadata['campaña'] }}{% endif %}
+            </div>
+            {% set identidad = [('Deidad', metadata.deidad), ('Altura', metadata.altura), ('Peso', metadata.peso), ('Edad', metadata.edad)] %}
+            {% if identidad|selectattr('1')|list|length > 0 %}
+            <div class="subtitle subtitle--small">
+              {% for label, val in identidad %}{% if val %}{{ label }}: {{ val }}{% if not loop.last %} · {% endif %}{% endif %}{% endfor %}
+            </div>
+            {% endif %}
+          </div>
+        </div>
+      </header>
+
+      {% set identidad_personal = [('País origen', metadata.pais_origen), ('Sexo', metadata.sexo), ('Cat. Social', metadata.categoria_social), ('Rango nacim.', metadata.rango_nacimiento), ('Pelo', metadata.pelo), ('Ojos', metadata.ojos), ('Aspecto', metadata.aspecto), ('Honor', metadata.honor), ('Honor base', metadata.honor_base), ('Ajuste reacción', metadata.ajuste_reaccion)] %}
+      {% if identidad_personal|selectattr('1', 'defined')|list|length > 0 %}
+      <section class="sheet-section">
+        <h3 class="sheet-section-title">Identidad</h3>
+        <div class="identity-grid">
+          {% for label, val in identidad_personal %}
+          <div class="identity-box">
+            <span class="k">{{ label }}</span>
+            <span class="v">{{ val if val is not none and val != '' else '' }}</span>
+          </div>
+          {% endfor %}
+        </div>
+      </section>
+      {% endif %}
+
+      {% set identidad_familia = [('Familia', metadata.familia), ('Feudo/Patrón', metadata.feudo_patron), ('Raza/Clan', metadata.raza_clan), ('Status', metadata.status), ('Núm. hermanos', metadata.num_hermanos)] %}
+      {% if identidad_familia|selectattr('1', 'defined')|list|length > 0 %}
+      <section class="sheet-section">
+        <h3 class="sheet-section-title">Familia y Estatus</h3>
+        <div class="identity-grid">
+          {% for label, val in identidad_familia %}
+          <div class="identity-box">
+            <span class="k">{{ label }}</span>
+            <span class="v">{{ val if val is not none and val != '' else '' }}</span>
+          </div>
+          {% endfor %}
+        </div>
+      </section>
+      {% endif %}
+
+      {% if habilidades_raza %}
+      <section class="sheet-section">
+        <h3 class="sheet-section-title">Habilidades de {{ metadata.raza }}</h3>
+        <ul class="habilidades-list">
+          {% for h in habilidades_raza %}<li>{{ h }}</li>{% endfor %}
+        </ul>
+      </section>
+      {% endif %}
+
+      {% if habilidades_clase %}
+      <section class="sheet-section">
+        <h3 class="sheet-section-title">Habilidades de {{ metadata.clase }}</h3>
+        <ul class="habilidades-list">
+          {% for h in habilidades_clase %}<li>{{ h }}</li>{% endfor %}
+        </ul>
+      </section>
+      {% endif %}
+
+      {% set attrs = [('FUE', 'fue', metadata.fue), ('DES', 'des', metadata.des), ('CON', 'con', metadata.con), ('INT', 'int', metadata.int), ('SAB', 'sab', metadata.sab), ('CAR', 'car', metadata.car)] %}
+      {% if attrs|selectattr('2', 'defined')|list|length > 0 %}
+      <section class="sheet-section">
+        <h3 class="sheet-section-title">Atributos</h3>
+        <div class="stat-grid">
+          {% for label, key, val in attrs %}
+          <div class="stat-box">
+            <span class="k">{{ label }}</span>
+            <span class="v">{{ val if val is not none else '' }}</span>
+            {% if derivados and derivados[key] %}
+            <div class="stat-derived">
+              {% for dk, dv in derivados[key].items() %}
+              <div class="stat-derived-row">
+                <span class="dk">{{ (derivados_labels[key] if derivados_labels else {}).get(dk, dk) }}</span>
+                <span class="dv">{{ dv }}</span>
+              </div>
+              {% endfor %}
+            </div>
+            {% endif %}
+          </div>
+          {% endfor %}
+        </div>
+      </section>
+      {% endif %}
+
+      <section class="sheet-section">
+        <h3 class="sheet-section-title">Combate</h3>
+        <div class="combat-grid">
+          <div class="combat-box">
+            <span class="k">PG Máx</span>
+            <span class="v">{{ metadata.hp_max if metadata.hp_max is not none and metadata.hp_max != '' else '' }}</span>
+          </div>
+          <div class="combat-box">
+            <span class="k">CA</span>
+            <span class="v">{{ metadata.ca if metadata.ca is not none and metadata.ca != '' else '' }}</span>
+          </div>
+          <div class="combat-box">
+            <span class="k">GAC0</span>
+            <span class="v">{{ metadata.thac0 if metadata.thac0 is not none and metadata.thac0 != '' else '' }}</span>
+          </div>
+          <div class="combat-box">
+            <span class="k">PX</span>
+            <span class="v">{{ metadata.experiencia if metadata.experiencia is not none and metadata.experiencia != '' else '' }}</span>
+          </div>
+        </div>
+      </section>
+
+      {% set salvaciones = [('Muerte/Veneno', metadata.st_muerte), ('Varita', metadata.st_varita), ('Petri./Polim.', metadata.st_petrificacion), ('Aliento', metadata.st_aliento), ('Conjuros', metadata.st_conjuros)] %}
+      {% if salvaciones|selectattr('1', 'defined')|list|length > 0 %}
+      <section class="sheet-section">
+        <h3 class="sheet-section-title">Tiradas de Salvación</h3>
+        <div class="save-grid">
+          {% for label, val in salvaciones %}
+          <div class="save-box">
+            <span class="k">{{ label }}</span>
+            <span class="v">{{ val if val is not none and val != '' else '' }}</span>
+          </div>
+          {% endfor %}
+        </div>
+      </section>
+      {% endif %}
+
+      {% set movimiento = [('Índice base', metadata.mov_indice_base), ('Ligero', metadata.mov_ligero), ('Moderado', metadata.mov_moderado), ('Fuerte', metadata.mov_fuerte), ('Severo', metadata.mov_severo)] %}
+      {% if movimiento|selectattr('1', 'defined')|list|length > 0 %}
+      <section class="sheet-section">
+        <h3 class="sheet-section-title">Movimiento</h3>
+        <div class="move-grid">
+          {% for label, val in movimiento %}
+          <div class="move-box">
+            <span class="k">{{ label }}</span>
+            <span class="v">{{ val if val is not none and val != '' else '' }}</span>
+          </div>
+          {% endfor %}
+        </div>
+      </section>
+      {% endif %}
+
+      {% macro tabla_campo(f, metadata) %}
+      {% set rows = (metadata.get(f.key) if metadata is mapping else none) or [] %}
+      {% set min_rows = f.min_rows or 4 %}
+      <section class="sheet-section">
+        <h3 class="sheet-section-title">{{ f.label }}</h3>
+        <div class="sheet-table-wrap">
+          <table class="sheet-table">
+            <thead>
+              <tr>{% for c in f.columns %}<th>{{ c.label }}</th>{% endfor %}</tr>
+            </thead>
+            <tbody>
+              {% for row in rows %}
+              <tr>{% for c in f.columns %}<td>{{ row.get(c.key, '') if row is mapping else '' }}</td>{% endfor %}</tr>
+              {% endfor %}
+              {% for _ in range(min_rows - rows|length) %}
+              <tr>{% for c in f.columns %}<td>&nbsp;</td>{% endfor %}</tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </section>
+      {% endmacro %}
+
+      {% macro tabla_lista(titulo, raw_value, min_rows=5) %}
+      {% set items = (raw_value.split(',') | map('trim') | select | list) if raw_value else [] %}
+      <section class="sheet-section">
+        <h3 class="sheet-section-title">{{ titulo }}</h3>
+        <div class="sheet-table-wrap">
+          <table class="sheet-table">
+            <tbody>
+              {% for item in items %}
+              <tr><td>{{ item }}</td></tr>
+              {% endfor %}
+              {% for _ in range(min_rows - items|length) %}
+              <tr><td>&nbsp;</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </section>
+      {% endmacro %}
+
+      {# Mismo patrón que tabla_lista (filas ruladas de verdad, vía bordes de
+         tabla — nada de fondos CSS) pero partiendo el texto por líneas en vez
+         de por comas, y con una sección--fill para que el <section> ocupe el
+         resto de la página disponible antes del salto. #}
+      {% macro tabla_notas(titulo, raw_value, min_rows=34) %}
+      {% set items = (raw_value.split('\n') | list) if raw_value else [] %}
+      <section class="sheet-section sheet-section--fill">
+        <h3 class="sheet-section-title">{{ titulo }}</h3>
+        <div class="sheet-table-wrap sheet-table-wrap--fill">
+          <table class="sheet-table">
+            <tbody>
+              {% for item in items %}
+              <tr><td>{{ item if item.strip() else '&nbsp;'|safe }}</td></tr>
+              {% endfor %}
+              {% for _ in range(min_rows - items|length) %}
+              <tr><td>&nbsp;</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </section>
+      {% endmacro %}
+
+      {# ── Página 1: combate, pericias e idiomas ── #}
+      {% set armas_field = (system.player_fields | selectattr('key', 'equalto', 'armas_combate') | first) %}
+      {% if armas_field %}{{ tabla_campo(armas_field, metadata) }}{% endif %}
+
+      {% set texto_pagina1 = [('Ataques especiales', metadata.ataques_especiales), ('Munición', metadata.municion), ('Habilidades especiales (adicionales)', metadata.habilidades_especiales)] %}
+      {% if texto_pagina1|selectattr('1', 'defined')|list|length > 0 %}
+      <section class="sheet-section">
+        <h3 class="sheet-section-title">Notas de combate</h3>
+        {% for label, val in texto_pagina1 %}
+        <div class="text-block">
+          <h4 class="text-block-title">{{ label }}</h4>
+          <p class="text-block-body">{{ val if val else '' }}</p>
+        </div>
+        {% endfor %}
+      </section>
+      {% endif %}
+
+      <section class="sheet-body">
+        {{ contenido|safe }}
+      </section>
+
+      {% if pericias_ladron %}
+      <section class="sheet-section">
+        <h3 class="sheet-section-title">Habilidades de Ladrón (%)</h3>
+        <div class="sheet-table-wrap">
+          <table class="sheet-table">
+            <thead><tr><th>Habilidad</th><th>%</th></tr></thead>
+            <tbody>
+              {% for key, pct in pericias_ladron.items() %}
+              <tr><td>{{ pericias_ladron_labels.get(key, key) }}</td><td>{{ pct }}%</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        <p style="font-size:10px;color:var(--muted);margin:4px 0 0;">Base (Tabla 26) + raza (27) + Destreza (28) + armadura (29), a nivel 1. Al subir de nivel se reparten puntos adicionales a mano.</p>
+      </section>
+      {% endif %}
+
+      {% if metadata is mapping and 'pericias' in metadata %}{{ tabla_lista('Pericias (no armas)', metadata.pericias, 4) }}{% endif %}
+      {% if metadata is mapping and 'pericias_armas' in metadata %}{{ tabla_lista('Pericias en armas', metadata.pericias_armas, 4) }}{% endif %}
+      {% if metadata is mapping and 'idiomas' in metadata %}{{ tabla_lista('Idiomas', metadata.idiomas) }}{% endif %}
+
+      {{ tabla_notas('Notas', metadata.notas if metadata is mapping else none) }}
+
+      {# ── Página 2: equipo, provisiones, tesoro, servidores y notas ── #}
+      {% set equipo_field = (system.player_fields | selectattr('key', 'equalto', 'equipo') | first) %}
+      {% if equipo_field %}
+      <div class="page-break">
+        {{ tabla_campo(equipo_field, metadata) }}
+      </div>
+      {% endif %}
+
+      {% set provisiones = [('Agua/vino', metadata.prov_agua_vino), ('Raciones', metadata.prov_raciones), ('Comida', metadata.prov_comida)] %}
+      {% if provisiones|selectattr('1', 'defined')|list|length > 0 %}
+      <section class="sheet-section">
+        <h3 class="sheet-section-title">Provisiones</h3>
+        {% for label, val in provisiones %}
+        {% set count = (val|int) if val else 0 %}
+        <div class="prov-row">
+          <div class="prov-label">
+            <span>{{ label }}</span>
+            {% if val %}<span class="count">{{ val }}</span>{% endif %}
+          </div>
+          <div class="prov-boxes">
+            {% for i in range(15) %}
+            <span class="prov-check{{ ' filled' if i < count else '' }}"></span>
+            {% endfor %}
+          </div>
+        </div>
+        {% endfor %}
+      </section>
+      {% endif %}
+
+      {% set texto_tesoro = [('Tesoro: Monedas', metadata.tesoro_monedas), ('Tesoro: Gemas', metadata.tesoro_gemas), ('Tesoro: Otros objetos valiosos', metadata.tesoro_otros)] %}
+      {% if texto_tesoro|selectattr('1', 'defined')|list|length > 0 %}
+      <section class="sheet-section">
+        <h3 class="sheet-section-title">Tesoro</h3>
+        {% for label, val in texto_tesoro %}
+        <div class="text-block">
+          <h4 class="text-block-title">{{ label }}</h4>
+          <p class="text-block-body">{{ val if val else '' }}</p>
+        </div>
+        {% endfor %}
+      </section>
+      {% endif %}
+
+      {% set servidores_field = (system.player_fields | selectattr('key', 'equalto', 'servidores') | first) %}
+      {% if servidores_field %}{{ tabla_campo(servidores_field, metadata) }}{% endif %}
+
+      {% if conjuros_detalle %}
+      <div class="page-break">
+        <section class="sheet-section">
+          <h3 class="sheet-section-title">Descripción de Conjuros</h3>
+          {% for c in conjuros_detalle %}
+          <div class="conjuro-detalle">
+            <h4 class="text-block-title">{{ c.nombre }}</h4>
+            <div class="conjuro-detalle-body">{{ c.html|safe }}</div>
+          </div>
+          {% endfor %}
+          {% if conjuros_no_encontrados %}
+          <p style="font-size:10px;color:var(--muted);margin-top:8px;">
+            No se encontró descripción en el grimorio para: {{ conjuros_no_encontrados|join(', ') }}
+            (el nombre debe coincidir exactamente con el del grimorio).
+          </p>
+          {% endif %}
+        </section>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="dice-roller">
+    <h3>🎲 Tirador de dados</h3>
+    <div class="dice-buttons">
+      <button data-d="4">d4</button>
+      <button data-d="6">d6</button>
+      <button data-d="8">d8</button>
+      <button data-d="10">d10</button>
+      <button data-d="12">d12</button>
+      <button data-d="20">d20</button>
+      <button data-d="100">d100</button>
+      <button id="diceClear" title="Borrar historial">🗑</button>
+    </div>
+    <div class="dice-custom">
+      <input type="text" id="diceFormula" placeholder="ej. 2d6+3" autocomplete="off">
+      <button id="diceRollFormula">Tirar</button>
+    </div>
+    <div class="dice-result" id="diceResult"><small>&nbsp;</small></div>
+    <div class="dice-log" id="diceLog"></div>
+  </div>
+
+<script>
+(function () {
+  const resultEl = document.getElementById('diceResult');
+  const logEl = document.getElementById('diceLog');
+
+  function rollDie(sides) {
+    return 1 + Math.floor(Math.random() * sides);
+  }
+
+  function showResult(label, rolls, mod, total) {
+    resultEl.innerHTML = total + '<small>' + label + (rolls.length > 1 ? ' [' + rolls.join(', ') + ']' : '') + (mod ? (mod > 0 ? ' +' + mod : ' ' + mod) : '') + '</small>';
+    const line = document.createElement('div');
+    const time = new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    line.textContent = time + '  ' + label + '  →  ' + total;
+    logEl.prepend(line);
+    while (logEl.children.length > 20) logEl.removeChild(logEl.lastChild);
+  }
+
+  document.querySelectorAll('.dice-buttons button[data-d]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const sides = parseInt(btn.dataset.d, 10);
+      const roll = rollDie(sides);
+      showResult('d' + sides, [roll], 0, roll);
+    });
+  });
+
+  document.getElementById('diceClear').addEventListener('click', () => {
+    logEl.innerHTML = '';
+    resultEl.innerHTML = '<small>&nbsp;</small>';
+  });
+
+  function rollFormula(formula) {
+    // Formato: NdM+X / NdM-X / dM (N implícito = 1)
+    const m = formula.trim().toLowerCase().match(/^(\d*)d(\d+)\s*([+-]\s*\d+)?$/);
+    if (!m) return null;
+    const n = m[1] ? parseInt(m[1], 10) : 1;
+    const sides = parseInt(m[2], 10);
+    const mod = m[3] ? parseInt(m[3].replace(/\s+/g, ''), 10) : 0;
+    if (n < 1 || n > 100 || sides < 2) return null;
+    const rolls = [];
+    for (let i = 0; i < n; i++) rolls.push(rollDie(sides));
+    const total = rolls.reduce((a, b) => a + b, 0) + mod;
+    return { label: n + 'd' + sides, rolls, mod, total };
+  }
+
+  function doFormulaRoll() {
+    const input = document.getElementById('diceFormula');
+    const res = rollFormula(input.value);
+    if (!res) {
+      resultEl.innerHTML = '<small>Formato: 2d6+3</small>';
+      return;
+    }
+    showResult(res.label, res.rolls, res.mod, res.total);
+  }
+
+  document.getElementById('diceRollFormula').addEventListener('click', doFormulaRoll);
+  document.getElementById('diceFormula').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') doFormulaRoll();
+  });
+})();
+
+const SHEET_SLUG = {{ slug|tojson }};
+
+function openSheetEditor() {
+  const status = document.getElementById('sheetEditStatus');
+  status.textContent = 'Cargando…';
+  fetch('/api/content/player/' + SHEET_SLUG)
+    .then(r => r.json())
+    .then(data => {
+      if (data.error) { status.textContent = 'Error: ' + data.error; return; }
+      document.getElementById('sheetEditArea').value = data.content;
+      document.getElementById('sheetEditor').style.display = 'block';
+      document.getElementById('sheetView').style.display = 'none';
+      status.textContent = '';
+    })
+    .catch(() => { status.textContent = 'Error al cargar la ficha.'; });
+}
+
+function closeSheetEditor() {
+  document.getElementById('sheetEditor').style.display = 'none';
+  document.getElementById('sheetView').style.display = '';
+}
+
+function saveSheetEditor() {
+  const content = document.getElementById('sheetEditArea').value;
+  const status = document.getElementById('sheetEditStatus');
+  status.textContent = 'Guardando…';
+  fetch('/api/content/player/' + SHEET_SLUG, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ content }),
+  })
+    .then(r => r.json())
+    .then(data => {
+      if (data.error) { status.textContent = 'Error: ' + data.error; return; }
+      window.location.reload();
+    })
+    .catch(() => { status.textContent = 'Error al guardar.'; });
+}
+</script>
+</body>
+</html>

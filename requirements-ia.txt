@@ -1,0 +1,5 @@
+# O.R.C.O. · asistente con IA (RAG sobre tus PDF de rol). Opcional: necesita Ollama instalado aparte.
+chromadb>=0.5.0
+pymupdf>=1.24.0
+ollama>=0.3.0
+anthropic>=0.40.0

@@ -1,0 +1,178 @@
+{% extends "layout/base.html" %}
+
+{# Page title block: becomes the document <title> in the base layout #}
+{% block title %}Pantalla de Jugador{% endblock %}
+
+{% block head_extra %}
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/fabric.js/5.3.1/fabric.min.js"></script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/player.css') }}?v=4">
+  {% if system is defined and system and system.theme == 'orco' and orco_tema != 'tomo' %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/themes/player_orco.css') }}">
+  {% elif system is defined and system and system.theme in ('adnd2e', 'orco') %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/themes/player_adnd2e.css') }}">
+  {% endif %}
+{% endblock %}
+
+{% block content %}
+  <!--
+    INITIATIVE SECTION
+    Role:
+    - Displays current round number and the initiative order.
+    - Highlights the currently active turn with a large portrait and name on the right panel.
+
+    Key IDs used by player.js:
+    - roundDisplay: numeric round indicator
+    - initiativeListDisplay: container for initiative entries (rendered dynamically)
+    - active-portrait-large: image element for active character portrait
+    - active-portrait-video: video element for animated portrait (optional)
+    - active-name-large: active character name (text)
+    - active-ac: armor class (CA) of the active character, shown while it has its turn
+  -->
+  <div id="initiative-container">
+    <div class="initiative-grid">
+      <!-- Left panel: round indicator + initiative list -->
+      <div class="left-panel">
+        <div class="round-header">
+          <span class="round-label">RONDA</span>
+          <span class="round-value" id="roundDisplay">1</span>
+        </div>
+
+        <!-- Dynamic initiative list injected by JS -->
+        <div id="initiativeListDisplay" class="initiative-list-display"></div>
+      </div>
+
+      <!-- Right panel: active turn details -->
+      <div class="right-panel">
+        <div class="turn-label">TURNO ACTUAL</div>
+
+        <!-- Portrait container: supports static image or looping muted video -->
+        <div class="portrait-frame">
+          <img id="active-portrait-large" src="" alt="Retrato">
+          <video id="active-portrait-video" muted loop playsinline></video>
+        </div>
+
+        <!-- Active entity name; placeholder '.' avoids empty layout jump -->
+        <h1 id="active-name-large">.</h1>
+        <div id="active-ac" class="active-ac" style="display:none;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!--
+    MEDIA SECTION
+    Role:
+    - Displays auxiliary media controlled by the session (image, video, or YouTube embed).
+    - The UI includes:
+      - media-image: for still images
+      - media-video: for local/streamed video content (loopable)
+      - youtube-wrapper/youtube-player: container for YouTube IFrame API or similar
+
+    Accessibility:
+    - Provide meaningful alt text for media-image when the content is known.
+  -->
+  <div id="media-container">
+    <img id="media-image" src="" alt="">
+    <video id="media-video" loop playsinline></video>
+
+    <!-- YouTube container: JS typically loads/controls the embedded player here -->
+    <div id="youtube-wrapper">
+      <div id="youtube-player"></div>
+    </div>
+  </div>
+
+  <!--
+    Reproductor de YouTube "solo audio", independiente de #media-container
+    a propósito: hideAll() (llamado al cambiar a cualquier otra pantalla,
+    como la iniciativa) oculta #media-container con display:none, lo que
+    corta la reproducción. Este vive fuera de ese contenedor, igual que el
+    audio ambiente (un <audio> suelto), para que siga sonando pase lo que
+    pase en el resto de la pantalla.
+  -->
+  <div id="youtube-audio-wrapper">
+    <div id="youtube-audio-player"></div>
+  </div>
+
+  <!--
+    WHITEBOARD SECTION
+    Role:
+    - Canvas-based shared whiteboard for players.
+    - Fabric.js likely attaches to #playerCanvas and manages scaling, drawing tools, and objects.
+
+    Key element:
+    - playerCanvas: HTMLCanvasElement, usually sized/resized via CSS/JS.
+  -->
+  <div id="whiteboard-container">
+    <canvas id="playerCanvas"></canvas>
+  </div>
+
+  <!--
+    INFO CARD SECTION
+    Role:
+    - Displays contextual information (e.g., rules snippets, stat blocks, notes).
+    - content is injected dynamically into #infoCardContent by player.js.
+
+    Key IDs:
+    - infoCardContent: target container for rendered HTML/text
+  -->
+  <div id="info-card-container">
+    <div class="info-card-paper" id="infoCardContent"></div>
+  </div>
+
+  <!--
+    WEBPAGE SECTION
+    Role:
+    - Shows an iframe with a URL (web or local uploaded HTML).
+    - Controlled by the master via screen commands of type "webpage".
+  -->
+  <div id="webpage-container">
+    <iframe
+      id="webpage-frame"
+      sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
+      allow="autoplay"
+      allowfullscreen
+      title="Página proyectada"
+    ></iframe>
+  </div>
+
+  <!--
+    ANTORCHA (AD&D2e y derivados)
+    Role:
+    - Overlay persistente que se ve POR ENCIMA de cualquier otro contenedor
+      (initiative/media/whiteboard/info-card/webpage), no sustituye a nada.
+    - torch.js consulta /api/torch/state por su cuenta y decide sola si se
+      muestra u oculta — no depende del sistema de comandos de pantalla.
+  -->
+  <div id="torch-overlay" style="display:none;">
+    <div id="torch-svg-wrap"></div>
+  </div>
+{% endblock %}
+
+{% block scripts %}
+  <script src="{{ url_for('static', filename='js/player.js') }}?v=3"></script>
+  <script src="{{ url_for('static', filename='js/dice_anim.js') }}?v=1"></script>
+  <script src="{{ url_for('static', filename='js/table_feed.js') }}?v=2" data-mode="screen"></script>
+  {% if system is defined and system and system.initiative_ascending %}
+  <script src="{{ url_for('static', filename='js/torch.js') }}"></script>
+  {% endif %}
+  <script>
+    // Overlay para desbloquear audio — los navegadores requieren interacción del usuario
+    const _audioOverlay = document.createElement('div');
+    _audioOverlay.id = 'audio-unlock-overlay';
+    Object.assign(_audioOverlay.style, {
+      position: 'fixed', inset: '0', zIndex: '9999',
+      display: 'flex', alignItems: 'center', justifyContent: 'center',
+      background: 'rgba(0,0,0,0.85)', cursor: 'pointer',
+      fontFamily: 'sans-serif', color: '#fff', fontSize: '1.4rem',
+      flexDirection: 'column', gap: '1rem',
+    });
+    _audioOverlay.innerHTML = '<div style="font-size:3rem">🔊</div><div>Toca para iniciar la sesión</div>';
+    _audioOverlay.addEventListener('click', () => {
+      // Reproduce un silencio brevísimo para desbloquear el contexto de audio
+      const silent = new Audio('data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=');
+      silent.play().catch(() => {});
+      _audioOverlay.remove();
+    }, { once: true });
+    document.body.appendChild(_audioOverlay);
+  </script>
+{% endblock %}

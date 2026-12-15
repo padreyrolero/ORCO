@@ -1,0 +1,52 @@
+# O.R.C.O. — Organizador Rolero de Campañas OSR
+
+Una sola herramienta para llevar una campaña OSR: **Campaña** (tus notas en Markdown, compatibles con Obsidian),
+**Mapa** (mapas de hexes con niebla, grupos, viaje, clima y encuentros), **Mesa** (iniciativa, grimorio, multimedia)
+y **Pantalla** de jugadores para la tele o un segundo monitor.
+
+## Instalar
+
+Necesitas **Python 3.10 o superior**. En un Mac, el Python que trae el sistema suele ser más antiguo: instala uno reciente
+(desde python.org o con `brew install python`) antes de ejecutar `./install.sh`.
+
+- **Linux o Mac:** `./install.sh` y luego `./run.sh`
+- **Windows:** `install.bat` y luego `run.bat`
+
+Se abre el navegador en `http://127.0.0.1:5001/master`. La pantalla de jugadores está en `/player/screen`; ábrela en
+la tele o en un segundo monitor.
+
+## Primer arranque: el ejemplo de Aethelgard
+
+Sin configurar nada, O.R.C.O. arranca con **datos de ejemplo** (carpeta `ejemplo/`):
+
+- **Mapa:** el continente de Aethelgard y El Gris, con el grupo de ejemplo en Saloburgo.
+- **Campaña:** «El vado de las sales», en Campaña → Partidas → AD&D.
+- **Encuentros y bestiario:** las tablas de encuentros por terreno y el bestiario, para llevar encuentros a la Mesa.
+
+Prueba esto:
+
+1. **Mapa**, botón **Viaje**: «Clima del día» (si tienes las tablas d30) y «Tirar el día». Si sale un encuentro, «→ Mesa» lo mete en la iniciativa.
+2. **Mesa**, pestaña Web: **Proyectar mapa** lo pone en la pantalla de jugadores con la niebla.
+3. **Campaña**: abre `SESION_ACTUAL`, escribe y pulsa **Proyectar** para enseñarlo a los jugadores.
+
+## Usar tus propios datos
+
+Copia `.env.ejemplo` como `.env` y descomenta lo que necesites. Lo principal es `ORCO_CAMPANAS`, la carpeta de tus
+campañas. Puede ser una carpeta de tu vault de Obsidian: O.R.C.O. lee y escribe los mismos ficheros `.md`.
+
+Cada campaña es una carpeta con `CAMPANA.md`. Si además tiene `SESION_ACTUAL.md`, `SESION_SIGUIENTE.md`, `PJS.md` y
+`PNJS.md`, salen como accesos directos.
+
+## Opcional
+
+- **Asistente con IA** (consultas a tus manuales en PDF): `./install.sh --ia` e instalar [Ollama](https://ollama.com).
+- **Grimorio:** los monstruos, conjuros y reglas van en `resources/<sistema>/` como Markdown. No se incluyen, porque
+  son texto de manuales con derechos; consulta `contributing.md` para el formato.
+- **Tablas d30** (rasgos naturales, lugares, clima): vienen incluidas en la carpeta `d30/`, traducidas del contenido abierto del
+  *d30 Sandbox Companion* y el *d30 DM Companion* (licencia OGL 1.0a, texto y avisos en `d30/ogl.html`). Para usar otra copia, indica su
+  carpeta en `D30_DIR`.
+
+## Temas
+
+Arriba a la derecha (o junto a «Campaña · Mapa» en la Mesa) se elige **Claro**, **Oscuro**, **Automático** (el del
+sistema) o **Tomo antiguo**, el tema clásico de AD&D.

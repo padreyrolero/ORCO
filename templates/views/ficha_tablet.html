@@ -1,0 +1,63 @@
+{% extends "layout/base_tablet.html" %}
+{% block title %}Ficha{% endblock %}
+
+{% block head %}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/ficha_pixel.css') }}?v=2">
+<script>
+  const CFG = {
+    systemId: {{ system.id | tojson }},
+    hpLabel:  {{ system.hp_label | tojson }},
+    iniLabel: {{ system.initiative_label | tojson }},
+    hasStress: {{ system.has_stress | tojson }},
+    stressLabel: {{ system.stress_label | tojson }},
+  };
+</script>
+{% endblock %}
+
+{% block body %}
+<div class="tp-app">
+  <header class="tp-header">
+    <span class="tp-system">{{ system.icon }} {{ system.short_name }}</span>
+    <span class="tp-round"><small>RONDA</small> <b id="tp-round">1</b></span>
+    <span class="tp-right">
+      <button class="tp-mode" id="tp-mode" type="button" title="Modo máster (mostrar controles)">🎲</button>
+      <span class="tp-dot" id="tp-dot" title="Sincronizado"></span>
+    </span>
+  </header>
+
+  <!-- Orden de turnos, siempre a la vista -->
+  <div class="tp-strip" id="tp-strip"></div>
+
+  <main>
+    <section class="tp-view" id="tp-view-ficha"></section>
+    <section class="tp-view" id="tp-view-mesa" hidden></section>
+    <section class="tp-view" id="tp-view-chat" hidden></section>
+  </main>
+</div>
+
+<nav class="tp-nav" id="tp-nav">
+  <button type="button" data-tab="ficha" class="on">🧙<span>Ficha</span></button>
+  <button type="button" data-tab="mesa">⚔️<span>Mesa</span></button>
+  <button type="button" data-tab="chat">💬<span>Chat</span><i class="tp-badge-n" id="tp-unread" hidden>0</i></button>
+</nav>
+
+<button type="button" class="tp-fab" id="tp-fab" title="Tirar dados">🎲</button>
+<div class="tp-toast" id="tp-toast" hidden></div>
+
+<!-- Lo que el máster proyecta (imagen, vídeo, YouTube, ficha) se refleja aquí -->
+<div class="tp-media" id="tp-media" hidden>
+  <button type="button" class="tp-media-x" id="tp-media-x" aria-label="Cerrar">✕</button>
+  <div class="tp-media-body" id="tp-media-body"></div>
+</div>
+
+<!-- Hoja inferior: ficha de otro personaje, dados -->
+<div class="tp-sheet" id="tp-sheet" hidden>
+  <div class="tp-sheet-back" id="tp-sheet-back"></div>
+  <div class="tp-sheet-card" id="tp-sheet-card"></div>
+</div>
+
+<script src="{{ url_for('static', filename='js/dice_anim.js') }}?v=1"></script>
+<script src="{{ url_for('static', filename='js/ficha_pixel.js') }}?v=3"></script>
+{% endblock %}

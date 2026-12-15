@@ -1,0 +1,11 @@
+{
+  "name": "orco-editor",
+  "private": true,
+  "description": "Editor de Markdown de O.R.C.O. (CodeMirror 6 + markdown-it). npm run build genera static/vendor/orco-editor.js",
+  "scripts": { "build": "esbuild editor.js --bundle --minify --format=iife --outfile=../static/vendor/orco-editor.js" },
+  "dependencies": {
+    "@codemirror/autocomplete": "^6", "@codemirror/commands": "^6", "@codemirror/lang-markdown": "^6", "@codemirror/language": "^6",
+    "@codemirror/search": "^6", "@codemirror/state": "^6", "@codemirror/view": "^6", "@lezer/highlight": "^1", "markdown-it": "^14"
+  },
+  "devDependencies": { "esbuild": "^0.24" }
+}

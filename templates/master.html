@@ -1,0 +1,3780 @@
+{% extends "layout/base.html" %}
+
+{% block title %}{{ system.header_title }} — RPG Master{% endblock %}
+
+{% block head_extra %}
+  <script src="{{ url_for('static', filename='js/fabric.min.js') }}"></script>
+  <style>
+    .center-tabs { display: grid !important; grid-template-columns: 1fr 1fr 1fr 1fr !important; gap: 8px; margin: 6px 0 10px 0; }
+    .center-tab-btn { width: 100% !important; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+    .md-tb { font-size:10px; padding:2px 6px; background:var(--panel2,rgba(0,0,0,.3)); border:1px solid var(--line,#333); color:var(--muted,#aaa); border-radius:3px; cursor:pointer; }
+    .md-tb:hover { color:var(--text,#ccc); border-color:var(--accent,#c9a84c); }
+    .markdown-body h1,.markdown-body h2,.markdown-body h3 { color:var(--accent,#c9a84c); margin:.6em 0 .3em; }
+    .markdown-body h1 { font-size:1.3em; } .markdown-body h2 { font-size:1.1em; } .markdown-body h3 { font-size:1em; }
+    .markdown-body p { margin:.3em 0; }
+    .markdown-body ul,.markdown-body ol { padding-left:1.4em; margin:.3em 0; }
+    .markdown-body code { background:rgba(0,0,0,.4); padding:1px 4px; border-radius:3px; font-size:11px; }
+    .markdown-body pre { background:rgba(0,0,0,.4); padding:8px; border-radius:4px; overflow-x:auto; font-size:11px; }
+    .markdown-body blockquote { border-left:3px solid var(--accent,#c9a84c); margin:0; padding:.2em .8em; color:var(--muted,#aaa); }
+    .markdown-body table { border-collapse:collapse; font-size:11px; width:100%; }
+    .markdown-body th,.markdown-body td { border:1px solid var(--line,#333); padding:3px 6px; }
+    .markdown-body hr { border:none; border-top:1px solid var(--line,#333); margin:.5em 0; }
+    .markdown-body input[type=checkbox] { margin-right:4px; }
+
+    /* Audio filters */
+    .audio-filter-row { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0; }
+    .audio-filter-label { font-size: 11px; color: var(--muted); align-self: center; white-space: nowrap; }
+    .audio-filter-btn, .audio-sys-btn {
+      font-size: 11px; padding: 2px 7px; border: 1px solid var(--line);
+      background: var(--panel2); color: var(--muted); cursor: pointer; border-radius: 2px;
+    }
+    .audio-filter-btn.active, .audio-sys-btn.active {
+      background: var(--accent, #5a8a5a); color: #fff; border-color: var(--accent, #5a8a5a);
+    }
+
+    /* Track list */
+    .audio-track-list { max-height: 120px; overflow-y: auto; margin: 4px 0; border: 1px solid var(--line); border-radius: 2px; }
+    .audio-track-item {
+      display: flex; align-items: center; gap: 6px; padding: 4px 8px;
+      cursor: pointer; font-size: 12px; color: var(--text); border-bottom: 1px solid var(--line);
+    }
+    .audio-track-item:last-child { border-bottom: none; }
+    .audio-track-item:hover { background: var(--panel2); }
+    .audio-track-item.selected { background: var(--accent, #3a5a3a); color: #fff; }
+    .audio-track-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .audio-track-tags { font-size: 10px; color: var(--muted); white-space: nowrap; }
+    .audio-track-item.selected .audio-track-tags { color: #ccc; }
+    .audio-tag-btn { font-size: 10px; padding: 1px 4px; border: 1px solid var(--line); background: transparent; cursor: pointer; color: var(--muted); border-radius: 2px; flex-shrink: 0; }
+    .audio-track-item.selected .audio-tag-btn { color: #ccc; border-color: #ccc; }
+    .audio-now-playing { font-size: 11px; color: var(--muted); min-height: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .wb-toolbar { display:flex !important; align-items:center; flex-wrap:wrap; gap:3px; padding:4px 6px !important; background:var(--panel2,var(--panel)); border-bottom:1px solid var(--line); }
+    .wb-toolbar .tool-btn { width:24px !important; height:24px !important; border-radius:3px !important; font-size:13px; padding:0; border:1px solid var(--line); background:transparent; cursor:pointer; color:var(--text); display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+    .wb-toolbar .tool-btn.active { background:color-mix(in srgb,var(--accent) 20%,transparent) !important; border-color:var(--accent) !important; }
+    .wb-pc { width:16px; height:16px; border-radius:50%; border:1px solid rgba(255,255,255,.15); background:var(--c); cursor:pointer; transition:transform .12s,box-shadow .12s; flex-shrink:0; }
+    .wb-pc:hover { transform:scale(1.3); box-shadow:0 0 5px var(--c); }
+    .wb-pc.sel { border:2px solid #fff; transform:scale(1.2); }
+    .audio-timeline-row { display: flex; align-items: center; gap: 6px; margin: 4px 0 2px; }
+    .audio-timeline { flex: 1; height: 4px; cursor: pointer; accent-color: var(--accent, #5a8a5a); }
+    .audio-time { font-size: 10px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; min-width: 28px; }
+
+    /* Tag modal */
+    .audio-tag-modal {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.7);
+      display: flex; align-items: center; justify-content: center; z-index: 2000;
+    }
+    .audio-tag-modal-inner {
+      background: var(--panel); border: 1px solid var(--line); padding: 16px 20px;
+      border-radius: 4px; min-width: 320px; max-width: 480px;
+    }
+    .audio-tag-modal-inner h4 { margin: 0 0 4px 0; }
+    .audio-tag-filename { font-size: 11px; color: var(--muted); margin: 0 0 10px 0; overflow: hidden; text-overflow: ellipsis; }
+    .audio-tag-section { margin-bottom: 10px; }
+    .audio-tag-section label { font-size: 11px; color: var(--muted); display: block; margin-bottom: 4px; }
+    .audio-tag-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+    .tag-chip {
+      font-size: 11px; padding: 2px 8px; border: 1px solid var(--line);
+      background: var(--panel2); color: var(--text); cursor: pointer; border-radius: 10px;
+    }
+    .tag-chip.active { background: var(--accent, #5a8a5a); color: #fff; border-color: var(--accent, #5a8a5a); }
+    .audio-tag-actions { display: flex; gap: 8px; margin-top: 12px; justify-content: flex-end; }
+  </style>
+{% endblock %}
+
+{% block content %}
+<div id="pargenSplash" style="position:fixed;inset:0;z-index:99999;background:#0d0d0d;display:flex;align-items:center;justify-content:center;overflow:hidden;transition:opacity .5s ease;">
+  <img src="{{ url_for('static', filename='img/pargen_logo.webp') }}" alt="Pargen"
+    style="width:16vmin;height:16vmin;object-fit:contain;animation:pargenSplashZoom 1.1s cubic-bezier(.3,0,.4,1) forwards;">
+</div>
+<style>
+  @keyframes pargenSplashZoom {
+    from { transform: scale(1); }
+    to   { transform: scale(4.2); }
+  }
+</style>
+<script>
+  (function () {
+    var splash = document.getElementById('pargenSplash');
+    setTimeout(function () {
+      splash.style.opacity = '0';
+      setTimeout(function () { splash.remove(); }, 500);
+    }, 1100);
+  })();
+</script>
+<header>
+  <h1><span class="orco-marca" title="Organizador Rolero de Campañas OSR">O.R.C.O.</span> {{ system.icon }} {{ system.header_title }} <span class="version-badge">v{{ version }}</span></h1>
+  <nav class="orco-mini" aria-label="Módulos de O.R.C.O.">
+    <a href="/campana" title="Notas de la campaña">📜 Campaña</a>
+    <a href="/mapa/" title="Mapa: hexes, regiones, grupos, viaje y encuentros">🗺️ Mapa</a>
+    {% if system.theme == 'orco' %}<select class="orco-tema" aria-label="Tema" title="Tema de O.R.C.O."><option value="claro">Claro</option><option value="oscuro">Oscuro</option><option value="auto">Automático</option><option value="tomo">Tomo antiguo (AD&amp;D)</option></select>{% endif %}
+  </nav>
+  <style>
+    .orco-marca{font-weight:800;letter-spacing:.14em;font-size:.8em;padding:2px 7px;border:1px solid var(--accent);color:var(--accent);margin-right:6px;vertical-align:2px}
+    .orco-mini{display:flex;gap:6px;align-items:center}
+    .orco-mini a{color:var(--text);text-decoration:none;border:1px solid var(--line);padding:4px 10px;font-size:13px;background:var(--chip, transparent)}
+    .orco-mini a:hover{border-color:var(--accent);color:var(--accent)}
+  </style>
+  <div class="status-bar">
+    <span>{{ system.initiative_label }}: <strong id="currentTurnName">N/A</strong></span>
+    <span>Ronda: <strong id="roundNumber">1</strong></span>
+    <span class="status-indicator"></span>
+    <span id="statusText">Listo</span>
+    <a href="{{ biblioteca_url }}" target="_blank" class="change-system-link">📚 Biblioteca</a>
+    <a href="/view" target="_blank" class="change-system-link">📱 Views</a>
+    <a href="{{ url_for('views.change_system') }}" class="change-system-link">⇄ Sistema</a>
+    <button type="button" data-presbicia-toggle class="change-system-link" title="Texto más grande, para leer mejor de lejos o con vista cansada" aria-pressed="false">🔍 Presbicia</button>
+    <button type="button" id="btnGac0" class="change-system-link" style="display:none;" onclick="mostrarGac0Popup()">📊 GAC0</button>
+    <select id="pantallaConfigSelect" class="change-system-link" style="max-width:150px;" title="Programaciones de pantalla guardadas">
+      <option value="">— Pantallas —</option>
+    </select>
+    <button type="button" class="change-system-link" onclick="cargarPantallaConfig()" title="Abre los popups fijados de la configuración elegida">▶️ Cargar</button>
+    <button type="button" class="change-system-link" onclick="guardarPantallaConfig()" title="Guarda los popups fijados ahora mismo (posición incluida) con un nombre">💾 Guardar</button>
+  </div>
+</header>
+
+<!-- Popups fijados: cada uno es un panel independiente y arrastrable -->
+<div id="pinnedPanelsHost"></div>
+
+<!-- Modal tabla de GAC0 por nivel y grupo de clase -->
+<div id="gac0Modal" class="modal">
+  <div class="modal-content modal-content--compact" style="max-width:480px;">
+    <h3 style="margin:0 0 .75rem;font-size:1.05rem;">GAC0 por nivel</h3>
+    <div style="max-height:60vh;overflow-y:auto;">
+      <table id="gac0Tabla" style="width:100%;border-collapse:collapse;font-size:.85rem;"></table>
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:.75rem;">
+      <button type="button" onclick="pinGac0()"
+        style="padding:.4rem .9rem;border:1px solid var(--line);border-radius:6px;background:none;color:var(--text);cursor:pointer;" title="Deja la tabla flotando mientras sigues jugando">📌 Fijar</button>
+      <button type="button" onclick="document.getElementById('gac0Modal').style.display='none';"
+        style="padding:.4rem .9rem;border:1px solid var(--line);border-radius:6px;background:none;color:var(--text);cursor:pointer;">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<div class="main-container">
+
+  <!-- LEFT PANEL: INITIATIVE -->
+  <div class="panel">
+    <h2>Iniciativa</h2>
+
+    <div class="controls-row">
+      <input type="text" id="charName" placeholder="Nombre" class="input-flex">
+      {% if system.initiative_mode != 'speed_save' %}<input type="number" id="charInitiative" placeholder="{{ system.initiative_label }}" class="input-small" title="{{ system.initiative_label }}">{% endif %}
+      <input type="number" id="charHP" placeholder="{{ system.hp_label }}" class="input-small">
+      {% if system.has_stress %}
+      <input type="number" id="charStress" placeholder="EST" class="input-small" title="{{ system.stress_label }}" style="border-color:#3a2000;color:var(--warn,#ffb300)">
+      {% endif %}
+      <button class="primary" id="addCharacterBtn" data-action="add-character">+</button>
+    </div>
+
+    <div id="initiativeList" class="initiative-list"></div>
+
+    <div class="controls-row footer-row">
+      <button data-action="prev-turn">⏪</button>
+      <button data-action="next-turn" class="primary" style="flex:1">Siguiente ▶</button>
+      <button data-action="show-initiative">📺 Ver</button>
+    </div>
+
+    <div class="controls-row">
+      <button data-action="reset-game" class="danger" style="flex:1">Reset</button>
+    </div>
+    {% if system.rag_pdf_filter == 'adnd2e' %}
+    <div class="controls-row">
+      <button type="button" id="btnXpCalc" style="flex:1">🏆 Calculadora de PX</button>
+    </div>
+    {% endif %}
+    {% if system.initiative_ascending %}
+    <div class="controls-row">
+      <button type="button" id="btnIniWizard" style="flex:1">🎲 Generar Iniciativa</button>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- CENTER PANEL: SCENARIO + MULTIMEDIA + WHITEBOARD/MARKDOWN -->
+  <div class="panel">
+    <h2>Escenario & Multimedia</h2>
+
+    <div class="row-tight">
+      <button data-action="pick-image" style="flex:1">🖼️ Img</button>
+      <button data-action="pick-video" style="flex:1">🎬 Vid</button>
+      <button id="selectImageBtn" style="display:none;"></button>
+      <button id="selectVideoBtn" style="display:none;"></button>
+      <button data-action="send-image">📺 Enviar</button>
+      <button data-action="send-video">▶ Play</button>
+    </div>
+
+    <div class="row-tight">
+      <input type="text" id="youtubeUrl" placeholder="URL YouTube" class="input-yt">
+      <button data-action="send-youtube">▶ YT</button>
+      <button data-action="toggle-youtube">⏯</button>
+      <button data-action="send-youtube-audio" title="Solo el audio de YouTube — no tapa lo que esté viendo el jugador (ej. la iniciativa)">🔊 Solo audio</button>
+      <button data-action="stop-youtube-audio" title="Parar el audio de YouTube de fondo">🔇</button>
+      <button id="blackoutBtn" data-action="blackout" style="background:black;">🌑</button>
+      <button data-action="clear-screen" style="background:#444;">🧹</button>
+    </div>
+
+    {% if system.initiative_ascending %}
+    <div class="row-tight" id="torchControls" style="align-items:center;">
+      <span style="font-size:16px;">🔥</span>
+      <input type="number" id="torchMinutes" value="60" min="1" max="999" title="Minutos" style="width:52px;">
+      <button type="button" id="torchStart" title="Encender antorcha">Encender</button>
+      <button type="button" id="torchPause" title="Pausar" style="display:none;">⏸</button>
+      <button type="button" id="torchResume" title="Reanudar" style="display:none;">▶</button>
+      <button type="button" id="torchStop" class="danger" title="Apagar">🚫</button>
+      <button type="button" id="torchMinus" title="Quitar 5 minutos" style="display:none;">-5</button>
+      <button type="button" id="torchPlus" title="Añadir 5 minutos" style="display:none;">+5</button>
+      <span id="torchDisplay" style="flex:1;text-align:right;font-family:'Cinzel',serif;font-size:14px;color:var(--accent,#c9a84c);"></span>
+    </div>
+    {% endif %}
+
+
+    <div class="center-tabs">
+      <button class="center-tab-btn" data-center-tab="whiteboard">🎨 Pizarra</button>
+      <button class="center-tab-btn active" data-center-tab="markdown">📖 Campañas</button>
+      <button class="center-tab-btn" data-center-tab="webpage">🌐 Web</button>
+      <button class="center-tab-btn" data-center-tab="audio">🎵 Audio</button>
+    </div>
+
+    <div id="audioCenterWrapper" class="panel audio-section">
+      <h3>🎵 Audio Ambiente</h3>
+
+      <!-- Filtro por categoría -->
+      <div id="audioCategoryFilters" class="audio-filter-row">
+        <button class="audio-filter-btn active" data-cat="">Todas</button>
+        <button class="audio-filter-btn" data-cat="combate">Combate</button>
+        <button class="audio-filter-btn" data-cat="exploración">Explor.</button>
+        <button class="audio-filter-btn" data-cat="tensión">Tensión</button>
+        <button class="audio-filter-btn" data-cat="ciudad">Ciudad</button>
+        <button class="audio-filter-btn" data-cat="mazmorra">Mazm.</button>
+        <button class="audio-filter-btn" data-cat="descanso">Descans.</button>
+        <button class="audio-filter-btn" data-cat="sting">Sting</button>
+        <button class="audio-filter-btn" data-cat="ambiente">Ambiente</button>
+      </div>
+
+      <!-- Filtro por sistema -->
+      <div id="audioSystemFilters" class="audio-filter-row audio-filter-systems">
+        <span class="audio-filter-label">Sistema:</span>
+        <button class="audio-sys-btn active" data-sys="">Todos</button>
+        <button class="audio-sys-btn" data-sys="adnd2e">AD&D</button>
+      </div>
+
+      <!-- Lista de pistas -->
+      <div id="audioTrackList" class="audio-track-list"></div>
+
+      <!-- Controles -->
+      <div class="audio-controls">
+        <div class="audio-buttons">
+          <button class="btn" data-action="audio-play" title="Reproducir">▶</button>
+          <button class="btn" data-action="audio-pause" title="Pausar">⏸</button>
+          <button class="btn" data-action="audio-stop" title="Parar">⏹</button>
+          <button class="btn" data-action="audio-next" title="Siguiente">⏭</button>
+          <button class="btn audio-toggle-btn" id="btnLoop" data-action="audio-loop" title="Repetir pista">🔁</button>
+          <button class="btn audio-toggle-btn" id="btnShuffle" data-action="audio-shuffle" title="Aleatorio">🔀</button>
+          <button class="btn audio-toggle-btn" id="btnAutoplay" data-action="audio-autoplay" title="Autoplay al cambiar categoría">Auto▶</button>
+          <button class="btn" data-action="audio-upload" title="Subir nuevo audio">📁+</button>
+        </div>
+        <input type="range" id="masterVolume" min="0" max="1" step="0.05" value="0.5" class="volume-range">
+      </div>
+
+      <!-- Playlists -->
+      <div class="audio-playlist-bar">
+        <select id="playlistSelect" class="audio-playlist-select">
+          <option value="">— Mis playlists —</option>
+        </select>
+        <button class="btn" data-action="playlist-load" title="Cargar playlist">▶</button>
+        <button class="btn audio-toggle-btn" data-action="playlist-edit-mode" id="btnPlaylistEdit" title="Editar selección">✏️</button>
+        <button class="btn" data-action="playlist-save" title="Guardar selección como playlist">💾</button>
+        <button class="btn" data-action="playlist-delete" title="Borrar playlist seleccionada" style="color:var(--danger,#c0392b)">🗑</button>
+      </div>
+      <div id="audioNowPlaying" class="audio-now-playing"></div>
+      <div class="audio-timeline-row">
+        <span id="audioCurrentTime" class="audio-time">0:00</span>
+        <input type="range" id="audioTimeline" min="0" max="100" step="0.1" value="0" class="audio-timeline">
+        <span id="audioDuration" class="audio-time">0:00</span>
+      </div>
+      <audio id="master-audio-element"></audio>
+
+      <!-- Biblioteca de URLs de YouTube guardadas — nombre + enlace, para
+           reproducir solo el audio de fondo sin pegar la URL cada vez. -->
+      <div class="audio-yt-library" style="margin-top:10px;padding-top:8px;border-top:1px solid var(--line,#333);">
+        <h3 style="margin:0 0 6px 0;">📺 Biblioteca de YouTube</h3>
+        <div class="row-tight">
+          <input type="text" id="ytLinkNombre" placeholder="Nombre" class="search-box" style="max-width:130px;">
+          <input type="text" id="ytLinkUrl" placeholder="URL de YouTube" class="search-box">
+          <button data-action="yt-link-add">💾 Guardar</button>
+        </div>
+        <div id="ytLinkList" class="audio-track-list"></div>
+      </div>
+
+      <!-- Biblioteca de medios preparados — audio/vídeo/html/imagen ya
+           subidos o con URL propia, con descripción y botón de proyectar
+           directo a la pantalla de jugadores. -->
+      <div class="audio-yt-library" style="margin-top:10px;padding-top:8px;border-top:1px solid var(--line,#333);">
+        <h3 style="margin:0 0 6px 0;">🗂 Medios preparados</h3>
+        <div class="row-tight">
+          <input type="text" id="pmNombre" placeholder="Nombre" class="search-box" style="max-width:110px;">
+          <select id="pmTipo" class="search-box" style="max-width:90px;">
+            <option value="imagen">🖼 imagen</option>
+            <option value="audio">🔊 audio</option>
+            <option value="video">🎬 vídeo</option>
+            <option value="html">🌐 html</option>
+          </select>
+          <input type="text" id="pmRuta" placeholder="Ruta o URL" class="search-box">
+          <button id="pmUploadBtn" type="button" data-action="pm-upload" title="Subir archivo">📁</button>
+          <button data-action="pm-add">💾 Guardar</button>
+        </div>
+        <div class="row-tight">
+          <input type="text" id="pmDescripcion" placeholder="Descripción (opcional)" class="search-box">
+        </div>
+        <div id="pmList" class="audio-track-list"></div>
+      </div>
+    </div>
+
+<!-- Modal etiquetado de audio -->
+<div id="audioTagModal" class="audio-tag-modal" style="display:none;">
+  <div class="audio-tag-modal-inner">
+    <h4 id="audioTagModalTitle">Etiquetar pista</h4>
+    <p class="audio-tag-filename" id="audioTagFilename"></p>
+
+    <div class="audio-tag-section">
+      <label>Categorías:</label>
+      <div class="audio-tag-chips" id="audioTagCategories">
+        <button class="tag-chip" data-val="combate">Combate</button>
+        <button class="tag-chip" data-val="exploración">Exploración</button>
+        <button class="tag-chip" data-val="tensión">Tensión</button>
+        <button class="tag-chip" data-val="ciudad">Ciudad</button>
+        <button class="tag-chip" data-val="mazmorra">Mazmorra</button>
+        <button class="tag-chip" data-val="descanso">Descanso</button>
+        <button class="tag-chip" data-val="sting">Sting</button>
+        <button class="tag-chip" data-val="ambiente">Ambiente</button>
+      </div>
+    </div>
+
+    <div class="audio-tag-section">
+      <label>Sistemas:</label>
+      <div class="audio-tag-chips" id="audioTagSystems">
+        <button class="tag-chip" data-val="adnd2e">AD&D 2ª</button>
+        <button class="tag-chip" data-val="darksun">Dark Sun</button>
+        <button class="tag-chip" data-val="ravenloft_adnd">Ravenloft AD&D</button>
+        <button class="tag-chip" data-val="greyhawk">Greyhawk</button>
+        <button class="tag-chip" data-val="forgotten_realms">R. Olvidados</button>
+        <button class="tag-chip" data-val="agnostico">Agnóstico</button>
+      </div>
+    </div>
+
+    <div class="audio-tag-actions">
+      <button id="audioTagSave" class="btn">Guardar</button>
+      <button id="audioTagCancel" class="btn" style="background:var(--panel2);">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+    <div id="whiteboard-wrapper">
+      <!-- Toolbar fila 1: herramientas -->
+      <div class="wb-toolbar">
+        <button class="tool-btn active" data-tool="brush"    title="Pincel">✏️</button>
+        <button class="tool-btn"        data-tool="eraser"   title="Borrador">🧽</button>
+        <button class="tool-btn"        data-tool="line"     title="Línea">📏</button>
+        <button class="tool-btn"        data-tool="rect"     title="Rect">⬜</button>
+        <button class="tool-btn"        data-tool="circle"   title="Círculo">⭕</button>
+        <button class="tool-btn"        data-tool="text"     title="Texto">𝐓</button>
+        <button class="tool-btn"        data-tool="token"    title="Token">🔵</button>
+        <button class="tool-btn"        data-tool="select"   title="Selec.">↖</button>
+        <button class="tool-btn"        data-tool="sala"     title="Sala">🏠</button>
+        <button class="tool-btn"        data-tool="conectar" title="Conectar">🔗</button>
+        <input type="color" id="drawingColor" value="#e0c870" style="width:22px;height:22px;padding:0;border:1px solid var(--line);background:transparent;cursor:pointer;border-radius:1px;flex-shrink:0;">
+        <input type="range" id="drawingLineWidth" min="1" max="40" value="3" style="width:44px;accent-color:var(--accent);">
+        <label style="font-size:10px;color:var(--muted);display:flex;align-items:center;gap:2px;cursor:pointer;white-space:nowrap;"><input type="checkbox" id="snapGrid" checked style="accent-color:var(--accent);"> SN</label>
+        <!-- Token controls -->
+        <div id="wb-token-ctrl" style="display:none;align-items:center;gap:3px;">
+          <input type="number" id="wb-token-num" value="1" min="1" max="99" style="width:32px;background:var(--panel);color:var(--accent);border:1px solid var(--line);font-size:11px;padding:2px;border-radius:1px;text-align:center;">
+          <select id="wb-token-color" style="background:var(--panel);color:var(--text);border:1px solid var(--line);font-size:11px;padding:2px;border-radius:1px;">
+            <option value="#cc2222">🔴</option>
+            <option value="#2266cc">🔵</option>
+            <option value="#22aa44">🟢</option>
+            <option value="#ddcc22">🟡</option>
+            <option value="#aa44aa">🟣</option>
+            <option value="#dddddd">⚪</option>
+            <option value="#111111">⚫</option>
+          </select>
+        </div>
+        <!-- Connect hint -->
+        <div id="wb-connect-hint" style="display:none;align-items:center;">
+          <span id="wb-connect-msg" style="font-size:10px;color:var(--accent);">Clic en sala A…</span>
+        </div>
+        <div style="flex:1"></div>
+        <button data-action="wb-undo" title="Deshacer" style="font-size:13px;padding:2px 5px;border:1px solid var(--line);background:transparent;cursor:pointer;color:var(--text);border-radius:1px;">↩</button>
+        <button data-action="wb-redo" title="Rehacer"  style="font-size:13px;padding:2px 5px;border:1px solid var(--line);background:transparent;cursor:pointer;color:var(--text);border-radius:1px;">↪</button>
+        <button data-action="wb-clear"   class="danger" title="Borrar todo"  style="padding:2px 5px;">🗑</button>
+        <button data-action="wb-project" title="Enviar a player" style="padding:2px 5px;border:1px solid var(--line);background:transparent;cursor:pointer;color:var(--text);border-radius:1px;">📺</button>
+        <a href="/view/whiteboard" target="_blank" title="Abrir en pantalla completa" style="font-size:13px;padding:2px 5px;border:1px solid var(--line);background:transparent;cursor:pointer;color:var(--text);border-radius:1px;text-decoration:none;">⛶</a>
+      </div>
+      <!-- Toolbar fila 2: paleta + fondo + grid + imagen -->
+      <div class="wb-toolbar" style="padding:3px 6px;gap:4px;border-top:none;">
+        <button class="wb-pc" style="--c:#e0c870" data-color="#e0c870" title="Oro"></button>
+        <button class="wb-pc" style="--c:#f5f0e0" data-color="#f5f0e0" title="Crema"></button>
+        <button class="wb-pc" style="--c:#8b1a1a" data-color="#8b1a1a" title="Sangre"></button>
+        <button class="wb-pc" style="--c:#e05020" data-color="#e05020" title="Fuego"></button>
+        <button class="wb-pc" style="--c:#2060c0" data-color="#2060c0" title="Agua"></button>
+        <button class="wb-pc" style="--c:#28a028" data-color="#28a028" title="Hierba"></button>
+        <button class="wb-pc" style="--c:#805028" data-color="#805028" title="Tierra"></button>
+        <button class="wb-pc" style="--c:#777777" data-color="#777777" title="Piedra"></button>
+        <button class="wb-pc" style="--c:#2e2620" data-color="#2e2620" title="Piedra oscura"></button>
+        <button class="wb-pc" style="--c:#111111" data-color="#111111" title="Negro"></button>
+        <span style="width:1px;height:16px;background:var(--line);margin:0 2px;flex-shrink:0;"></span>
+        <select id="wb-bg-select" style="background:var(--panel);color:var(--text);border:1px solid var(--line);font-size:11px;padding:2px 3px;border-radius:1px;">
+          <option value="dark">Oscuro</option>
+          <option value="parchment" selected>Pergamino</option>
+          <option value="light">Claro</option>
+          <option value="dungeon">Mazmorra</option>
+        </select>
+        <button id="btn-wb-grid-sq"  style="font-size:12px;padding:2px 5px;border:1px solid var(--line);background:transparent;cursor:pointer;color:var(--text);border-radius:1px;" title="Rejilla cuadrada">⊞</button>
+        <button id="btn-wb-grid-hex" style="font-size:12px;padding:2px 5px;border:1px solid var(--line);background:transparent;cursor:pointer;color:var(--text);border-radius:1px;" title="Rejilla hexagonal">⬡</button>
+        <span style="width:1px;height:16px;background:var(--line);margin:0 2px;flex-shrink:0;"></span>
+        <button id="wb-btn-img-upload" style="font-size:11px;padding:2px 5px;border:1px solid var(--line);background:transparent;cursor:pointer;color:var(--text);border-radius:1px;" title="Cargar imagen de mapa">📂 Img</button>
+        <input type="file" id="wb-img-file-input" accept="image/*" style="display:none;">
+        <label style="font-size:9px;color:var(--muted);display:flex;align-items:center;gap:2px;cursor:pointer;" title="Opacidad">Op<input type="range" id="wb-img-opacity" min="10" max="100" value="85" style="width:36px;accent-color:var(--accent);"></label>
+        <button id="wb-btn-img-lock"   style="font-size:11px;padding:2px 4px;border:1px solid var(--line);background:transparent;cursor:pointer;color:var(--text);border-radius:1px;" title="Bloquear imagen">🔒</button>
+        <button id="wb-btn-img-remove" style="display:none;font-size:11px;padding:2px 4px;border:1px solid #8b1a1a;background:transparent;cursor:pointer;color:#cc4444;border-radius:1px;" title="Quitar imagen">✕Img</button>
+      </div>
+      <div id="canvasContainer" style="position:relative;">
+        <canvas id="masterCanvas"></canvas>
+        <svg id="wb-grid-svg" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;display:none;" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <pattern id="wb-pat-sq" width="40" height="40" patternUnits="userSpaceOnUse">
+              <path d="M 40 0 L 0 0 0 40" fill="none" stroke-width="0.8" id="wb-sq-stroke"/>
+            </pattern>
+            <pattern id="wb-pat-hex" width="60" height="52" patternUnits="userSpaceOnUse">
+              <polygon points="30,1 59,14 59,38 30,51 1,38 1,14" fill="none" stroke-width="0.8" id="wb-hex-stroke"/>
+            </pattern>
+          </defs>
+          <rect id="wb-grid-rect" width="100%" height="100%" fill="url(#wb-pat-sq)"/>
+        </svg>
+      </div>
+    </div>
+
+    <div id="webpage-control-wrapper">
+      <div class="md-toolbar">
+        <input type="text" id="webpageUrl" placeholder="https://... o ruta de archivo subido" class="input-flex">
+      </div>
+      <div class="controls-row">
+        <button data-action="send-webpage" class="primary" style="flex:1">📺 Proyectar URL</button>
+        <button data-action="pick-html" style="flex:1">📄 Subir HTML local</button>
+      </div>
+      <div class="controls-row" style="margin-top:8px">
+        <button id="mapa-proyectar" class="primary" style="flex:2" title="El mapa de hexes con la niebla en la pantalla de jugadores; sigue solo al grupo">🗺️ Proyectar mapa</button>
+        <input type="text" id="mapa-grupo" placeholder="grupo (g1, g2…)" title="Vacío: el primer grupo" style="flex:1;min-width:0">
+      </div>
+      <script>
+        document.getElementById('mapa-proyectar').addEventListener('click', async () => {
+          const g = document.getElementById('mapa-grupo').value.trim();
+          const url = location.origin + '/mapa/jugadores' + (g ? '?grupo=' + encodeURIComponent(g) : '');
+          await fetch('/api/screen/show-webpage', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url }) });
+          if (typeof updateStatus === 'function') updateStatus('Mapa proyectado en la pantalla de jugadores');
+        });
+      </script>
+      <p style="font-size:11px;opacity:.5;margin:8px 0 0;">
+        Nota: muchas webs externas bloquean iframes. Para HTML propio o local siempre funciona.
+      </p>
+    </div>
+
+    <div id="markdown-viewer-wrapper" class="visible">
+      <div class="md-toolbar">
+        <button type="button" id="btnVisorMdVolver" style="display:none;" title="Volver a la nota anterior" onclick="volverVisorMdCentral()">← Volver</button>
+        <button type="button" id="btnMdCampaignToggle" title="Explorar campañas (incluye todas, no solo la activa)">🗂 Campañas</button>
+        <input type="file" id="mdFileInput" accept=".md,.txt" style="display:none;">
+        <button class="btn-md-open" data-action="md-open">📂 Abrir Archivo...</button>
+        <span id="mdFileName" class="md-filename">Ningún archivo</span>
+        <div style="flex:1"></div>
+        <button class="btn-md-project" data-action="md-project">📡 Proyectar</button>
+      </div>
+      <div id="mdCampaignTree" style="display:none;overflow-y:auto;max-height:140px;border-bottom:1px solid var(--line,#333);padding:6px;font-size:12px;flex-shrink:0;"></div>
+      <div id="md-content-area" class="markdown-body">
+        <p class="md-empty">Selecciona un archivo Markdown (.md) de tu ordenador, o explora una campaña con 🗂.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT PANEL: GRIMOIRE -->
+  <div class="panel panel-grimorio">
+    <div id="active-turn-container">
+      <img id="active-turn-img" src="" alt="Turno actual">
+      <span id="active-turn-name"></span>
+    </div>
+    <div id="active-turn-sheet" class="active-turn-sheet" style="display:none;"></div>
+
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="tabMonsters">{{ system.tab_labels.monsters }}</button>
+      <button class="tab-btn" data-tab="tabSpells">{{ system.tab_labels.spells }}</button>
+      <button class="tab-btn" data-tab="tabRules">{{ system.tab_labels.rules }}</button>
+      {% if system.has_encounter_gen %}
+      <button class="tab-btn" data-tab="tabEncounter">⚔️ Encuentro</button>
+      {% endif %}
+      <button class="tab-btn" data-tab="tabPlayers">👥 Jugadores</button>
+      <button class="tab-btn" data-tab="tabCampaigns">📖 Campañas</button>
+      <button class="tab-btn" data-tab="tabEquipo">🎒 Equipo</button>
+    </div>
+
+    <div id="tabMonsters" class="tab-content active">
+      <div class="grimoire-search-row">
+        <input type="text" id="grimoireFilter" class="search-box" placeholder="Buscar..." data-filter="monster">
+        <button class="btn-import-rag" data-import-type="monster" title="Buscar en la biblioteca de PDFs e importar ficha">📥 Importar</button>
+      </div>
+      {% if system.rag_pdf_filter == 'adnd2e' %}
+      <div class="audio-filter-row" id="monsterDgRow">
+        <span class="audio-filter-label">DG:</span>
+        <button type="button" class="audio-filter-btn active" data-monster-dg="">Todos</button>
+        {% for n in range(1, 11) %}
+        <button type="button" class="audio-filter-btn" data-monster-dg="{{ n }}">{{ n }}</button>
+        {% endfor %}
+        <button type="button" class="audio-filter-btn" data-monster-dg="11+">11+</button>
+        <button type="button" class="audio-filter-btn" data-monster-dg="?">Sin confirmar</button>
+      </div>
+      {% endif %}
+      <div class="card-list" id="grimoireList">
+        {% for monster in grimorio_monsters %}
+        <div class="tarjeta" data-ctype="monster" data-slug="{{ monster.slug }}" data-nombre="{{ monster.nombre }}" data-campana="{{ monster['campaña'] or '' }}" data-dg="{{ monster.dg_num if (monster.dg_num is defined and monster.dg_num is not none) else '' }}">
+          <strong>{{ monster.nombre }}</strong>
+          {% if system.rag_pdf_filter == 'adnd2e' %}
+            <small>DG: {{ monster.dg_num if (monster.dg_num is defined and monster.dg_num is not none) else (monster.dg if monster.dg else '?') }}{% if monster.tamaño %} · {{ monster.tamaño }}{% endif %}</small>
+          {% else %}
+            <small>CR: {{ monster.desafio if monster.desafio else monster.cr if monster.cr else monster.challenge if monster.challenge else '?' }} | {{ monster.tipo if monster.tipo else '' }}</small>
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div id="tabSpells" class="tab-content">
+      <input type="text" id="spellFilter" class="search-box" placeholder="Buscar..." data-filter="spell">
+      {% if system.rag_pdf_filter == 'adnd2e' %}
+      <div class="audio-filter-row" id="spellClaseRow">
+        <span class="audio-filter-label">Clase:</span>
+        <button type="button" class="audio-filter-btn active" data-spell-clase="">Todas</button>
+        <button type="button" class="audio-filter-btn" data-spell-clase="Mago">Mago</button>
+        <button type="button" class="audio-filter-btn" data-spell-clase="Clérigo">Clérigo</button>
+      </div>
+      <div class="audio-filter-row" id="spellNivelRow">
+        <span class="audio-filter-label">Nivel:</span>
+        <button type="button" class="audio-filter-btn active" data-spell-nivel="">Todos</button>
+        {% for n in range(1, 10) %}
+        <button type="button" class="audio-filter-btn" data-spell-nivel="{{ n }}">{{ n }}</button>
+        {% endfor %}
+        <button type="button" class="audio-filter-btn" data-spell-nivel="?">Sin confirmar</button>
+      </div>
+      {% endif %}
+      <div class="card-list" id="spellList">
+        {% for spell in grimorio_spells %}
+        <div class="tarjeta" data-ctype="spell" data-slug="{{ spell.slug }}" data-nombre="{{ spell.nombre }}" data-clase="{{ spell.clase or '' }}" data-nivel="{{ spell.nivel if (spell.nivel is defined and spell.nivel is not none) else '' }}">
+          <strong>{{ spell.nombre }}</strong>
+          {% if spell.clase or spell.nivel is defined or spell.escuela %}
+            <small>{{ spell.clase if spell.clase else '¿clase?' }} · Nv. {{ spell.nivel if (spell.nivel is defined and spell.nivel is not none) else '?' }}{% if spell.escuela %} · {{ spell.escuela }}{% endif %}</small>
+          {% else %}
+            <small>Nivel: {{ spell.level if spell.level else '?' }}</small>
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div id="tabRules" class="tab-content">
+      <div class="grimoire-search-row">
+        <input type="text" id="ruleFilter" class="search-box" placeholder="Buscar..." data-filter="rule">
+        <button class="btn-import-rag" data-import-type="rule" title="Buscar en la biblioteca de PDFs e importar regla">📥 Importar</button>
+      </div>
+      {% set rule_categories = grimorio_rules | map(attribute='category') | select | unique | sort | list %}
+      {% if rule_categories %}
+      <div class="audio-filter-row" id="ruleCategoryRow">
+        <span class="audio-filter-label">Categoría:</span>
+        <button type="button" class="audio-filter-btn active" data-rule-category="">Todas</button>
+        {% for cat in rule_categories %}
+        <button type="button" class="audio-filter-btn" data-rule-category="{{ cat }}">{{ cat }}</button>
+        {% endfor %}
+      </div>
+      {% endif %}
+      <div class="card-list" id="ruleList">
+        {% for rule in grimorio_rules %}
+        <div class="tarjeta" data-ctype="rule" data-slug="{{ rule.slug }}" data-nombre="{{ rule.nombre }}" data-category="{{ rule.category if rule.category else '' }}">
+          <strong>{{ rule.nombre }}</strong> <small>{{ rule.category if rule.category else '' }}</small>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    {% if system.has_encounter_gen %}
+    <div id="tabEncounter" class="tab-content">
+      <div style="padding:6px 2px 4px 2px;">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px;">
+          <label style="font-size:11px;color:var(--muted,#aaa);">Nivel
+            <input id="enc-level" type="number" min="1" max="20" value="1"
+              style="width:100%;margin-top:2px;background:var(--input-bg,#1a1a1a);border:1px solid var(--line,#333);color:var(--text,#ccc);padding:4px 6px;border-radius:3px;font-size:13px;">
+          </label>
+          <label style="font-size:11px;color:var(--muted,#aaa);">Jugadores
+            <input id="enc-size" type="number" min="1" max="10" value="4"
+              style="width:100%;margin-top:2px;background:var(--input-bg,#1a1a1a);border:1px solid var(--line,#333);color:var(--text,#ccc);padding:4px 6px;border-radius:3px;font-size:13px;">
+          </label>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px;">
+          <label style="font-size:11px;color:var(--muted,#aaa);">Dificultad
+            <select id="enc-difficulty"
+              style="width:100%;margin-top:2px;background:var(--input-bg,#1a1a1a);border:1px solid var(--line,#333);color:var(--text,#ccc);padding:4px 6px;border-radius:3px;font-size:13px;">
+              <option value="easy">Fácil</option>
+              <option value="medium" selected>Media</option>
+              <option value="hard">Difícil</option>
+              <option value="deadly">Mortal</option>
+            </select>
+          </label>
+          <label style="font-size:11px;color:var(--muted,#aaa);">CR máx. (opcional)
+            <input id="enc-maxcr" type="text" placeholder="ej: 5, 1/4…"
+              style="width:100%;margin-top:2px;background:var(--input-bg,#1a1a1a);border:1px solid var(--line,#333);color:var(--text,#ccc);padding:4px 6px;border-radius:3px;font-size:13px;">
+          </label>
+        </div>
+        <label style="font-size:11px;color:var(--muted,#aaa);display:block;margin-bottom:8px;">Ecología
+          <select id="enc-ecology"
+            style="width:100%;margin-top:2px;background:var(--input-bg,#1a1a1a);border:1px solid var(--line,#333);color:var(--text,#ccc);padding:4px 6px;border-radius:3px;font-size:13px;">
+            <option value="">— Cualquiera —</option>
+            <option value="bosque">🌲 Bosque</option>
+            <option value="pradera">🌾 Pradera / Llanura</option>
+            <option value="montana">⛰️ Montaña</option>
+            <option value="pantano">🌿 Pantano</option>
+            <option value="costa">🌊 Costa / Acuático</option>
+            <option value="artico">❄️ Ártico</option>
+            <option value="desierto">🏜️ Desierto</option>
+            <option value="urbano">🏰 Urbano</option>
+            <option value="mazmorra">⚰️ Mazmorra / Subterráneo</option>
+            <option value="paramo">💀 Páramo / Colinas</option>
+            <option value="inframundo">🔥 Planos / Inframundo</option>
+          </select>
+        </label>
+        <button id="enc-generate-btn" class="primary" style="width:100%;padding:7px;">Generar encuentro</button>
+
+        <div id="enc-result" style="margin-top:10px;display:none;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+            <span id="enc-difficulty-badge" style="font-size:12px;font-weight:bold;padding:2px 8px;border-radius:3px;"></span>
+            <span id="enc-xp-info" style="font-size:11px;color:var(--muted,#aaa);"></span>
+          </div>
+          <div id="enc-monster-list" style="display:flex;flex-direction:column;gap:4px;"></div>
+          <div style="margin-top:8px;font-size:11px;color:var(--muted,#aaa);text-align:center;">
+            XP ajustado: <strong id="enc-adjusted-xp"></strong>
+            (×<span id="enc-multiplier"></span> · <span id="enc-n-monsters"></span> monstruos)
+          </div>
+        </div>
+        <div id="enc-error" style="display:none;color:#c0392b;font-size:12px;margin-top:8px;text-align:center;"></div>
+      </div>
+    </div>
+    {% endif %}
+
+    <div id="tabPlayers" class="tab-content">
+      <div class="audio-filter-row" id="playersSubtabRow">
+        <button type="button" class="audio-filter-btn active" data-players-subtab="pjs">PJs</button>
+        <button type="button" class="audio-filter-btn" data-players-subtab="pnjs">PNJs</button>
+      </div>
+
+      <div id="playersSubtabPJs" class="players-subtab">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+          <span style="font-size:11px;color:var(--muted,#aaa);">{{ grimorio_players|length }} jugador{{ 'es' if grimorio_players|length != 1 else '' }}</span>
+          <span style="display:flex;gap:4px;">
+            <button id="btnNuevoJugador" class="btn-sm primary" style="font-size:11px;padding:3px 8px;">+ Nuevo</button>
+          </span>
+        </div>
+        <div class="card-list" id="playersList">
+          {% for p in grimorio_players %}
+          <div class="tarjeta player-card" data-slug="{{ p.slug }}" data-nombre="{{ p.nombre }}" data-campana="{{ p['campaña'] or '' }}">
+            <div style="display:flex;align-items:center;gap:8px;">
+              {% if p.portrait_path %}
+              <img src="{{ p.portrait_path }}" style="width:32px;height:32px;border-radius:50%;object-fit:cover;flex-shrink:0;">
+              {% else %}
+              <div style="width:32px;height:32px;border-radius:50%;background:var(--line,#333);display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;">👤</div>
+              {% endif %}
+              <div style="flex:1;min-width:0;">
+                <strong style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ p.nombre }}</strong>
+                <small style="color:var(--muted,#aaa);">
+                  {{ p.clase if p.clase else '' }}{% if p.nivel %} · Nv {{ p.nivel }}{% endif %}
+                  {% if p.jugador %} · <em>{{ p.jugador }}</em>{% endif %}
+                </small>
+              </div>
+              <div style="display:flex;flex-direction:column;align-items:flex-end;gap:2px;font-size:11px;">
+                {% if p.hp_max %}<span style="color:var(--accent,#c9a84c);">{{ system.hp_label }} {{ p.hp_max }}</span>{% endif %}
+                {% if p.ca %}<span style="color:var(--muted,#aaa);">CA {{ p.ca }}</span>{% endif %}
+              </div>
+            </div>
+            <div style="display:flex;gap:4px;margin-top:6px;">
+              {% if system.initiative_mode != 'speed_save' %}<input type="number" class="player-ini-input" placeholder="{{ system.initiative_label }}" title="Valor de {{ system.initiative_label }} a usar al añadir" style="width:44px;font-size:10px;padding:2px 4px;">{% endif %}
+              <button class="btn-player-add-initiative btn-sm" data-slug="{{ p.slug }}" data-nombre="{{ p.nombre }}" data-hp="{{ p.hp_max or 0 }}" style="font-size:10px;padding:2px 6px;flex:1;" title="Añadir a iniciativa">⚔️ Iniciativa</button>
+              <button class="btn-player-sheet btn-sm" data-slug="{{ p.slug }}" style="font-size:10px;padding:2px 6px;" title="Ver ficha completa / imprimir" onclick="window.open('/sheet/player/{{ p.slug }}', 'fichaJugador-{{ p.slug }}')">📄</button>
+              <button class="btn-player-edit btn-sm" data-slug="{{ p.slug }}" style="font-size:10px;padding:2px 6px;" title="Editar">✏️</button>
+              <button class="btn-player-delete btn-sm" data-slug="{{ p.slug }}" data-nombre="{{ p.nombre }}" style="font-size:10px;padding:2px 6px;color:#e74c3c;" title="Eliminar">🗑</button>
+            </div>
+          </div>
+          {% else %}
+          <div style="text-align:center;color:var(--muted,#aaa);font-size:12px;padding:20px 0;">Sin jugadores. Pulsa + Nuevo para añadir.</div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div id="playersSubtabPNJs" class="players-subtab" style="display:none;">
+        <div class="card-list" id="jugadoresPnjList">
+          <div class="generator-empty">Cargando...</div>
+        </div>
+      </div>
+    </div>
+
+    <div id="tabCampaigns" class="tab-content">
+      <!-- Indicador campaña fijada -->
+      <div id="campaignPinnedBar" style="display:none;background:rgba(201,168,76,.12);border:1px solid rgba(201,168,76,.3);border-radius:6px;padding:4px 8px;margin-bottom:8px;font-size:11px;display:flex;align-items:center;gap:6px;">
+        <span>📌</span>
+        <span id="campaignPinnedName" style="flex:1;color:var(--accent,#c9a84c);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></span>
+        <button id="btnUnpin" style="background:none;border:none;color:var(--muted,#aaa);cursor:pointer;font-size:10px;padding:0;">✕</button>
+      </div>
+      <!-- Cabecera -->
+      <div style="display:flex;align-items:center;justify-content:flex-end;gap:6px;margin-bottom:6px;">
+        <button id="btnAddCampaign" class="btn-sm" style="font-size:10px;padding:2px 7px;">+ Añadir campaña</button>
+      </div>
+      <div id="campaignsTree" style="font-size:12px;overflow-y:auto;max-height:calc(100vh - 380px);"></div>
+      <!-- Visor / editor de nota -->
+      <div id="campaignNoteViewer" style="display:none;">
+        <div style="display:flex;align-items:center;gap:6px;margin-bottom:6px;">
+          <button id="btnCampaignBack" style="background:transparent;border:none;color:var(--accent,#c9a84c);cursor:pointer;font-size:12px;padding:0;">← Volver</button>
+          <span id="campaignNoteTitle" style="flex:1;font-size:12px;font-weight:600;color:var(--text,#ccc);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></span>
+          <button id="btnPinNote" style="background:none;border:1px solid var(--line,#333);border-radius:4px;color:var(--muted,#aaa);cursor:pointer;font-size:10px;padding:2px 6px;" title="Fijar como campaña activa para la IA">📌</button>
+          <button id="btnToggleEdit" style="background:none;border:1px solid var(--line,#333);border-radius:4px;color:var(--muted,#aaa);cursor:pointer;font-size:10px;padding:2px 6px;">✏️ Editar</button>
+        </div>
+        <!-- Vista renderizada (solo lectura) -->
+        <div id="campaignNoteContent" class="markdown-body" style="font-size:12px;line-height:1.6;color:var(--text,#ccc);overflow-y:auto;max-height:calc(100vh - 370px);"></div>
+        <!-- Editor split-view -->
+        <div id="campaignNoteEditor" style="display:none;flex-direction:column;gap:4px;">
+          <!-- Toolbar -->
+          <div id="mdToolbar" style="display:flex;flex-wrap:wrap;gap:3px;padding:4px;background:var(--panel2,rgba(0,0,0,.3));border:1px solid var(--line,#333);border-radius:4px 4px 0 0;">
+            <button class="md-tb" data-md="h1" title="Encabezado 1">H1</button>
+            <button class="md-tb" data-md="h2" title="Encabezado 2">H2</button>
+            <button class="md-tb" data-md="h3" title="Encabezado 3">H3</button>
+            <span style="width:1px;background:var(--line,#333);margin:0 2px;"></span>
+            <button class="md-tb" data-md="bold" title="Negrita"><b>N</b></button>
+            <button class="md-tb" data-md="italic" title="Cursiva"><em>C</em></button>
+            <button class="md-tb" data-md="strike" title="Tachado"><s>T</s></button>
+            <span style="width:1px;background:var(--line,#333);margin:0 2px;"></span>
+            <button class="md-tb" data-md="ul" title="Lista">• Lista</button>
+            <button class="md-tb" data-md="ol" title="Lista numerada">1. Lista</button>
+            <button class="md-tb" data-md="task" title="Tarea">☐ Tarea</button>
+            <span style="width:1px;background:var(--line,#333);margin:0 2px;"></span>
+            <button class="md-tb" data-md="code" title="Código">` `</button>
+            <button class="md-tb" data-md="codeblock" title="Bloque código">```</button>
+            <button class="md-tb" data-md="quote" title="Cita">&gt; Cita</button>
+            <button class="md-tb" data-md="hr" title="Separador">—</button>
+            <button class="md-tb" data-md="link" title="Enlace">🔗</button>
+            <button class="md-tb" data-md="table" title="Tabla">⊞</button>
+          </div>
+          <!-- Split view -->
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;min-height:280px;max-height:calc(100vh - 430px);">
+            <textarea id="campaignNoteRaw" style="background:var(--input-bg,#111);border:1px solid var(--line,#333);color:var(--text,#ccc);padding:8px;font-size:12px;font-family:'Fira Mono',monospace;resize:none;box-sizing:border-box;border-radius:0 0 0 4px;line-height:1.6;height:100%;"></textarea>
+            <div id="campaignNoteSplitPreview" class="markdown-body" style="border:1px solid var(--line,#333);border-radius:0 0 4px 0;padding:8px;overflow-y:auto;font-size:12px;line-height:1.6;background:var(--input-bg,#0d0d0d);"></div>
+          </div>
+          <div style="display:flex;gap:6px;justify-content:flex-end;margin-top:2px;">
+            <button id="btnCancelEdit" style="background:transparent;border:1px solid var(--line);color:var(--muted);padding:4px 10px;border-radius:3px;cursor:pointer;font-size:11px;">Cancelar</button>
+            <button id="btnSaveNote" class="primary" style="font-size:11px;padding:4px 12px;">Guardar</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="tabEquipo" class="tab-content">
+      <input type="text" id="equipoBuscador" class="search-box" placeholder="🔎 Buscar en el catálogo..." style="width:100%;box-sizing:border-box;margin-bottom:6px;" oninput="equipoRenderListado()">
+      <div id="equipoCatalogoListado" class="pnj-cat-equipo-listado"></div>
+      <div class="pnj-gen-panel__row" style="margin-top:8px;flex-wrap:wrap;">
+        <input type="text" id="equipoNuevoNombre" class="search-box" placeholder="Nombre del objeto">
+        <select id="equipoNuevoCategoria" class="search-box" style="max-width:160px;"></select>
+        <input type="text" id="equipoNuevoDescripcion" class="search-box" placeholder="Descripción (opcional)">
+        <input type="number" id="equipoNuevoPrecio" class="search-box" placeholder="Precio" style="max-width:100px;">
+        <button type="button" class="generator-roll__btn" onclick="equipoCrearItem()">+ Añadir al catálogo</button>
+      </div>
+      <p class="generator-empty" style="margin-top:8px;">Para asignar objetos a una categoría de PNJ (con nivel mínimo), hazlo desde "PNJ Rápido → ⚙️ Gestionar categorías".</p>
+    </div>
+
+  </div>
+</div>
+
+<!-- Modal detalle/edición de objeto de Equipo -->
+<div id="equipoModal" class="modal">
+  <div class="modal-content modal-content--compact" style="max-width:420px;">
+    <h3 id="equipoModalNombre" style="margin:0 0 .75rem;font-size:1.05rem;"></h3>
+    <label style="display:block;font-size:.75rem;color:var(--muted);margin-bottom:2px;">Categoría</label>
+    <select id="equipoModalCategoria" style="width:100%;box-sizing:border-box;padding:.4rem;border:1px solid var(--line);border-radius:6px;background:var(--panel2);color:var(--text);font-size:.85rem;margin-bottom:.75rem;"></select>
+    <label style="display:block;font-size:.75rem;color:var(--muted);margin-bottom:2px;">Descripción / stats</label>
+    <textarea id="equipoModalDescripcion" rows="5" placeholder="Texto libre: daño, alcance, propiedades, notas..."
+      style="width:100%;box-sizing:border-box;padding:.5rem;border:1px solid var(--line);border-radius:6px;background:var(--panel2);color:var(--text);font-size:.85rem;margin-bottom:.75rem;resize:vertical;"></textarea>
+    <div style="display:flex;gap:.5rem;justify-content:flex-end;">
+      <button id="equipoModalCancel" style="padding:.4rem .9rem;border:1px solid var(--line);border-radius:6px;background:none;color:var(--text);cursor:pointer;">Cerrar</button>
+      <button id="equipoModalSave" style="padding:.4rem .9rem;border:none;border-radius:6px;background:var(--accent);color:#fff;cursor:pointer;font-weight:600;">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL JUGADOR -->
+<div id="modalJugador" class="modal" style="display:none;">
+  <div class="modal-content" style="max-width:480px;max-height:85vh;overflow-y:auto;">
+    <div class="modal-header">
+      <h3 id="modalJugadorTitle">Nuevo jugador</h3>
+      <button class="modal-close" id="modalJugadorClose">✕</button>
+    </div>
+    <div id="playerPortraitBox" style="display:none;align-items:center;gap:10px;padding:8px 0;">
+      <img id="playerPortraitImg" alt="" style="width:64px;height:64px;border-radius:50%;object-fit:cover;border:1px solid var(--line,#333);display:none;">
+      <div id="playerPortraitPlaceholder" style="width:64px;height:64px;border-radius:50%;background:var(--line,#333);display:flex;align-items:center;justify-content:center;font-size:28px;">👤</div>
+      <button type="button" id="btnPlayerPortrait" style="font-size:11px;padding:4px 10px;">📷 Imagen</button>
+    </div>
+    <form id="formJugador" style="display:flex;flex-direction:column;gap:10px;padding:12px 0;">
+      <input type="hidden" id="jugadorSlug" value="">
+      <div id="playerFieldsContainer"></div>
+    </form>
+    <div class="modal-footer">
+      <button type="button" id="btnJugadorCancel" style="background:transparent;border:1px solid var(--line);color:var(--muted);padding:4px 12px;border-radius:2px;cursor:pointer;font-size:12px;">Cancelar</button>
+      <div style="flex:1"></div>
+      <button type="button" id="btnJugadorSave" class="primary">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL CALCULADORA DE PX (AD&D2e) -->
+<div id="modalXpCalc" class="modal" style="display:none;">
+  <div class="modal-content" style="max-width:460px;max-height:85vh;overflow-y:auto;">
+    <div class="modal-header">
+      <h3>🏆 Calculadora de PX</h3>
+      <button class="modal-close" id="modalXpCalcClose">✕</button>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:10px;padding:12px 0;">
+      <div>
+        <div style="font-size:11px;font-weight:600;color:var(--accent,#c9a84c);border-bottom:1px solid var(--line,#333);padding-bottom:2px;margin-bottom:6px;">Monstruos de la sesión</div>
+        <div style="display:flex;gap:6px;margin-bottom:6px;">
+          <select id="xpMonsterSelect" style="flex:1;min-width:0;background:var(--input-bg,#1a1a1a);border:1px solid var(--line,#333);color:var(--text,#ccc);padding:5px 8px;border-radius:3px;font-size:12px;"></select>
+          <input type="number" id="xpMonsterQty" value="1" min="1" style="width:46px;flex-shrink:0;background:var(--input-bg,#1a1a1a);border:1px solid var(--line,#333);color:var(--text,#ccc);padding:5px 6px;border-radius:3px;font-size:12px;">
+          <button type="button" id="btnXpMonsterAdd" style="flex-shrink:0;background:transparent;border:1px solid var(--line);color:var(--text,#ccc);padding:4px 10px;border-radius:3px;cursor:pointer;font-size:12px;">+ Añadir</button>
+        </div>
+        <div id="xpMonsterList" style="display:flex;flex-direction:column;gap:3px;font-size:12px;"></div>
+        <div id="xpMonsterEmpty" style="font-size:11px;color:var(--muted);display:none;">No hay monstruos añadidos — puedes añadir PX extra abajo a mano.</div>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:6px;">
+        <div style="font-size:11px;font-weight:600;color:var(--accent,#c9a84c);border-bottom:1px solid var(--line,#333);padding-bottom:2px;">PX extra (criterio del DM)</div>
+        <label style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:11px;color:var(--muted,#aaa);">
+          Interpretación
+          <input type="number" id="xpInterpretacion" value="0" min="0" style="width:80px;background:var(--input-bg,#1a1a1a);border:1px solid var(--line,#333);color:var(--text,#ccc);padding:5px 8px;border-radius:3px;font-size:13px;">
+        </label>
+        <label style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:11px;color:var(--muted,#aaa);">
+          Supervivencia
+          <input type="number" id="xpSupervivencia" value="0" min="0" style="width:80px;background:var(--input-bg,#1a1a1a);border:1px solid var(--line,#333);color:var(--text,#ccc);padding:5px 8px;border-radius:3px;font-size:13px;">
+        </label>
+        <label style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:11px;color:var(--muted,#aaa);">
+          Resolución creativa (reto sin combate)
+          <input type="number" id="xpResolucionCreativa" value="0" min="0" style="width:80px;background:var(--input-bg,#1a1a1a);border:1px solid var(--line,#333);color:var(--text,#ccc);padding:5px 8px;border-radius:3px;font-size:13px;">
+        </label>
+        <label style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:11px;color:var(--muted,#aaa);">
+          Objetivo/misión cumplida
+          <input type="number" id="xpObjetivo" value="0" min="0" style="width:80px;background:var(--input-bg,#1a1a1a);border:1px solid var(--line,#333);color:var(--text,#ccc);padding:5px 8px;border-radius:3px;font-size:13px;">
+        </label>
+        <label style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:11px;color:var(--muted,#aaa);">
+          Descubrimiento/exploración
+          <input type="number" id="xpDescubrimiento" value="0" min="0" style="width:80px;background:var(--input-bg,#1a1a1a);border:1px solid var(--line,#333);color:var(--text,#ccc);padding:5px 8px;border-radius:3px;font-size:13px;">
+        </label>
+      </div>
+
+      <div style="display:flex;justify-content:space-between;align-items:center;font-size:13px;padding:6px 0;border-top:1px solid var(--line,#333);border-bottom:1px solid var(--line,#333);">
+        <span>PX total del encuentro</span>
+        <strong id="xpTotal">0</strong>
+      </div>
+
+      <div>
+        <div style="font-size:11px;font-weight:600;color:var(--accent,#c9a84c);border-bottom:1px solid var(--line,#333);padding-bottom:2px;margin-bottom:6px;">Repartir entre</div>
+        <div style="display:flex;gap:6px;margin-bottom:6px;">
+          <select id="xpPlayerSelect" style="flex:1;min-width:0;background:var(--input-bg,#1a1a1a);border:1px solid var(--line,#333);color:var(--text,#ccc);padding:5px 8px;border-radius:3px;font-size:12px;"></select>
+          <button type="button" id="btnXpPlayerAdd" style="flex-shrink:0;background:transparent;border:1px solid var(--line);color:var(--text,#ccc);padding:4px 10px;border-radius:3px;cursor:pointer;font-size:12px;">+ Añadir</button>
+        </div>
+        <div id="xpPlayerList" style="display:flex;flex-direction:column;gap:4px;font-size:12px;"></div>
+        <div id="xpPlayerEmpty" style="font-size:11px;color:var(--muted);display:none;">No hay jugadores añadidos.</div>
+      </div>
+
+      <div style="display:flex;justify-content:space-between;align-items:center;font-size:13px;">
+        <span>PX base por jugador</span>
+        <strong id="xpPerPlayer">0</strong>
+      </div>
+
+      <div id="xpApplyStatus" style="font-size:11px;color:var(--muted);min-height:14px;"></div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" id="btnXpCalcCancel" style="background:transparent;border:1px solid var(--line);color:var(--muted);padding:4px 12px;border-radius:2px;cursor:pointer;font-size:12px;">Cerrar</button>
+      <div style="flex:1"></div>
+      <button type="button" id="btnXpApply" class="primary">Aplicar a los jugadores</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL IMPORTAR DE BIBLIOTECA -->
+<div id="ragImportModal" class="modal">
+  <div class="modal-content modal-content--import">
+    <span class="close" id="ragImportClose">&times;</span>
+    <h3 id="ragImportTitle">📥 Importar de biblioteca</h3>
+    <div class="rag-import-input-row">
+      <input type="text" id="ragImportQuery" placeholder="Nombre..." autocomplete="off" spellcheck="false">
+      <button id="ragImportSearchBtn" class="primary">Buscar</button>
+    </div>
+    <div id="ragImportResponse" class="rag-import-response"></div>
+  </div>
+</div>
+
+<!-- MODAL -->
+<div id="monsterModal" class="modal">
+  <div class="modal-content">
+    <span class="close" data-action="modal-close">&times;</span>
+    <div id="monsterDetailContent" class="markdown-body"></div>
+    <div class="modal-footer">
+      <button type="button" onclick="pinCurrentContent()"
+        title="Deja esta ficha flotando (arrastrable) mientras sigues jugando" class="btn-portrait">📌 Fijar</button>
+      <button id="btnContentEdit" class="btn-portrait" data-action="modal-edit" title="Editar el markdown de esta ficha">✏️ Editar</button>
+      <button id="btnContentDelete" class="btn-portrait" data-action="modal-delete" title="Borrar esta ficha por completo">🗑️ Borrar</button>
+      <div style="flex:1"></div>
+      <button id="btnMonsterPortrait" class="btn-portrait" data-action="modal-portrait" title="Pegar imagen del portapapeles y recortar">📷 Imagen</button>
+{% if system.initiative_mode != 'speed_save' %}      <label style="font-size:11px;color:var(--muted,#aaa)">{{ system.initiative_label }}</label>
+      <input type="number" id="modalMonsterIni" placeholder="{{ system.initiative_label }}" value="10" class="modal-ini">{% endif %}
+      <button id="btnAddToInitiative" class="primary" data-action="modal-add-to-initiative">+ Añadir</button>
+      <button id="btnProjectPortrait" class="btn-project" data-action="modal-project-portrait" title="Proyecta la imagen de esta ficha directamente en la pantalla de jugadores">🖼️ Proyectar imagen</button>
+      <button class="btn-project" data-action="modal-project-card">📡 Proyectar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal recorte de imagen de monstruo -->
+<div id="cropModal" class="modal" style="display:none;">
+  <div class="modal-content modal-content--compact">
+    <span class="close" id="cropModalClose">&times;</span>
+    <h3 style="margin:0 0 10px 0;font-size:15px;">📷 Imagen/vídeo para: <em id="cropMonsterName" style="color:var(--gold,#c9a84c)"></em></h3>
+    <div id="cropPasteHint" tabindex="0" style="border:2px dashed var(--line,#444);border-radius:4px;padding:24px 20px;text-align:center;color:var(--muted,#aaa);font-size:13px;">
+      <div style="margin-bottom:12px;">
+        Pega con <strong>⌘V / Ctrl+V</strong> · arrastra un archivo aquí · o elige uno (imagen o vídeo):
+      </div>
+      <label style="display:inline-block;cursor:pointer;padding:6px 14px;border:1px solid var(--line,#444);border-radius:3px;font-size:12px;color:var(--text,#eee);">
+        📂 Seleccionar imagen o vídeo
+        <input type="file" id="cropFileInput" accept="image/*,video/*" style="display:none;">
+      </label>
+    </div>
+    <div id="cropWorkArea" style="display:none;margin-top:10px;">
+      <div id="cropHintText" style="font-size:11px;color:var(--muted,#aaa);margin-bottom:6px;">Arrastra para recortar una zona (opcional) o guarda la imagen completa:</div>
+      <div id="cropContainer" style="position:relative;display:inline-block;max-width:100%;cursor:crosshair;user-select:none;">
+        <canvas id="cropCanvas" style="display:block;max-width:100%;"></canvas>
+        <div id="cropRect" style="position:absolute;border:2px dashed #c9a84c;background:rgba(201,168,76,0.1);display:none;pointer-events:none;"></div>
+      </div>
+      <video id="cropVideoPreview" muted loop autoplay playsinline style="display:none;max-width:100%;max-height:360px;border:1px solid var(--line,#444);"></video>
+      <div id="cropPreviewWrap" style="display:none;margin-top:10px;">
+        <div style="font-size:11px;color:var(--muted,#aaa);margin-bottom:4px;">Vista previa del recorte:</div>
+        <canvas id="cropPreview" style="display:block;max-height:180px;border:1px solid var(--line,#444);"></canvas>
+      </div>
+    </div>
+    <div class="modal-footer" style="margin-top:10px;">
+      <button id="cropBtnReset" style="background:transparent;border:1px solid var(--line);color:var(--muted);padding:4px 10px;border-radius:2px;cursor:pointer;font-size:12px;">Cambiar imagen</button>
+      <div style="flex:1"></div>
+      <button id="cropBtnSave" class="primary" disabled>Guardar</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- Embedded data for master.js -->
+<script id="grimorio-data" type="application/json">{{ grimorio_monsters | tojson }}</script>
+<script id="spells-data" type="application/json">{{ grimorio_spells | tojson }}</script>
+<script id="rules-data" type="application/json">{{ grimorio_rules | tojson }}</script>
+<script id="system-config" type="application/json">{{ system | tojson }}</script>
+<script id="players-data" type="application/json">{{ grimorio_players | tojson }}</script>
+
+<!-- Asistente IA -->
+<button id="assistant-fab" title="{{ system.assistant_icon or '🤖' }} {{ system.assistant_name or 'Asistente IA' }} · {{ system.short_name }}" aria-label="Abrir asistente IA">{{ system.assistant_icon or '🤖' }}</button>
+
+<div id="assistant-drawer" class="assistant-drawer collapsed" role="complementary" aria-label="Asistente IA">
+  <div class="assistant-header">
+    <span class="assistant-title">
+      {{ system.assistant_icon or '🤖' }} {{ system.assistant_name or 'Asistente IA' }}
+      <span id="assistant-system-label" class="assistant-system-badge">{{ system.short_name }}</span>
+    </span>
+    <div class="assistant-header-actions">
+      <button id="assistant-new-chat" title="Nueva conversación" aria-label="Nueva conversación" style="font-size:14px;padding:2px 6px;border:1px solid var(--line);background:transparent;cursor:pointer;color:var(--muted);border-radius:2px;">🗑</button>
+      <button id="memory-toggle-btn" title="Memoria del asistente" aria-label="Memoria" style="font-size:14px;padding:2px 6px;border:1px solid var(--line);background:transparent;cursor:pointer;color:var(--muted);border-radius:2px;">📖</button>
+      <button id="models-toggle-btn" title="Modelos (locales y remotos)" aria-label="Modelos" style="font-size:14px;padding:2px 6px;border:1px solid var(--line);background:transparent;cursor:pointer;color:var(--muted);border-radius:2px;">⚙️</button>
+      <span id="assistant-status-dot" class="status-dot" title="Comprobando…"></span>
+      <button id="assistant-close" aria-label="Cerrar asistente">✕</button>
+    </div>
+  </div>
+
+  <!-- Selector de modelo -->
+  <div style="padding:.4rem .75rem;border-bottom:1px solid var(--line);background:var(--panel2);flex-shrink:0;">
+    <div style="display:flex;align-items:center;gap:.5rem;">
+      <label for="assistant-model-sel" style="font-size:.75rem;color:var(--muted);white-space:nowrap;">Modelo:</label>
+      <select id="assistant-model-sel" style="flex:1;font-size:.78rem;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:4px;padding:.2rem .4rem;">
+        <option value="">— Sin modelos disponibles —</option>
+      </select>
+    </div>
+    <div id="assistant-model-hint" style="display:none;font-size:.7rem;color:#f0ad4e;margin-top:.3rem;">
+      Sin modelos disponibles: instala Ollama y descarga un modelo (⚙️ arriba), o configura una clave de Claude.
+    </div>
+  </div>
+
+  <!-- Panel de memoria -->
+  <div id="memory-panel" style="display:none;border-bottom:1px solid var(--line);padding:8px;background:var(--panel2);font-size:12px;">
+    <div style="display:flex;gap:6px;margin-bottom:6px;align-items:center;">
+      <input id="memory-new-text" type="text" placeholder="Añadir nota de memoria…" style="flex:1;font-size:12px;padding:4px 6px;">
+      <button id="memory-add-btn" style="font-size:11px;padding:3px 8px;border:1px solid var(--accent);color:var(--accent);background:transparent;cursor:pointer;">Guardar</button>
+      <button id="memory-clear-btn" style="font-size:11px;padding:3px 8px;border:1px solid var(--crimson,#8b1a1a);color:var(--crimson,#8b1a1a);background:transparent;cursor:pointer;" title="Borrar toda la memoria">🗑</button>
+    </div>
+    <div id="memory-entries-list" style="max-height:120px;overflow-y:auto;display:flex;flex-direction:column;gap:3px;">
+      <span style="color:var(--muted);font-size:11px;">Cargando…</span>
+    </div>
+    <div style="margin-top:5px;color:var(--muted);font-size:10px;">
+      Escribe <em>Recuerda: [texto]</em> en el chat para guardar automáticamente.
+    </div>
+  </div>
+
+  <!-- Panel de modelos (local Ollama + remoto Claude) -->
+  <div id="models-panel" style="display:none;border-bottom:1px solid var(--line);padding:8px;background:var(--panel2);font-size:12px;max-height:280px;overflow-y:auto;">
+    <div class="models-panel-section">
+      <div class="models-panel-title">🖥️ Local (Ollama)</div>
+      <div id="ollama-install-hint" style="display:none;">
+        <p style="color:var(--muted);font-size:11px;margin:4px 0;">No se detecta Ollama en este equipo. Instálalo con:</p>
+        <div style="display:flex;gap:6px;align-items:center;">
+          <code id="ollama-install-cmd" style="flex:1;font-size:10px;background:var(--panel);padding:4px 6px;border-radius:3px;overflow-x:auto;white-space:nowrap;">curl -fsSL https://ollama.com/install.sh | sh</code>
+          <button id="ollama-install-copy" title="Copiar comando" style="font-size:11px;padding:3px 6px;border:1px solid var(--line);background:transparent;color:var(--muted);cursor:pointer;">📋</button>
+        </div>
+        <p style="font-size:10px;margin:4px 0;"><a href="https://ollama.com/download" target="_blank" rel="noopener">ollama.com/download</a></p>
+      </div>
+      <div id="ollama-recommended-list"></div>
+    </div>
+    <div class="models-panel-section" style="margin-top:10px;">
+      <div class="models-panel-title">🧠 Cargados en memoria ahora <button id="ollama-loaded-refresh" title="Actualizar" style="font-size:10px;padding:1px 5px;border:1px solid var(--line);background:transparent;color:var(--muted);cursor:pointer;margin-left:4px;">↻</button></div>
+      <div id="ollama-loaded-list" style="font-size:11px;color:var(--muted);">—</div>
+    </div>
+    <div class="models-panel-section" style="margin-top:10px;">
+      <div class="models-panel-title">🔑 Remoto (Claude)</div>
+      <div style="display:flex;align-items:center;gap:8px;margin-top:4px;">
+        <button id="claude-test-btn" style="font-size:11px;padding:3px 8px;border:1px solid var(--accent);color:var(--accent);background:transparent;cursor:pointer;">🔌 Probar conexión</button>
+        <span id="claude-test-result" style="font-size:11px;"></span>
+      </div>
+    </div>
+  </div>
+
+  <div id="assistant-messages" class="assistant-messages" aria-live="polite"></div>
+
+  <div class="assistant-input-area">
+    <textarea
+      id="assistant-input"
+      rows="1"
+      placeholder="Pregunta sobre reglas, monstruos, hechizos…"
+      aria-label="Pregunta al asistente"
+    ></textarea>
+    <button id="assistant-send" aria-label="Enviar pregunta">↑</button>
+  </div>
+</div>
+
+<!-- Modal API key Claude -->
+<div id="claude-key-modal" class="modal">
+  <div class="modal-content modal-content--compact" style="max-width:360px;">
+    <h3 style="margin:0 0 .5rem;font-size:1rem;">API Key de Anthropic</h3>
+    <p style="font-size:.82rem;color:var(--muted);margin:0 0 1rem;">Obtén tu clave en <strong>console.anthropic.com</strong> → API Keys</p>
+    <input id="claude-key-input" type="password" placeholder="sk-ant-api03-…"
+      style="width:100%;box-sizing:border-box;padding:.5rem;border:1px solid var(--line);border-radius:6px;background:var(--panel2);color:var(--text);font-size:.85rem;margin-bottom:.75rem;">
+    <div id="claude-key-error" style="color:#f87171;font-size:.8rem;margin-bottom:.5rem;display:none;"></div>
+    <div style="display:flex;gap:.5rem;justify-content:flex-end;">
+      <button id="claude-key-cancel" style="padding:.4rem .9rem;border:1px solid var(--line);border-radius:6px;background:none;color:var(--text);cursor:pointer;">Cancelar</button>
+      <button id="claude-key-save" style="padding:.4rem .9rem;border:none;border-radius:6px;background:var(--accent);color:#fff;cursor:pointer;font-weight:600;">Guardar</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- Modal "Añadir campaña" -->
+<div id="add-campaign-modal" class="modal">
+  <div class="modal-content modal-content--compact" style="max-width:400px;">
+    <h3 style="margin:0 0 .5rem;font-size:1rem;">Añadir campaña</h3>
+    <p style="font-size:.8rem;color:var(--muted);margin:0 0 1rem;line-height:1.4;">
+      Pantallasistemas trabaja con ficheros <strong>Markdown</strong> (<code>.md</code>) — cada nota es un fichero de texto, con formato opcional de cabecera (frontmatter). Ver <code>contributing.md</code> → sección "Campañas (Markdown)" para el detalle completo.
+    </p>
+    <label style="display:block;font-size:.75rem;color:var(--muted);margin-bottom:2px;">Nombre de la campaña</label>
+    <input id="add-campaign-nombre" type="text" placeholder="Ej. El precio de la sal"
+      style="width:100%;box-sizing:border-box;padding:.5rem;border:1px solid var(--line);border-radius:6px;background:var(--panel2);color:var(--text);font-size:.85rem;margin-bottom:.6rem;">
+    <label style="display:block;font-size:.75rem;color:var(--muted);margin-bottom:2px;">Ruta de la carpeta (en el servidor)</label>
+    <input id="add-campaign-path" type="text" placeholder="/home/usuario/mis-campañas/corona-de-sal"
+      style="width:100%;box-sizing:border-box;padding:.5rem;border:1px solid var(--line);border-radius:6px;background:var(--panel2);color:var(--text);font-size:.85rem;margin-bottom:.4rem;">
+    <p style="font-size:.72rem;color:var(--muted);margin:0 0 .75rem;">Ruta absoluta en el servidor donde corre Pantallasistemas — un navegador no puede explorar el disco del servidor, así que se escribe a mano. Si la carpeta no existe todavía, se crea vacía.</p>
+    <div id="add-campaign-error" style="color:#f87171;font-size:.8rem;margin-bottom:.5rem;display:none;"></div>
+    <div style="display:flex;gap:.5rem;justify-content:flex-end;">
+      <button id="add-campaign-cancel" style="padding:.4rem .9rem;border:1px solid var(--line);border-radius:6px;background:none;color:var(--text);cursor:pointer;">Cancelar</button>
+      <button id="add-campaign-save" style="padding:.4rem .9rem;border:none;border-radius:6px;background:var(--accent);color:#fff;cursor:pointer;font-weight:600;">Añadir</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal "Generar Iniciativa" (AD&D2e y derivados — el valor más bajo actúa primero) -->
+<div id="ini-wizard-modal" class="modal">
+  <div class="modal-content modal-content--compact" style="max-width:380px;">
+    <h3 style="margin:0 0 .3rem;font-size:1rem;">🎲 Generar Iniciativa</h3>
+    <p style="font-size:.72rem;color:var(--muted);margin:0 0 .8rem;">1d10 + modificador (Factor de Velocidad del arma, tiempo de lanzamiento del conjuro, u otro) — el total más bajo actúa primero.</p>
+
+    <div id="ini-wizard-empty" style="display:none;font-size:.85rem;color:var(--muted);padding:1rem 0;text-align:center;">No hay contendientes en la iniciativa todavía. Añádelos primero y vuelve a darle a "🎲 Generar Iniciativa".</div>
+
+    <div id="ini-wizard-body" style="display:none;">
+      <p id="ini-wizard-progress" style="font-size:.72rem;color:var(--muted);margin:0 0 .3rem;">Contendiente 1 de 1</p>
+      <h4 id="ini-wizard-name" style="margin:0 0 .8rem;font-size:1.1rem;color:var(--accent);"></h4>
+
+      <label style="display:block;font-size:.75rem;color:var(--muted);margin-bottom:2px;">Modificador (Factor de Velocidad / conjuro / otro)</label>
+      <input id="ini-wizard-mod" type="number" value="0"
+        style="width:100%;box-sizing:border-box;padding:.5rem;border:1px solid var(--line);border-radius:6px;background:var(--panel2);color:var(--text);font-size:.9rem;margin-bottom:.6rem;">
+
+      <div style="display:flex;align-items:center;gap:.6rem;margin-bottom:.8rem;">
+        <button id="ini-wizard-roll" type="button" style="padding:.4rem .8rem;border:1px solid var(--line);border-radius:6px;background:none;color:var(--text);cursor:pointer;">🎲 Tirar 1d10</button>
+        <label style="font-size:.75rem;color:var(--muted);white-space:nowrap;">Tirada:</label>
+        <input id="ini-wizard-roll-value" type="number" min="1" max="10"
+          style="width:56px;box-sizing:border-box;padding:.4rem;border:1px solid var(--line);border-radius:6px;background:var(--panel2);color:var(--text);font-size:.9rem;text-align:center;">
+      </div>
+
+      <p style="font-size:.9rem;margin:0 0 1rem;">Total: <strong id="ini-wizard-total" style="color:var(--accent);font-size:1.1rem;">—</strong></p>
+    </div>
+
+    <div style="display:flex;gap:.5rem;justify-content:flex-end;">
+      <button id="ini-wizard-cancel" style="padding:.4rem .9rem;border:1px solid var(--line);border-radius:6px;background:none;color:var(--text);cursor:pointer;">Cancelar</button>
+      <button id="ini-wizard-next" style="padding:.4rem .9rem;border:none;border-radius:6px;background:var(--accent);color:#fff;cursor:pointer;font-weight:600;">Guardar y siguiente →</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── Memoria del asistente ─────────────────────────────────────────
+(function() {
+  const toggleBtn = document.getElementById('memory-toggle-btn');
+  const panel     = document.getElementById('memory-panel');
+  const list      = document.getElementById('memory-entries-list');
+  const newText   = document.getElementById('memory-new-text');
+  const addBtn    = document.getElementById('memory-add-btn');
+  const clearBtn  = document.getElementById('memory-clear-btn');
+
+  function renderEntries(entries) {
+    if (!entries.length) {
+      list.innerHTML = '<span style="color:var(--muted);font-size:11px;">Sin entradas de memoria.</span>';
+      return;
+    }
+    list.innerHTML = entries.map(e => `
+      <div style="display:flex;align-items:flex-start;gap:4px;padding:3px 4px;border:1px solid var(--line);border-radius:1px;background:var(--card);">
+        <span style="flex:1;color:var(--text);font-size:11px;line-height:1.4;">${e.text}</span>
+        <span style="color:var(--muted);font-size:10px;white-space:nowrap;">${e.date}</span>
+        <button onclick="deleteMemoryEntry('${e.id}')" style="font-size:10px;padding:1px 4px;border:none;background:transparent;color:var(--muted);cursor:pointer;" title="Eliminar">✕</button>
+      </div>
+    `).join('');
+  }
+
+  function loadMemory() {
+    fetch('/api/assistant/memory')
+      .then(r => r.json())
+      .then(d => renderEntries(d.entries || []))
+      .catch(() => { list.innerHTML = '<span style="color:var(--muted);font-size:11px;">Error al cargar.</span>'; });
+  }
+
+  window.deleteMemoryEntry = function(id) {
+    fetch('/api/assistant/memory/' + id, { method: 'DELETE' })
+      .then(() => loadMemory());
+  };
+
+  toggleBtn.addEventListener('click', () => {
+    const open = panel.style.display === 'none';
+    panel.style.display = open ? 'block' : 'none';
+    toggleBtn.style.color = open ? 'var(--gold)' : 'var(--muted)';
+    if (open) loadMemory();
+  });
+
+  addBtn.addEventListener('click', () => {
+    const text = newText.value.trim();
+    if (!text) return;
+    fetch('/api/assistant/memory', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text })
+    }).then(() => { newText.value = ''; loadMemory(); });
+  });
+
+  newText.addEventListener('keydown', e => { if (e.key === 'Enter') addBtn.click(); });
+
+  clearBtn.addEventListener('click', () => {
+    if (!confirm('¿Borrar toda la memoria de este asistente?')) return;
+    fetch('/api/assistant/memory', { method: 'DELETE' })
+      .then(() => loadMemory());
+  });
+})();
+
+// ── Modelos (Ollama local + Claude remoto) ─────────────────────────
+(function() {
+  const toggleBtn   = document.getElementById('models-toggle-btn');
+  const panel       = document.getElementById('models-panel');
+  const installHint = document.getElementById('ollama-install-hint');
+  const installCmd  = document.getElementById('ollama-install-cmd');
+  const installCopy = document.getElementById('ollama-install-copy');
+  const list        = document.getElementById('ollama-recommended-list');
+  const testBtn     = document.getElementById('claude-test-btn');
+  const testResult  = document.getElementById('claude-test-result');
+
+  function renderModelos(modelos, ollamaReady) {
+    installHint.style.display = ollamaReady ? 'none' : 'block';
+    if (!ollamaReady) { list.innerHTML = ''; return; }
+    list.innerHTML = modelos.map(m => `
+      <div class="model-row" data-model-row="${m.id}">
+        <div class="model-row-info">
+          <div>${m.label} <span class="model-row-note">· ${m.note} · ~${m.size_gb} GB</span></div>
+          <div class="model-row-progress" style="display:none;"><div class="model-row-progress-fill"></div></div>
+          <div class="model-row-status" style="display:none;"></div>
+        </div>
+        ${m.installed
+          ? `<span class="model-row-installed">✓ Instalado</span> <button onclick="loadOllamaModelNow('${m.id}', this)" title="Cargar en memoria ahora" style="font-size:10px;padding:2px 6px;border:1px solid var(--line);background:transparent;color:var(--muted);cursor:pointer;">▶️ Cargar</button>`
+          : `<button class="model-row-btn" onclick="pullOllamaModel('${m.id}', this)">⬇️ Descargar</button>`}
+      </div>
+    `).join('');
+  }
+
+  function loadOllamaRecommended() {
+    Promise.all([
+      fetch('/api/assistant/status').then(r => r.json()),
+      fetch('/api/assistant/ollama/recommended').then(r => r.json()),
+    ]).then(([status, modelos]) => renderModelos(modelos, !!status.ollama_ready))
+      .catch(() => { list.innerHTML = '<span style="color:var(--muted);font-size:11px;">Error al cargar modelos.</span>'; });
+  }
+
+  window.pullOllamaModel = function(modelId, btnEl) {
+    const row      = btnEl.closest('.model-row');
+    const progress = row.querySelector('.model-row-progress');
+    const fill     = row.querySelector('.model-row-progress-fill');
+    const statusEl = row.querySelector('.model-row-status');
+    btnEl.disabled = true;
+    btnEl.textContent = '…';
+    progress.style.display = 'block';
+    statusEl.style.display = 'block';
+
+    fetch('/api/assistant/ollama/pull', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model: modelId }),
+    }).then(res => {
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = '';
+
+      function pump() {
+        return reader.read().then(({ done, value }) => {
+          if (done) return;
+          buffer += decoder.decode(value, { stream: true });
+          const lines = buffer.split('\n');
+          buffer = lines.pop();
+          for (const line of lines) {
+            if (!line.startsWith('data: ')) continue;
+            let payload;
+            try { payload = JSON.parse(line.slice(6)); } catch { continue; }
+
+            if (payload.error) {
+              statusEl.textContent = '⚠ ' + payload.error;
+              btnEl.disabled = false;
+              btnEl.textContent = '⬇️ Reintentar';
+              return;
+            }
+            if (payload.done) {
+              statusEl.textContent = '✓ Completado';
+              fill.style.width = '100%';
+              loadOllamaRecommended();
+              return;
+            }
+            statusEl.textContent = payload.status || '';
+            if (payload.percent !== undefined) fill.style.width = payload.percent + '%';
+          }
+          return pump();
+        });
+      }
+      return pump();
+    }).catch(err => {
+      statusEl.textContent = '⚠ Error de red: ' + err.message;
+      btnEl.disabled = false;
+      btnEl.textContent = '⬇️ Reintentar';
+    });
+  };
+
+  const loadedList = document.getElementById('ollama-loaded-list');
+  const loadedRefreshBtn = document.getElementById('ollama-loaded-refresh');
+
+  function loadOllamaLoaded() {
+    loadedList.textContent = 'Cargando…';
+    fetch('/api/assistant/ollama/loaded')
+      .then(r => r.json())
+      .then(modelos => {
+        if (!Array.isArray(modelos) || modelos.length === 0) {
+          loadedList.textContent = 'Ninguno cargado ahora mismo.';
+          return;
+        }
+        loadedList.innerHTML = modelos.map(m => `
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:2px 0;">
+            <span>${m.id} <span style="color:var(--muted);">· ${m.size_gb} GB${m.vram ? ' · VRAM' : ''}</span></span>
+            <button onclick="unloadOllamaModel('${m.id}', this)" title="Descargar de memoria ahora" style="font-size:10px;padding:2px 6px;border:1px solid var(--line);background:transparent;color:var(--muted);cursor:pointer;">🗑️ Descargar</button>
+          </div>
+        `).join('');
+      })
+      .catch(() => { loadedList.textContent = 'Error al consultar.'; });
+  }
+
+  window.unloadOllamaModel = function(modelId, btnEl) {
+    btnEl.disabled = true;
+    btnEl.textContent = '…';
+    fetch('/api/assistant/ollama/unload', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model: modelId }),
+    })
+      .then(() => loadOllamaLoaded())
+      .catch(() => { btnEl.disabled = false; btnEl.textContent = '🗑️ Descargar'; });
+  };
+
+  window.loadOllamaModelNow = function(modelId, btnEl) {
+    const original = btnEl.textContent;
+    btnEl.disabled = true;
+    btnEl.textContent = '…';
+    fetch('/api/assistant/ollama/load', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model: modelId }),
+    })
+      .then(() => { btnEl.disabled = false; btnEl.textContent = original; loadOllamaLoaded(); })
+      .catch(() => { btnEl.disabled = false; btnEl.textContent = original; });
+  };
+
+  loadedRefreshBtn.addEventListener('click', loadOllamaLoaded);
+
+  toggleBtn.addEventListener('click', () => {
+    const open = panel.style.display === 'none';
+    panel.style.display = open ? 'block' : 'none';
+    toggleBtn.style.color = open ? 'var(--gold)' : 'var(--muted)';
+    if (open) { loadOllamaRecommended(); loadOllamaLoaded(); }
+  });
+
+  installCopy.addEventListener('click', () => {
+    navigator.clipboard.writeText(installCmd.textContent.trim()).then(() => {
+      installCopy.textContent = '✓';
+      setTimeout(() => { installCopy.textContent = '📋'; }, 1500);
+    });
+  });
+
+  testBtn.addEventListener('click', () => {
+    testBtn.disabled = true;
+    testResult.textContent = 'Probando…';
+    testResult.style.color = 'var(--muted)';
+    fetch('/api/assistant/test-claude-key', { method: 'POST' })
+      .then(r => r.json())
+      .then(d => {
+        if (d.ok) {
+          testResult.textContent = '✅ Conexión correcta';
+          testResult.style.color = 'var(--accent)';
+        } else {
+          testResult.textContent = '❌ ' + (d.error || 'Error desconocido');
+          testResult.style.color = '#f87171';
+        }
+      })
+      .catch(err => {
+        testResult.textContent = '❌ Error de red: ' + err.message;
+        testResult.style.color = '#f87171';
+      })
+      .finally(() => { testBtn.disabled = false; });
+  });
+})();
+</script>
+{% endblock %}
+
+{% block scripts %}
+  <script src="{{ url_for('static', filename='js/master.js') }}?v=23"></script>
+  <script src="{{ url_for('static', filename='js/table_feed.js') }}?v=2" data-mode="master"></script>
+  <script src="{{ url_for('static', filename='js/assistant.js') }}"></script>
+  <script>
+    if (typeof fabric !== 'undefined') {
+      initWhiteboard();
+    } else {
+      console.error('fabric.js no cargado — pizarra no disponible');
+    }
+  </script>
+  {% if system.has_encounter_gen %}
+  <script>
+  (() => {
+    const DIFF_COLORS = {
+      'Fácil': '#27ae60', 'Media': '#2980b9', 'Difícil': '#e67e22', 'Mortal': '#c0392b'
+    };
+
+    // Último encuentro generado; los botones ➕ referencian por índice
+    let encLastResult = [];
+
+    document.getElementById('enc-generate-btn').addEventListener('click', async () => {
+      const level      = document.getElementById('enc-level').value;
+      const size       = document.getElementById('enc-size').value;
+      const difficulty = document.getElementById('enc-difficulty').value;
+      const maxCr      = document.getElementById('enc-maxcr').value.trim();
+      const ecology    = document.getElementById('enc-ecology').value;
+
+      document.getElementById('enc-result').style.display = 'none';
+      document.getElementById('enc-error').style.display  = 'none';
+      document.getElementById('enc-generate-btn').disabled = true;
+      document.getElementById('enc-generate-btn').textContent = 'Generando…';
+
+      try {
+        let url = `/api/encounter/generate?level=${level}&size=${size}&difficulty=${difficulty}`;
+        if (maxCr)   url += `&max_cr=${encodeURIComponent(maxCr)}`;
+        if (ecology) url += `&ecology=${encodeURIComponent(ecology)}`;
+
+        const r = await fetch(url);
+        const data = await r.json();
+
+        if (!r.ok || data.error) {
+          document.getElementById('enc-error').textContent = data.error || 'Error al generar el encuentro.';
+          document.getElementById('enc-error').style.display = 'block';
+          return;
+        }
+
+        encLastResult = data.encounter;
+
+        // Badge de dificultad
+        const badge = document.getElementById('enc-difficulty-badge');
+        badge.textContent = data.difficulty;
+        badge.style.background = DIFF_COLORS[data.difficulty] || '#555';
+        badge.style.color = '#fff';
+
+        document.getElementById('enc-xp-info').textContent =
+          `Presupuesto: ${data.xp_budget.toLocaleString()} XP · Nv.${data.level} · ${data.party_size} jug.`;
+
+        // Lista de monstruos — botón ➕ referencia por índice, sin JSON en onclick
+        const list = document.getElementById('enc-monster-list');
+        list.innerHTML = data.encounter.map((m, i) => `
+          <div style="display:flex;align-items:center;gap:6px;padding:5px 6px;background:var(--card,#1e1e1e);border:1px solid var(--line,#333);border-radius:3px;">
+            <span style="font-size:17px;cursor:pointer;flex-shrink:0;" title="Abrir ficha"
+              onclick="showContentDetail('monster','${m.slug}')">📖</span>
+            <div style="flex:1;min-width:0;overflow:hidden;">
+              <strong style="font-size:13px;color:var(--text,#ccc);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+                ${m.count > 1 ? m.count + '× ' : ''}${m.nombre}
+              </strong>
+              <span style="font-size:11px;color:var(--muted,#aaa);">CR ${m.cr} · ${m.xp_total.toLocaleString()} XP${m.tipo ? ' · ' + m.tipo.split(' ')[0] : ''}</span>
+            </div>
+            <button title="Añadir a iniciativa" data-enc-idx="${i}"
+              style="font-size:16px;background:transparent;border:none;cursor:pointer;padding:2px 4px;flex-shrink:0;">➕</button>
+          </div>
+        `).join('');
+
+        // Delegación de eventos en el contenedor para los botones ➕
+        list.querySelectorAll('[data-enc-idx]').forEach(btn => {
+          btn.addEventListener('click', () => encAddToInit(parseInt(btn.dataset.encIdx)));
+        });
+
+        document.getElementById('enc-adjusted-xp').textContent = data.adjusted_xp.toLocaleString() + ' XP';
+        document.getElementById('enc-multiplier').textContent = data.multiplier;
+        const total = data.encounter.reduce((s, m) => s + m.count, 0);
+        document.getElementById('enc-n-monsters').textContent = total;
+
+        document.getElementById('enc-result').style.display = 'block';
+
+      } catch (e) {
+        document.getElementById('enc-error').textContent = 'Error de red al contactar con el servidor.';
+        document.getElementById('enc-error').style.display = 'block';
+      } finally {
+        document.getElementById('enc-generate-btn').disabled = false;
+        document.getElementById('enc-generate-btn').textContent = 'Generar encuentro';
+      }
+    });
+
+    // Añade las instancias del monstruo [idx] a la iniciativa vía API
+    function encAddToInit(idx) {
+      const m = encLastResult[idx];
+      if (!m) return;
+      const tasks = [];
+      for (let i = 0; i < m.count; i++) {
+        tasks.push(fetch('/api/characters', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            name: m.nombre,
+            initiative: Math.floor(Math.random() * 20) + 1,
+            hp: parseInt(m.hp) || 10,
+            max_hp: parseInt(m.hp) || 10,
+            stress: 0,
+            max_stress: 0,
+            type: 'monster',
+          }),
+        }));
+      }
+      Promise.all(tasks).then(() => {
+        if (typeof loadGameState === 'function') loadGameState();
+      });
+    }
+  })();
+  </script>
+  {% endif %}
+
+<script>
+// ===== Campañas =====
+(function() {
+  const tree = document.getElementById('campaignsTree');
+  const viewer = document.getElementById('campaignNoteViewer');
+  const noteTitle = document.getElementById('campaignNoteTitle');
+  const noteContent = document.getElementById('campaignNoteContent');
+  const noteEditor = document.getElementById('campaignNoteEditor');
+  const noteRaw = document.getElementById('campaignNoteRaw');
+  const pinnedBar = document.getElementById('campaignPinnedBar');
+  const pinnedName = document.getElementById('campaignPinnedName');
+
+  let currentPath = null;
+  let currentRoot = 'default';
+  let currentRaw = '';
+  let loaded = false;
+
+  // Inicializar barra de campaña fijada — y si lo fijado es una nota (no una
+  // carpeta), abrirla ya en el visor directamente, en vez de dejarlo vacío
+  // hasta que se haga clic a mano en el árbol.
+  fetch('/api/campaigns/pinned').then(r => r.json()).then(j => {
+    if (j.pinned) showPinnedBar(j.pinned.name);
+    // Solo las campañas fijadas como carpeta acotan monstruos/jugadores;
+    // fijar una nota suelta solo afecta al contexto de la IA.
+    window.activeCampaignName = (j.pinned && j.pinned.type === 'folder') ? j.pinned.name : null;
+    if (window.applyCampaignFilter) window.applyCampaignFilter();
+    if (j.pinned && j.pinned.type === 'note' && j.pinned.root) {
+      openNote(j.pinned.path, j.pinned.name, j.pinned.root, true);
+    } else if (j.pinned && j.pinned.type === 'folder' && j.pinned.root && j.pinned.indexPath) {
+      // Fijar una campaña entera (carpeta) también abre su nota-índice en
+      // el visor, si se encontró una (00_INDICE, CAMPANA, nombre de la
+      // carpeta...) — si no hay ninguna, se deja solo la barra como antes.
+      openNote(j.pinned.indexPath, j.pinned.name, j.pinned.root, true);
+    }
+  });
+
+  function showPinnedBar(name) {
+    pinnedName.textContent = name;
+    pinnedBar.style.display = 'flex';
+  }
+
+  document.getElementById('btnUnpin').addEventListener('click', async () => {
+    await fetch('/api/campaigns/unpin', {method: 'POST'});
+    pinnedBar.style.display = 'none';
+    if (currentPath) updatePinButton(false);
+    window.activeCampaignName = null;
+    if (window.applyCampaignFilter) window.applyCampaignFilter();
+  });
+
+  document.querySelector('[data-tab="tabCampaigns"]').addEventListener('click', () => {
+    if (!loaded) { loaded = true; loadTree(); }
+  });
+
+  // ── "+ Añadir campaña" ──────────────────────────────────────────
+  const addModal = document.getElementById('add-campaign-modal');
+  const addNombre = document.getElementById('add-campaign-nombre');
+  const addPath = document.getElementById('add-campaign-path');
+  const addError = document.getElementById('add-campaign-error');
+
+  document.getElementById('btnAddCampaign').addEventListener('click', () => {
+    addNombre.value = '';
+    addPath.value = '';
+    addError.style.display = 'none';
+    addModal.style.display = 'flex';
+  });
+  document.getElementById('add-campaign-cancel').addEventListener('click', () => {
+    addModal.style.display = 'none';
+  });
+  addModal.addEventListener('click', e => { if (e.target === addModal) addModal.style.display = 'none'; });
+  document.getElementById('add-campaign-save').addEventListener('click', async () => {
+    const nombre = addNombre.value.trim();
+    const path = addPath.value.trim();
+    if (!nombre || !path) {
+      addError.textContent = 'Rellena nombre y ruta.';
+      addError.style.display = 'block';
+      return;
+    }
+    const res = await fetch('/api/campaigns/registered', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({nombre, path}),
+    });
+    const json = await res.json();
+    if (json.success) {
+      addModal.style.display = 'none';
+      loaded = false;
+      loadTree();
+    } else {
+      addError.textContent = json.error || 'Error al añadir la campaña.';
+      addError.style.display = 'block';
+    }
+  });
+
+  // ── Crear nota en una raíz concreta (default o registrada) ──────
+  async function crearNotaEn(root) {
+    const name = prompt('Nombre de la nueva nota:');
+    if (!name) return;
+    const res = await fetch('/api/campaigns/note', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({name, folder: '', root})
+    });
+    const json = await res.json();
+    if (json.success) {
+      loaded = false;
+      loadTree();
+      openNote(json.path, json.name, root);
+    } else {
+      alert(json.error || 'Error al crear la nota.');
+    }
+  }
+
+  async function loadTree() {
+    tree.innerHTML = '<span style="color:var(--muted,#aaa);font-size:11px;">Cargando...</span>';
+    const regJson = await fetch('/api/campaigns/registered').then(r => r.json());
+    const roots = [{ id: 'default', nombre: 'Vault · Partidas', removable: false }]
+      .concat((regJson.folders || []).map(f => ({ id: String(f.id), nombre: f.nombre, removable: true })));
+
+    const sections = await Promise.all(roots.map(async r => {
+      const itemsJson = await fetch('/api/campaigns?root=' + encodeURIComponent(r.id)).then(res => res.json());
+      return buildRootSection(r, itemsJson.items || []);
+    }));
+
+    tree.innerHTML = '';
+    sections.forEach(s => tree.appendChild(s));
+  }
+
+  function buildRootSection(rootInfo, items) {
+    const section = document.createElement('div');
+    section.style.cssText = 'margin-bottom:12px;';
+
+    const header = document.createElement('div');
+    header.style.cssText = 'display:flex;align-items:center;gap:5px;margin-bottom:3px;';
+    const title = document.createElement('span');
+    title.style.cssText = 'flex:1;font-size:11px;font-weight:600;color:var(--accent,#c9a84c);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;';
+    title.textContent = '📂 ' + rootInfo.nombre;
+    header.appendChild(title);
+
+    const addNoteBtn = document.createElement('button');
+    addNoteBtn.textContent = '+ Nota';
+    addNoteBtn.className = 'btn-sm';
+    addNoteBtn.style.cssText = 'font-size:10px;padding:1px 6px;flex-shrink:0;';
+    addNoteBtn.addEventListener('click', () => crearNotaEn(rootInfo.id));
+    header.appendChild(addNoteBtn);
+
+    if (rootInfo.removable) {
+      const removeBtn = document.createElement('button');
+      removeBtn.textContent = '✕';
+      removeBtn.title = 'Quitar de la lista (no borra ningún fichero)';
+      removeBtn.style.cssText = 'background:none;border:none;color:var(--muted,#aaa);cursor:pointer;font-size:12px;padding:1px 4px;flex-shrink:0;';
+      removeBtn.addEventListener('click', async () => {
+        if (!confirm('¿Quitar "' + rootInfo.nombre + '" de la lista? No se borra ningún fichero.')) return;
+        await fetch('/api/campaigns/registered/' + rootInfo.id, { method: 'DELETE' });
+        loaded = false;
+        loadTree();
+      });
+      header.appendChild(removeBtn);
+    }
+    section.appendChild(header);
+
+    if (!items.length) {
+      const empty = document.createElement('div');
+      empty.style.cssText = 'color:var(--muted,#aaa);font-size:11px;padding-left:10px;';
+      empty.textContent = 'Sin notas todavía.';
+      section.appendChild(empty);
+    } else {
+      section.appendChild(renderItems(items, rootInfo.id));
+    }
+    return section;
+  }
+
+  function renderItems(items, root) {
+    const ul = document.createElement('ul');
+    ul.style.cssText = 'list-style:none;padding-left:10px;margin:0;';
+    items.forEach(item => {
+      const li = document.createElement('li');
+      li.style.cssText = 'margin:2px 0;';
+      if (item.type === 'folder') {
+        const details = document.createElement('details');
+        const row = document.createElement('div');
+        row.style.cssText = 'display:flex;align-items:center;gap:4px;';
+        const summary = document.createElement('summary');
+        summary.style.cssText = 'cursor:pointer;color:var(--accent,#c9a84c);font-weight:600;font-size:12px;padding:2px 0;user-select:none;list-style:none;flex:1;';
+        summary.textContent = '📁 ' + item.name;
+        // Botón fijar carpeta
+        const pinBtn = document.createElement('button');
+        pinBtn.textContent = '📌';
+        pinBtn.title = 'Fijar carpeta completa para la IA';
+        pinBtn.style.cssText = 'background:none;border:none;cursor:pointer;font-size:11px;padding:1px 3px;opacity:.5;flex-shrink:0;';
+        pinBtn.addEventListener('mouseenter', () => pinBtn.style.opacity = '1');
+        pinBtn.addEventListener('mouseleave', () => pinBtn.style.opacity = '.5');
+        pinBtn.addEventListener('click', async (e) => {
+          e.stopPropagation();
+          const res = await fetch('/api/campaigns/pin', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({path: item.path, name: item.name, type: 'folder', root})
+          });
+          const json = await res.json();
+          if (json.success) {
+            showPinnedBar('📁 ' + json.name);
+            pinBtn.style.opacity = '1';
+            window.activeCampaignName = json.name;
+            if (window.applyCampaignFilter) window.applyCampaignFilter();
+            if (json.indexPath) openNote(json.indexPath, json.name, root, true);
+          }
+        });
+        details.appendChild(summary);
+        row.appendChild(details);
+        row.appendChild(pinBtn);
+        if (item.children && item.children.length) details.appendChild(renderItems(item.children, root));
+        li.appendChild(row);
+      } else {
+        const btn = document.createElement('button');
+        btn.style.cssText = 'background:none;border:none;color:var(--text,#ccc);cursor:pointer;font-size:11px;padding:2px 4px;text-align:left;width:100%;border-radius:3px;';
+        btn.textContent = '📄 ' + item.name;
+        btn.addEventListener('mouseenter', () => btn.style.background = 'rgba(255,255,255,.05)');
+        btn.addEventListener('mouseleave', () => btn.style.background = 'none');
+        btn.addEventListener('click', () => openNote(item.path, item.name, root));
+        li.appendChild(btn);
+      }
+      ul.appendChild(li);
+    });
+    return ul;
+  }
+
+  /**
+   * Refleja una nota en el "📝 Visor MD" del panel central (Escenario &
+   * Multimedia) — el que se usa para proyectar al jugador — para que
+   * muestre la campaña activa sin tener que abrir un fichero local a mano.
+   * Lleva además un historial sencillo (como el "atrás" del navegador): si
+   * se pasan path/root y no es una navegación "volver", apila la nota
+   * anterior antes de sustituirla, para poder deshacer al seguir varios
+   * enlaces [[...]] seguidos desde este visor.
+   */
+  let visorCentralHistorial = [];
+  let visorCentralActual = null;
+
+  function actualizarVisorMdCentral(nombre, html, path, root, esVolver) {
+    const area = document.getElementById('md-content-area');
+    const label = document.getElementById('mdFileName');
+    if (!area || !label) return;
+
+    if (!esVolver && visorCentralActual) visorCentralHistorial.push(visorCentralActual);
+    visorCentralActual = (path && root) ? { path, name: nombre, root } : null;
+
+    label.textContent = nombre;
+    area.innerHTML = html;
+    area.scrollTop = 0;
+    ajustarAlturaVisorMdCentral();
+
+    const btnVolver = document.getElementById('btnVisorMdVolver');
+    if (btnVolver) btnVolver.style.display = visorCentralHistorial.length ? '' : 'none';
+  }
+  window.actualizarVisorMdCentral = actualizarVisorMdCentral;
+
+  /** Vuelve a la nota anterior del historial del Visor MD central. */
+  function volverVisorMdCentral() {
+    const anterior = visorCentralHistorial.pop();
+    const btnVolver = document.getElementById('btnVisorMdVolver');
+    if (btnVolver) btnVolver.style.display = visorCentralHistorial.length ? '' : 'none';
+    if (!anterior) return;
+    openNote(anterior.path, anterior.name, anterior.root, true, true);
+  }
+  window.volverVisorMdCentral = volverVisorMdCentral;
+
+  /**
+   * Mide por JS cuánto alto tiene realmente disponible #md-content-area
+   * (el wrapper menos la barra de herramientas) y se lo fija como
+   * max-height explícito en px. Depender de CSS (flex:1, position:absolute)
+   * anidado en grid>flex>flex no estaba dando una altura fiable en todos
+   * los navegadores — esto no depende de que el resto de la cadena calcule
+   * bien nada, solo mide lo que realmente hay en pantalla.
+   */
+  /**
+   * #md-content-area es una caja de bloque normal (igual que
+   * #campaignNoteContent en el panel derecho), no un elemento flex:1 — así
+   * que necesita que alguien le fije max-height. A diferencia del panel
+   * derecho (altura fija con calc()), aquí lo que hay por encima varía
+   * (árbol de campañas visible o no), así que se mide de verdad.
+   * Con un doble requestAnimationFrame para medir después de que el
+   * navegador haya terminado de aplicar el cambio de pestaña/árbol,
+   * porque clientHeight justo al hacer visible el wrapper puede mentir.
+   */
+  function ajustarAlturaVisorMdCentral() {
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      const wrapper = document.getElementById('markdown-viewer-wrapper');
+      const toolbar = wrapper ? wrapper.querySelector('.md-toolbar') : null;
+      const area = document.getElementById('md-content-area');
+      const campaignTree = document.getElementById('mdCampaignTree');
+      if (!wrapper || !toolbar || !area) return;
+      const alturaArbol = (campaignTree && campaignTree.style.display !== 'none') ? campaignTree.offsetHeight : 0;
+      const disponible = wrapper.clientHeight - toolbar.offsetHeight - alturaArbol;
+      if (disponible > 0) area.style.maxHeight = disponible + 'px';
+    }));
+  }
+  window.ajustarAlturaVisorMdCentral = ajustarAlturaVisorMdCentral;
+  window.addEventListener('resize', ajustarAlturaVisorMdCentral);
+
+  async function openNote(path, name, root, tambienVisorCentral, esVolver) {
+    currentPath = path;
+    currentRoot = root;
+    noteTitle.textContent = name;
+    noteContent.innerHTML = '<span style="color:var(--muted,#aaa);">Cargando...</span>';
+    exitEditMode();
+    tree.style.display = 'none';
+    viewer.style.display = 'block';
+
+    const res = await fetch('/api/campaigns/note?root=' + encodeURIComponent(root) + '&path=' + encodeURIComponent(path));
+    const json = await res.json();
+    if (json.success) {
+      currentRaw = json.raw || '';
+      const html = json.html || '<em style="color:var(--muted)">Nota vacía</em>';
+      noteContent.innerHTML = html;
+      noteContent.scrollTop = 0;
+      updatePinButton(json.pinned);
+      if (tambienVisorCentral) actualizarVisorMdCentral(name, html, path, root, esVolver);
+    } else {
+      noteContent.innerHTML = '<span style="color:#e74c3c;">Error al cargar la nota.</span>';
+    }
+  }
+
+  // ── Enlaces [[wikilink]] dentro de una nota: al hacer clic, resolver
+  // contra el servidor (misma raíz que la nota actual) y abrir la nota
+  // destino en el mismo visor, en vez de navegar fuera de la app. Por
+  // delegación en document, así vale tanto para el visor de Campañas como
+  // para el Visor MD del panel central (que muestra la misma nota).
+  document.addEventListener('click', async (e) => {
+    const enlace = e.target.closest('a[href^="wikilink:"]');
+    if (!enlace) return;
+    e.preventDefault();
+    const objetivo = decodeURIComponent(enlace.getAttribute('href').slice('wikilink:'.length));
+    const url = '/api/campaigns/resolve-link?root=' + encodeURIComponent(currentRoot) +
+      '&from_path=' + encodeURIComponent(currentPath || '') + '&target=' + encodeURIComponent(objetivo);
+    const res = await fetch(url);
+    const json = await res.json();
+    if (json.found) {
+      openNote(json.path, json.name, json.root, true);
+    } else if (json.outside) {
+      alert(`"${objetivo}" está fuera de esta campaña (en otra carpeta/sistema) — no se puede abrir desde aquí todavía.`);
+    } else {
+      alert(`No se encontró ninguna nota llamada "${objetivo}" en esta campaña.`);
+    }
+  });
+
+  function updatePinButton(isPinned) {
+    const btn = document.getElementById('btnPinNote');
+    btn.style.color = isPinned ? 'var(--accent,#c9a84c)' : 'var(--muted,#aaa)';
+    btn.title = isPinned ? 'Nota fijada (la IA tiene este contexto)' : 'Fijar nota para la IA';
+  }
+
+  document.getElementById('btnPinNote').addEventListener('click', async () => {
+    if (!currentPath) return;
+    const name = noteTitle.textContent;
+    const res = await fetch('/api/campaigns/pin', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({path: currentPath, name, type: 'note', root: currentRoot})
+    });
+    const json = await res.json();
+    if (json.success) {
+      updatePinButton(true);
+      showPinnedBar(name);
+      // Fijar una nota suelta (no una carpeta) no acota monstruos/jugadores,
+      // solo afecta al contexto de la IA.
+      window.activeCampaignName = null;
+      if (window.applyCampaignFilter) window.applyCampaignFilter();
+      actualizarVisorMdCentral(name, noteContent.innerHTML, currentPath, currentRoot);
+    }
+  });
+
+  // Toggle editar
+  document.getElementById('btnToggleEdit').addEventListener('click', () => {
+    const editing = noteEditor.style.display !== 'none';
+    if (editing) exitEditMode(); else enterEditMode();
+  });
+
+  function enterEditMode() {
+    noteRaw.value = currentRaw;
+    updateSplitPreview();
+    noteContent.style.display = 'none';
+    noteEditor.style.display = 'flex';
+    document.getElementById('btnToggleEdit').textContent = '👁 Ver';
+  }
+
+  function exitEditMode() {
+    noteContent.style.display = 'block';
+    noteEditor.style.display = 'none';
+    document.getElementById('btnToggleEdit').textContent = '✏️ Editar';
+  }
+
+  // Preview en vivo
+  const splitPreview = document.getElementById('campaignNoteSplitPreview');
+  function updateSplitPreview() {
+    const md = noteRaw.value;
+    // Simple MD → HTML (headings, bold, italic, lists, code, hr, blockquote)
+    let html = md
+      .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+      .replace(/^######\s(.+)$/gm,'<h6>$1</h6>')
+      .replace(/^#####\s(.+)$/gm,'<h5>$1</h5>')
+      .replace(/^####\s(.+)$/gm,'<h4>$1</h4>')
+      .replace(/^###\s(.+)$/gm,'<h3>$1</h3>')
+      .replace(/^##\s(.+)$/gm,'<h2>$1</h2>')
+      .replace(/^#\s(.+)$/gm,'<h1>$1</h1>')
+      .replace(/\*\*\*(.+?)\*\*\*/g,'<b><em>$1</em></b>')
+      .replace(/\*\*(.+?)\*\*/g,'<b>$1</b>')
+      .replace(/\*(.+?)\*/g,'<em>$1</em>')
+      .replace(/~~(.+?)~~/g,'<s>$1</s>')
+      .replace(/`([^`]+)`/g,'<code>$1</code>')
+      .replace(/^```[\s\S]*?```$/gm, m => '<pre><code>' + m.slice(3, m.lastIndexOf('```')).trim() + '</code></pre>')
+      .replace(/^-{3,}$/gm,'<hr>')
+      .replace(/^&gt;\s(.+)$/gm,'<blockquote>$1</blockquote>')
+      .replace(/^\- \[x\] (.+)$/gm,'<li><input type="checkbox" checked disabled> $1</li>')
+      .replace(/^\- \[ \] (.+)$/gm,'<li><input type="checkbox" disabled> $1</li>')
+      .replace(/^[\*\-]\s(.+)$/gm,'<li>$1</li>')
+      .replace(/^\d+\.\s(.+)$/gm,'<li>$1</li>')
+      .replace(/\[([^\]]+)\]\(([^)]+)\)/g,'<a href="$2" style="color:var(--accent)">$1</a>')
+      .replace(/\n\n/g,'</p><p>')
+      .replace(/\n/g,'<br>');
+    splitPreview.innerHTML = '<p>' + html + '</p>';
+  }
+
+  noteRaw.addEventListener('input', updateSplitPreview);
+
+  // Toolbar acciones
+  document.getElementById('mdToolbar').addEventListener('click', e => {
+    const btn = e.target.closest('.md-tb');
+    if (!btn) return;
+    const action = btn.dataset.md;
+    const ta = noteRaw;
+    const start = ta.selectionStart, end = ta.selectionEnd;
+    const sel = ta.value.substring(start, end);
+    const before = ta.value.substring(0, start);
+    const after = ta.value.substring(end);
+    const actions = {
+      h1: () => insertLine('# ' + (sel || 'Título')),
+      h2: () => insertLine('## ' + (sel || 'Título')),
+      h3: () => insertLine('### ' + (sel || 'Título')),
+      bold: () => wrap('**', '**', sel || 'negrita'),
+      italic: () => wrap('*', '*', sel || 'cursiva'),
+      strike: () => wrap('~~', '~~', sel || 'tachado'),
+      ul: () => insertLine('- ' + (sel || 'elemento')),
+      ol: () => insertLine('1. ' + (sel || 'elemento')),
+      task: () => insertLine('- [ ] ' + (sel || 'tarea')),
+      code: () => wrap('`', '`', sel || 'código'),
+      codeblock: () => insertLine('```\n' + (sel || 'código') + '\n```'),
+      quote: () => insertLine('> ' + (sel || 'cita')),
+      hr: () => insertLine('---'),
+      link: () => { const url = prompt('URL:') || '#'; wrap('[', '](' + url + ')', sel || 'enlace'); },
+      table: () => insertLine('| Columna 1 | Columna 2 |\n|-----------|----------|\n| Celda 1   | Celda 2   |'),
+    };
+    function wrap(pre, post, text) {
+      ta.value = before + pre + text + post + after;
+      const pos = start + pre.length + text.length + post.length;
+      ta.setSelectionRange(pos, pos);
+    }
+    function insertLine(text) {
+      const nl = before.length && !before.endsWith('\n') ? '\n' : '';
+      ta.value = before + nl + text + '\n' + after;
+      const pos = start + nl.length + text.length + 1;
+      ta.setSelectionRange(pos, pos);
+    }
+    if (actions[action]) actions[action]();
+    ta.focus();
+    updateSplitPreview();
+  });
+
+  document.getElementById('btnCancelEdit').addEventListener('click', exitEditMode);
+
+  document.getElementById('btnSaveNote').addEventListener('click', async () => {
+    if (!currentPath) return;
+    const content = noteRaw.value;
+    const res = await fetch('/api/campaigns/note', {
+      method: 'PUT',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({path: currentPath, content, root: currentRoot})
+    });
+    const json = await res.json();
+    if (json.success) {
+      currentRaw = content;
+      const res2 = await fetch('/api/campaigns/note?root=' + encodeURIComponent(currentRoot) + '&path=' + encodeURIComponent(currentPath));
+      const json2 = await res2.json();
+      if (json2.success) noteContent.innerHTML = json2.html;
+      exitEditMode();
+    } else {
+      alert(json.error || 'Error al guardar.');
+    }
+  });
+
+  document.getElementById('btnCampaignBack').addEventListener('click', () => {
+    viewer.style.display = 'none';
+    tree.style.display = 'block';
+    currentPath = null;
+    exitEditMode();
+  });
+})();
+</script>
+
+<script>
+/**
+ * Explorador de campañas del "📖 Campañas" central (antes "Visor MD").
+ * Independiente del árbol de la pestaña lateral — muestra TODAS las raíces
+ * (vault por defecto + campañas registradas), no solo la activa, para poder
+ * buscar fuera de la campaña fijada. Al abrir una nota, la manda directo al
+ * visor central (window.actualizarVisorMdCentral, definido más arriba).
+ */
+(function() {
+  const toggleBtn = document.getElementById('btnMdCampaignToggle');
+  const treeBox = document.getElementById('mdCampaignTree');
+  if (!toggleBtn || !treeBox) return;
+
+  let cargado = false;
+
+  toggleBtn.addEventListener('click', async () => {
+    const abrir = treeBox.style.display === 'none';
+    treeBox.style.display = abrir ? 'block' : 'none';
+    if (abrir && !cargado) {
+      cargado = true;
+      await cargarArbol();
+    }
+    if (window.ajustarAlturaVisorMdCentral) window.ajustarAlturaVisorMdCentral();
+  });
+
+  async function cargarArbol() {
+    treeBox.innerHTML = '<span style="color:var(--muted,#aaa);">Cargando...</span>';
+    const regJson = await fetch('/api/campaigns/registered').then(r => r.json());
+    const roots = [{ id: 'default', nombre: 'Vault · Partidas' }]
+      .concat((regJson.folders || []).map(f => ({ id: String(f.id), nombre: f.nombre })));
+
+    const secciones = await Promise.all(roots.map(async r => {
+      const itemsJson = await fetch('/api/campaigns?root=' + encodeURIComponent(r.id)).then(res => res.json());
+      return construirSeccion(r, itemsJson.items || []);
+    }));
+
+    treeBox.innerHTML = '';
+    secciones.forEach(s => treeBox.appendChild(s));
+  }
+
+  function construirSeccion(rootInfo, items) {
+    const section = document.createElement('div');
+    section.style.cssText = 'margin-bottom:10px;';
+    const title = document.createElement('div');
+    title.style.cssText = 'font-size:11px;font-weight:600;color:var(--accent,#c9a84c);margin-bottom:3px;';
+    title.textContent = '📂 ' + rootInfo.nombre;
+    section.appendChild(title);
+    if (!items.length) {
+      const empty = document.createElement('div');
+      empty.style.cssText = 'color:var(--muted,#aaa);font-size:11px;padding-left:10px;';
+      empty.textContent = 'Sin notas todavía.';
+      section.appendChild(empty);
+    } else {
+      section.appendChild(renderItems(items, rootInfo.id));
+    }
+    return section;
+  }
+
+  function renderItems(items, root) {
+    const ul = document.createElement('ul');
+    ul.style.cssText = 'list-style:none;padding-left:12px;margin:0;';
+    items.forEach(item => {
+      const li = document.createElement('li');
+      li.style.cssText = 'margin:2px 0;';
+      if (item.type === 'folder') {
+        const details = document.createElement('details');
+        const summary = document.createElement('summary');
+        summary.style.cssText = 'cursor:pointer;font-size:11px;color:var(--text,#ccc);';
+        summary.textContent = '📁 ' + item.name;
+        details.appendChild(summary);
+        if (item.children && item.children.length) details.appendChild(renderItems(item.children, root));
+        li.appendChild(details);
+      } else {
+        const btn = document.createElement('button');
+        btn.style.cssText = 'background:none;border:none;color:var(--text,#ccc);cursor:pointer;font-size:11px;padding:2px 4px;text-align:left;width:100%;border-radius:3px;';
+        btn.textContent = '📄 ' + item.name;
+        btn.addEventListener('mouseenter', () => btn.style.background = 'rgba(255,255,255,.05)');
+        btn.addEventListener('mouseleave', () => btn.style.background = 'none');
+        btn.addEventListener('click', () => abrirNotaEnCentral(item.path, item.name, root));
+        li.appendChild(btn);
+      }
+      ul.appendChild(li);
+    });
+    return ul;
+  }
+
+  async function abrirNotaEnCentral(path, name, root) {
+    const res = await fetch('/api/campaigns/note?root=' + encodeURIComponent(root) + '&path=' + encodeURIComponent(path));
+    const json = await res.json();
+    if (!json.success) { alert('Error al cargar la nota.'); return; }
+    const html = json.html || '<em style="color:var(--muted)">Nota vacía</em>';
+    if (window.actualizarVisorMdCentral) window.actualizarVisorMdCentral(name, html, path, root);
+    // Al elegir nota, cerramos el árbol para devolver todo el espacio
+    // vertical al contenido — se vuelve a abrir con el botón 🗂 cuando haga falta.
+    treeBox.style.display = 'none';
+    if (window.ajustarAlturaVisorMdCentral) window.ajustarAlturaVisorMdCentral();
+  }
+})();
+</script>
+
+<script>
+/**
+ * Asistente "🎲 Generar Iniciativa" (AD&D2e y derivados: 1d10 + modificador,
+ * el total más bajo actúa primero). Va preguntando por cada contendiente ya
+ * presente en el roster, uno a uno, y al terminar guarda todos de golpe.
+ */
+(function() {
+  const btnOpen = document.getElementById('btnIniWizard');
+  if (!btnOpen) return; // Solo existe para sistemas AD&D2e-family.
+
+  const modal = document.getElementById('ini-wizard-modal');
+  const emptyMsg = document.getElementById('ini-wizard-empty');
+  const body = document.getElementById('ini-wizard-body');
+  const progressEl = document.getElementById('ini-wizard-progress');
+  const nameEl = document.getElementById('ini-wizard-name');
+  const modInput = document.getElementById('ini-wizard-mod');
+  const rollBtn = document.getElementById('ini-wizard-roll');
+  const rollInput = document.getElementById('ini-wizard-roll-value');
+  const totalEl = document.getElementById('ini-wizard-total');
+  const nextBtn = document.getElementById('ini-wizard-next');
+  const cancelBtn = document.getElementById('ini-wizard-cancel');
+
+  let queue = [];
+  let index = 0;
+  let results = [];
+
+  function recomputeTotal() {
+    const roll = parseInt(rollInput.value, 10);
+    const mod = parseInt(modInput.value, 10) || 0;
+    totalEl.textContent = Number.isNaN(roll) ? '—' : String(roll + mod);
+  }
+
+  function showCurrent() {
+    const char = queue[index];
+    progressEl.textContent = `Contendiente ${index + 1} de ${queue.length}`;
+    nameEl.textContent = char.name;
+    modInput.value = 0;
+    rollInput.value = '';
+    totalEl.textContent = '—';
+    nextBtn.textContent = (index === queue.length - 1) ? 'Guardar y terminar' : 'Guardar y siguiente →';
+  }
+
+  async function openWizard() {
+    results = [];
+    index = 0;
+    const res = await fetch('/api/characters');
+    const data = await res.json();
+    queue = (data.characters || []);
+
+    if (!queue.length) {
+      emptyMsg.style.display = 'block';
+      body.style.display = 'none';
+      nextBtn.style.display = 'none';
+    } else {
+      emptyMsg.style.display = 'none';
+      body.style.display = 'block';
+      nextBtn.style.display = '';
+      showCurrent();
+    }
+    modal.style.display = 'flex';
+  }
+
+  function closeWizard() {
+    modal.style.display = 'none';
+  }
+
+  btnOpen.addEventListener('click', openWizard);
+  cancelBtn.addEventListener('click', closeWizard);
+  modal.addEventListener('click', (e) => { if (e.target === modal) closeWizard(); });
+
+  rollBtn.addEventListener('click', () => {
+    rollInput.value = String(Math.floor(Math.random() * 10) + 1);
+    recomputeTotal();
+  });
+  rollInput.addEventListener('input', recomputeTotal);
+  modInput.addEventListener('input', recomputeTotal);
+
+  nextBtn.addEventListener('click', async () => {
+    const roll = parseInt(rollInput.value, 10);
+    if (Number.isNaN(roll)) {
+      alert('Tira el d10 (o escribe el resultado a mano) antes de continuar.');
+      return;
+    }
+    const mod = parseInt(modInput.value, 10) || 0;
+    results.push({ id: queue[index].id, initiative: roll + mod });
+
+    if (index < queue.length - 1) {
+      index += 1;
+      showCurrent();
+      return;
+    }
+
+    // Último contendiente: guardamos todos de golpe y refrescamos el roster.
+    nextBtn.disabled = true;
+    await Promise.all(results.map(r =>
+      fetch(`/api/characters/${r.id}/initiative`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ initiative: r.initiative })
+      })
+    ));
+    nextBtn.disabled = false;
+    closeWizard();
+    if (window.loadGameState) window.loadGameState();
+  });
+})();
+</script>
+
+<script>
+/**
+ * Control de la "🔥 Antorcha" (AD&D2e y derivados): contador de 60 min por
+ * defecto, pausable, que se proyecta como overlay en la pantalla de
+ * jugador. Este bloque solo controla y muestra el estado en el máster —
+ * quien de verdad calcula/pinta el consumo es player.js, consultando
+ * /api/torch/state por su cuenta (así sigue corriendo aunque el máster
+ * no tenga la pestaña abierta).
+ */
+(function() {
+  const startBtn = document.getElementById('torchStart');
+  if (!startBtn) return; // Solo existe para sistemas AD&D2e-family.
+
+  const minutesInput = document.getElementById('torchMinutes');
+  const pauseBtn = document.getElementById('torchPause');
+  const resumeBtn = document.getElementById('torchResume');
+  const stopBtn = document.getElementById('torchStop');
+  const minusBtn = document.getElementById('torchMinus');
+  const plusBtn = document.getElementById('torchPlus');
+  const display = document.getElementById('torchDisplay');
+
+  function fmt(seconds) {
+    const m = Math.floor(seconds / 60);
+    const s = seconds % 60;
+    return `${m}:${String(s).padStart(2, '0')}`;
+  }
+
+  function render(state) {
+    const remaining = state.remaining_seconds;
+    if (remaining > 0 || state.is_running) {
+      display.textContent = fmt(remaining);
+      display.classList.toggle('torch-warning', remaining <= 60);
+    } else if (remaining === 0 && state.duration_seconds > 0) {
+      // remaining_seconds solo llega exactamente a 0 cuando se ha agotado
+      // corriendo (parar con 🚫 resetea el contador entero, no lo deja en
+      // 0) — así que esto distingue "se acabó de verdad" de "recién
+      // reiniciada" sin necesitar más estado.
+      display.textContent = '🕯️ ¡Se acabó! Ya no hay luz';
+      display.classList.add('torch-warning');
+    } else {
+      display.textContent = '';
+      display.classList.remove('torch-warning');
+    }
+    const active = state.is_running || state.remaining_seconds > 0;
+    pauseBtn.style.display = state.is_running ? '' : 'none';
+    resumeBtn.style.display = (!state.is_running && state.remaining_seconds > 0) ? '' : 'none';
+    startBtn.style.display = active ? 'none' : '';
+    minutesInput.disabled = active;
+    minusBtn.style.display = active ? '' : 'none';
+    plusBtn.style.display = active ? '' : 'none';
+  }
+
+  async function refresh() {
+    const res = await fetch('/api/torch/state');
+    const data = await res.json();
+    if (data.success) render(data);
+  }
+
+  startBtn.addEventListener('click', async () => {
+    const minutes = parseInt(minutesInput.value, 10) || 60;
+    const res = await fetch('/api/torch/start', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ duration_seconds: minutes * 60 })
+    });
+    const data = await res.json();
+    if (data.success) render(data);
+  });
+
+  pauseBtn.addEventListener('click', async () => {
+    const res = await fetch('/api/torch/pause', { method: 'POST' });
+    const data = await res.json();
+    if (data.success) render(data);
+  });
+
+  resumeBtn.addEventListener('click', async () => {
+    const res = await fetch('/api/torch/resume', { method: 'POST' });
+    const data = await res.json();
+    if (data.success) render(data);
+  });
+
+  stopBtn.addEventListener('click', async () => {
+    const res = await fetch('/api/torch/stop', { method: 'POST' });
+    const data = await res.json();
+    if (data.success) render(data);
+  });
+
+  async function adjustTime(deltaSeconds) {
+    const res = await fetch('/api/torch/adjust', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ delta_seconds: deltaSeconds })
+    });
+    const data = await res.json();
+    if (data.success) render(data);
+  }
+  minusBtn.addEventListener('click', () => adjustTime(-300));
+  plusBtn.addEventListener('click', () => adjustTime(300));
+
+  refresh();
+  setInterval(refresh, 1000);
+})();
+</script>
+
+<script>
+(function() {
+  const systemConfig = JSON.parse(document.getElementById('system-config').textContent);
+  const playerFields = systemConfig.player_fields || [];
+  const hpLabel = systemConfig.hp_label || 'PV';
+
+  const modal = document.getElementById('modalJugador');
+  const form = document.getElementById('formJugador');
+  const fieldsContainer = document.getElementById('playerFieldsContainer');
+  const slugInput = document.getElementById('jugadorSlug');
+
+  // Datos de razas/clases/pericias de AD&D2e (y familia) — cargados una vez,
+  // usados para convertir Raza/Clase en desplegables, aplicar bonus raciales
+  // y mostrar la tabla de pericias disponibles según la clase elegida.
+  let charData = null;
+  fetch(`/api/players/character-data/${systemConfig.id}`)
+    .then(r => r.json())
+    .then(d => {
+      if (d.available) charData = d;
+      const btnGac0 = document.getElementById('btnGac0');
+      if (btnGac0) btnGac0.style.display = (charData && charData.gac0_por_nivel) ? '' : 'none';
+    })
+    .catch(() => {});
+
+  /**
+   * Construye el HTML de la tabla de GAC0 por nivel y grupo de clase
+   * (Combatiente/Sacerdote/Pícaro/Hechicero) a partir de charData.
+   * @returns {string|null}
+   */
+  function construirTablaGac0Html() {
+    if (!charData || !charData.gac0_por_nivel) return null;
+    const tabla = charData.gac0_por_nivel;
+    const grupos = Object.keys(tabla);
+    const niveles = Object.keys(tabla[grupos[0]]).map(Number).sort((a, b) => a - b);
+    let html = '<table style="width:100%;border-collapse:collapse;font-size:.85rem;"><thead><tr><th style="text-align:left;padding:4px 6px;border-bottom:1px solid var(--line,#333);">Nivel</th>';
+    grupos.forEach(g => { html += `<th style="text-align:center;padding:4px 6px;border-bottom:1px solid var(--line,#333);">${g}</th>`; });
+    html += '</tr></thead><tbody>';
+    niveles.forEach(n => {
+      html += `<tr><td style="padding:3px 6px;">${n}</td>`;
+      grupos.forEach(g => { html += `<td style="text-align:center;padding:3px 6px;">${tabla[g][n]}</td>`; });
+      html += '</tr>';
+    });
+    html += '</tbody></table>';
+    return html;
+  }
+
+  /**
+   * Abre el popup (modal normal, no fijado) con la tabla de GAC0.
+   * @returns {void}
+   */
+  function mostrarGac0Popup() {
+    const html = construirTablaGac0Html();
+    if (!html) return;
+    document.getElementById('gac0Tabla').outerHTML = html.replace('<table', '<table id="gac0Tabla"');
+    document.getElementById('gac0Modal').style.display = 'flex';
+  }
+  window.mostrarGac0Popup = mostrarGac0Popup;
+
+  /** Fija la tabla de GAC0 directamente como panel flotante, cerrando el popup. */
+  function pinGac0() {
+    const html = construirTablaGac0Html();
+    if (!html) return;
+    crearPanelFijado({ tipo: 'gac0', slug: null, titulo: 'GAC0 por nivel', html });
+    document.getElementById('gac0Modal').style.display = 'none';
+  }
+  window.pinGac0 = pinGac0;
+
+  /** Fija la ficha actualmente abierta en el modal grande del Grimorio (monstruo/conjuro/regla), cerrando el modal.
+   * currentContentType/Slug/Title/Html están declarados con `let` en master.js (script clásico, no módulo) —
+   * visibles aquí como identificadores sueltos (no cuelgan de window, pero comparten ámbito léxico global). */
+  function pinCurrentContent() {
+    if (!currentContentType || !currentContentSlug) return;
+    crearPanelFijado({
+      tipo: currentContentType, slug: currentContentSlug,
+      titulo: currentContentTitle || currentContentSlug,
+      html: currentContentHtml || '',
+    });
+    if (window.hideModal) window.hideModal();
+  }
+  window.pinCurrentContent = pinCurrentContent;
+
+  // ── Paneles fijados: independientes, arrastrables, uno por cada cosa que
+  // se fije (a diferencia de los modales normales, que solo enseñan una
+  // cosa a la vez). Guardan tipo/slug para poder reconstruirse al cargar
+  // una "programación de pantalla" guardada. ──────────────────────────────
+  let panelSeq = 0;
+
+  /**
+   * Crea un panel flotante y arrastrable con el contenido dado, y lo añade
+   * a #pinnedPanelsHost. Si no se da x/y, se coloca en cascada desde la
+   * esquina inferior derecha para no apilar todos los paneles exactamente
+   * en el mismo sitio.
+   * @param {Object} opts - {tipo, slug (o null), titulo, html, x (opcional), y (opcional)}
+   * @returns {HTMLElement}
+   */
+  function crearPanelFijado(opts) {
+    const host = document.getElementById('pinnedPanelsHost');
+    const panel = document.createElement('div');
+    panel.className = 'pinned-panel';
+    panel.dataset.tipo = opts.tipo;
+    panel.dataset.slug = opts.slug || '';
+    panel.dataset.titulo = opts.titulo;
+
+    const n = panelSeq++;
+    const x = opts.x != null ? opts.x : Math.max(8, window.innerWidth - 400 - (n % 6) * 24);
+    const y = opts.y != null ? opts.y : Math.max(8, window.innerHeight - 320 - (n % 6) * 24);
+    panel.style.left = x + 'px';
+    panel.style.top = y + 'px';
+
+    panel.innerHTML = `
+      <div class="pinned-panel__header">
+        <span class="pinned-panel__titulo">${opts.titulo}</span>
+        <button type="button" class="pinned-panel__cerrar" title="Quitar este panel">✕</button>
+      </div>
+      <div class="pinned-panel__body markdown-body">${opts.html}</div>
+    `;
+    panel.querySelector('.pinned-panel__cerrar').addEventListener('click', () => panel.remove());
+    host.appendChild(panel);
+    return panel;
+  }
+  window.crearPanelFijado = crearPanelFijado;
+
+  // ── Arrastre libre de paneles fijados, por su cabecera ────────────────
+  let dragInfo = null;
+
+  function iniciarArrastre(clientX, clientY, target) {
+    if (target.closest('button, input, textarea, select, a, label')) return null;
+    const header = target.closest('.pinned-panel__header');
+    if (!header) return null;
+    const panel = header.closest('.pinned-panel');
+    const rect = panel.getBoundingClientRect();
+    return { el: panel, offsetX: clientX - rect.left, offsetY: clientY - rect.top };
+  }
+
+  function moverArrastre(clientX, clientY) {
+    if (!dragInfo) return;
+    const { el, offsetX, offsetY } = dragInfo;
+    el.style.left = Math.max(0, clientX - offsetX) + 'px';
+    el.style.top = Math.max(0, clientY - offsetY) + 'px';
+  }
+
+  document.addEventListener('mousedown', (e) => {
+    const info = iniciarArrastre(e.clientX, e.clientY, e.target);
+    if (info) { dragInfo = info; e.preventDefault(); }
+  });
+  document.addEventListener('mousemove', (e) => moverArrastre(e.clientX, e.clientY));
+  document.addEventListener('mouseup', () => { dragInfo = null; });
+
+  document.addEventListener('touchstart', (e) => {
+    const t = e.touches[0];
+    const info = iniciarArrastre(t.clientX, t.clientY, e.target);
+    if (info) dragInfo = info;
+  }, { passive: true });
+  document.addEventListener('touchmove', (e) => {
+    if (!dragInfo) return;
+    const t = e.touches[0];
+    moverArrastre(t.clientX, t.clientY);
+  }, { passive: true });
+  document.addEventListener('touchend', () => { dragInfo = null; });
+
+  // ── Programaciones de pantalla: guardar/cargar el conjunto de paneles
+  // fijados (con su posición) con un nombre, en el servidor. ─────────────
+  function pantallaConfigCargarSelect() {
+    const select = document.getElementById('pantallaConfigSelect');
+    if (!select) return;
+    fetch('/api/screen-configs?sistema=' + encodeURIComponent(systemConfig.id))
+      .then(r => r.json())
+      .then(configs => {
+        select.innerHTML = '<option value="">— Pantallas —</option>' +
+          configs.map(c => `<option value="${c.id}">${c.nombre}</option>`).join('');
+      })
+      .catch(() => {});
+  }
+  document.addEventListener('DOMContentLoaded', pantallaConfigCargarSelect);
+
+  /** Guarda los paneles fijados ahora mismo (tipo/slug/posición) con un nombre elegido por el usuario. */
+  function guardarPantallaConfig() {
+    const paneles = [...document.querySelectorAll('.pinned-panel')].map(p => ({
+      tipo: p.dataset.tipo, slug: p.dataset.slug || null, titulo: p.dataset.titulo,
+      x: parseInt(p.style.left, 10) || 0, y: parseInt(p.style.top, 10) || 0,
+    }));
+    if (!paneles.length) { alert('No hay ningún popup fijado ahora mismo para guardar.'); return; }
+    const nombre = prompt('Nombre para esta programación de pantalla:');
+    if (!nombre || !nombre.trim()) return;
+    fetch('/api/screen-configs', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ sistema: systemConfig.id, nombre: nombre.trim(), paneles }),
+    })
+      .then(r => r.json())
+      .then(() => pantallaConfigCargarSelect())
+      .catch(err => console.error('Error guardando programación de pantalla:', err));
+  }
+  window.guardarPantallaConfig = guardarPantallaConfig;
+
+  /** Carga la programación de pantalla elegida en el <select>, recreando cada panel en su posición guardada. */
+  function cargarPantallaConfig() {
+    const select = document.getElementById('pantallaConfigSelect');
+    const configId = select && select.value;
+    if (!configId) return;
+    fetch('/api/screen-configs?sistema=' + encodeURIComponent(systemConfig.id))
+      .then(r => r.json())
+      .then(configs => {
+        const config = configs.find(c => String(c.id) === String(configId));
+        if (!config) return;
+        document.querySelectorAll('.pinned-panel').forEach(p => p.remove());
+        config.paneles.forEach(p => {
+          if (p.tipo === 'gac0') {
+            const html = construirTablaGac0Html();
+            if (html) crearPanelFijado({ tipo: 'gac0', slug: null, titulo: p.titulo || 'GAC0 por nivel', html, x: p.x, y: p.y });
+            return;
+          }
+          fetch(`/content/${p.tipo}/${p.slug}`)
+            .then(r => r.text())
+            .then(html => crearPanelFijado({ tipo: p.tipo, slug: p.slug, titulo: p.titulo, html, x: p.x, y: p.y }))
+            .catch(() => {});
+        });
+      })
+      .catch(err => console.error('Error cargando programación de pantalla:', err));
+  }
+  window.cargarPantallaConfig = cargarPantallaConfig;
+
+  // Catálogo de armas del Manual de Jugador (Tabla de Armas), para
+  // autorrellenar filas de "Armas de combate" al elegir un arma conocida.
+  let armasCatalogo = null;
+  fetch('/api/players/catalogo-armas')
+    .then(r => r.json())
+    .then(d => { armasCatalogo = d.armas || []; })
+    .catch(() => {});
+
+  const ABILITY_KEYS = ['fue', 'des', 'con', 'int', 'sab', 'car'];
+  // Puntuación base (lo tirado/escrito, sin el bonus racial) y bonus racial
+  // actualmente aplicado. El valor mostrado en el input es SIEMPRE base+mod,
+  // recalculado por completo cada vez — así da igual si se tira el dado antes
+  // o después de elegir raza, o si se cambia de raza varias veces: nunca se
+  // pierde ni se duplica el bonus.
+  let baseAbilityScores = { fue: 0, des: 0, con: 0, int: 0, sab: 0, car: 0 };
+  let appliedRaceMods = { fue: 0, des: 0, con: 0, int: 0, sab: 0, car: 0 };
+
+  function updateAbilityDisplay(k) {
+    const input = fieldsContainer.querySelector(`input[name="${k}"]`);
+    if (!input) return;
+    input.value = (baseAbilityScores[k] || 0) + (appliedRaceMods[k] || 0);
+  }
+
+  function setAbilityBase(k, value) {
+    baseAbilityScores[k] = value;
+    updateAbilityDisplay(k);
+  }
+
+  function applyRaceMods(razaNombre) {
+    const raza = charData && charData.razas ? charData.razas[razaNombre] : null;
+    const newMods = raza ? (raza.mods || {}) : {};
+    ABILITY_KEYS.forEach(k => {
+      appliedRaceMods[k] = newMods[k] || 0;
+      updateAbilityDisplay(k);
+    });
+  }
+
+  function slotsPericiaParaClase(pericia, claseNombre) {
+    const grupos = (charData && charData.grupos_por_clase && charData.grupos_por_clase[claseNombre]) || ['General'];
+    return grupos.includes(pericia.grupo) ? pericia.slots : pericia.slots * 2;
+  }
+
+  function renderPericiasPicker(claseNombre) {
+    const container = document.getElementById('periciasPickerContainer');
+    if (!container) return;
+    container.innerHTML = '';
+    if (!charData || !charData.pericias) return;
+
+    const textarea = fieldsContainer.querySelector('textarea[name="pericias"]');
+    const yaMarcadas = textarea ? textarea.value : '';
+
+    const info = document.createElement('div');
+    info.style.cssText = 'font-size:10px;color:var(--muted,#aaa);margin-bottom:4px;';
+    info.textContent = claseNombre
+      ? `Pericias de tu propio grupo cuestan 1 casilla; las de otro grupo cuestan 2 (marcadas con ⚠️).`
+      : 'Elige una clase para ver el coste real en casillas de cada pericia.';
+    container.appendChild(info);
+
+    const table = document.createElement('table');
+    table.style.cssText = 'width:100%;border-collapse:collapse;font-size:11px;';
+    const thead = document.createElement('thead');
+    thead.innerHTML = '<tr>' +
+      '<th style="text-align:left;padding:3px;border-bottom:1px solid var(--line,#333);"></th>' +
+      '<th style="text-align:left;padding:3px;border-bottom:1px solid var(--line,#333);">Pericia</th>' +
+      '<th style="text-align:center;padding:3px;border-bottom:1px solid var(--line,#333);">Caract.</th>' +
+      '<th style="text-align:center;padding:3px;border-bottom:1px solid var(--line,#333);">Casillas</th>' +
+      '<th style="text-align:left;padding:3px;border-bottom:1px solid var(--line,#333);">Descripción</th>' +
+      '</tr>';
+    table.appendChild(thead);
+    const tbody = document.createElement('tbody');
+
+    charData.pericias.forEach(p => {
+      const coste = claseNombre ? slotsPericiaParaClase(p, claseNombre) : p.slots;
+      const otroGrupo = claseNombre && coste > p.slots;
+      const tr = document.createElement('tr');
+      tr.style.cssText = 'border-bottom:1px solid rgba(255,255,255,.05);';
+
+      const tdCheck = document.createElement('td');
+      tdCheck.style.padding = '3px';
+      const cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.dataset.nombre = p.nombre;
+      cb.dataset.slots = coste;
+      cb.checked = yaMarcadas.includes(p.nombre);
+      cb.addEventListener('change', syncPericiasTextarea);
+      tdCheck.appendChild(cb);
+      tr.appendChild(tdCheck);
+
+      const tdNombre = document.createElement('td');
+      tdNombre.style.padding = '3px';
+      tdNombre.textContent = p.nombre;
+      tr.appendChild(tdNombre);
+
+      const tdCaract = document.createElement('td');
+      tdCaract.style.cssText = 'padding:3px;text-align:center;';
+      tdCaract.textContent = `${p.caract} ${p.mod >= 0 ? '+' : ''}${p.mod}`;
+      tr.appendChild(tdCaract);
+
+      const tdSlots = document.createElement('td');
+      tdSlots.style.cssText = 'padding:3px;text-align:center;';
+      tdSlots.textContent = coste + (otroGrupo ? ' ⚠️' : '');
+      tr.appendChild(tdSlots);
+
+      const tdDesc = document.createElement('td');
+      tdDesc.style.padding = '3px';
+      tdDesc.textContent = p.descripcion;
+      tr.appendChild(tdDesc);
+
+      tbody.appendChild(tr);
+    });
+
+    table.appendChild(tbody);
+    container.appendChild(table);
+  }
+
+  function syncPericiasTextarea() {
+    const textarea = fieldsContainer.querySelector('textarea[name="pericias"]');
+    const container = document.getElementById('periciasPickerContainer');
+    if (!textarea || !container) return;
+    const marcadas = Array.from(container.querySelectorAll('input[type="checkbox"]:checked'))
+      .map(cb => `${cb.dataset.nombre} (${cb.dataset.slots} casilla${cb.dataset.slots == 1 ? '' : 's'})`);
+    textarea.value = marcadas.join(', ');
+  }
+
+  // ── Selector de conjuros (Mago/Ilusionista, Clérigo/Druida, Paladín, Bardo) ──
+  function renderConjurosPicker(claseNombre) {
+    const section = document.getElementById('conjurosSection');
+    const legend = document.getElementById('conjurosLegend');
+    const hint = document.getElementById('conjurosSlotsHint');
+    const container = document.getElementById('conjurosPickerContainer');
+    if (!section || !container) return;
+    container.innerHTML = '';
+    if (hint) hint.textContent = '';
+
+    const info = charData && charData.clases_conjuradoras ? charData.clases_conjuradoras[claseNombre] : null;
+    if (!info) {
+      section.style.display = 'none';
+      return;
+    }
+    section.style.display = '';
+    legend.textContent = `Conjuros (${claseNombre})`;
+
+    const listaConjuros = (charData.conjuros && charData.conjuros[info.lista]) || {};
+    const nivelMax = info.nivel_max_conjuro || 9;
+    const nivelInput = fieldsContainer.querySelector('input[name="nivel"]');
+    const nivelPersonaje = Math.max(1, parseInt(nivelInput && nivelInput.value, 10) || 1);
+
+    let slots = null;
+    if (nivelPersonaje < info.desde_nivel) {
+      hint.textContent = `${claseNombre} obtiene conjuros a partir de nivel ${info.desde_nivel}.`;
+    } else {
+      const grupo = (charData.clases[claseNombre] || {}).grupo;
+      if (grupo === 'Hechicero') slots = charData.conjuros_slots_mago[Math.min(nivelPersonaje, 19)];
+      else if (grupo === 'Sacerdote' && claseNombre !== 'Paladín') slots = charData.conjuros_slots_clerigo[Math.min(nivelPersonaje, 17)];
+      hint.textContent = slots
+        ? `Casillas disponibles por nivel de conjuro: ${slots.map((n, i) => n ? `N${i + 1}:${n}` : null).filter(Boolean).join(' · ') || 'ninguna aún'}`
+        : 'Consulta el manual para el número exacto de conjuros disponibles a este nivel.';
+    }
+
+    const textarea = fieldsContainer.querySelector('textarea[name="conjuros"]');
+    const yaMarcados = textarea ? textarea.value : '';
+
+    Object.keys(listaConjuros).sort((a, b) => a - b).forEach(nivelConjuro => {
+      const n = parseInt(nivelConjuro, 10);
+      if (n > nivelMax) return;
+      // Si tenemos la tabla exacta de casillas, no mostrar niveles que el
+      // personaje todavía no puede lanzar (evita listar conjuros de nivel 9 a un mago nivel 1).
+      if (slots && (!slots[n - 1] || slots[n - 1] === 0)) return;
+      if (nivelPersonaje < info.desde_nivel) return;
+      const nombres = listaConjuros[nivelConjuro];
+      if (!nombres || !nombres.length) return;
+
+      const nivelTitle = document.createElement('div');
+      nivelTitle.style.cssText = 'font-size:10px;font-weight:600;color:var(--accent,#c9a84c);margin-top:4px;';
+      nivelTitle.textContent = `Nivel ${nivelConjuro}`;
+      container.appendChild(nivelTitle);
+
+      const grid = document.createElement('div');
+      grid.style.cssText = 'display:grid;grid-template-columns:repeat(2,1fr);gap:2px 8px;';
+      nombres.forEach(nombre => {
+        const label = document.createElement('label');
+        label.style.cssText = 'display:flex;gap:4px;align-items:center;font-size:11px;color:var(--text,#ccc);';
+        const cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.dataset.nombre = nombre;
+        cb.checked = yaMarcados.includes(nombre);
+        cb.addEventListener('change', syncConjurosTextarea);
+        label.appendChild(cb);
+        label.appendChild(document.createTextNode(nombre));
+        grid.appendChild(label);
+      });
+      container.appendChild(grid);
+    });
+
+    // Añadir un conjuro que no está en la lista de referencia
+    const extraRow = document.createElement('div');
+    extraRow.style.cssText = 'display:flex;gap:4px;min-width:0;margin-top:6px;';
+    const extraInput = document.createElement('input');
+    extraInput.type = 'text';
+    extraInput.placeholder = 'Otro conjuro no listado…';
+    extraInput.autocomplete = 'off';
+    extraInput.style.cssText = 'flex:1;min-width:0;background:var(--input-bg,#1a1a1a);border:1px solid var(--line,#333);color:var(--text,#ccc);padding:4px 8px;border-radius:3px;font-size:11px;';
+    const extraBtn = document.createElement('button');
+    extraBtn.type = 'button';
+    extraBtn.textContent = '+ Añadir';
+    extraBtn.style.cssText = 'flex-shrink:0;font-size:11px;padding:3px 8px;';
+    const addExtra = () => {
+      const nombre = extraInput.value.trim();
+      if (!nombre || !textarea) return;
+      textarea.value = textarea.value ? textarea.value + ', ' + nombre : nombre;
+      extraInput.value = '';
+    };
+    extraBtn.addEventListener('click', addExtra);
+    extraInput.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addExtra(); } });
+    extraRow.appendChild(extraInput);
+    extraRow.appendChild(extraBtn);
+    container.appendChild(extraRow);
+  }
+
+  function syncConjurosTextarea() {
+    const textarea = fieldsContainer.querySelector('textarea[name="conjuros"]');
+    const container = document.getElementById('conjurosPickerContainer');
+    if (!textarea || !container) return;
+    const marcados = Array.from(container.querySelectorAll('input[type="checkbox"]:checked')).map(cb => cb.dataset.nombre);
+    textarea.value = marcados.join(', ');
+  }
+  const title = document.getElementById('modalJugadorTitle');
+  const btnSave = document.getElementById('btnJugadorSave');
+  const playersList = document.getElementById('playersList');
+
+  function buildForm(data) {
+    fieldsContainer.innerHTML = '';
+    appliedRaceMods = { fue: 0, des: 0, con: 0, int: 0, sab: 0, car: 0 };
+    baseAbilityScores = { fue: 0, des: 0, con: 0, int: 0, sab: 0, car: 0 };
+    ABILITY_KEYS.forEach(k => {
+      baseAbilityScores[k] = (data && data[k] !== undefined && data[k] !== '') ? (parseInt(data[k], 10) || 0) : 0;
+    });
+    const groups = {};
+    const ungrouped = [];
+
+    playerFields.forEach(f => {
+      if (f.type === 'table') {
+        // Las tablas van siempre a ancho completo, nunca dentro del grid de un grupo.
+        ungrouped.push(f);
+      } else if (f.group) {
+        if (!groups[f.group]) groups[f.group] = [];
+        groups[f.group].push(f);
+      } else {
+        ungrouped.push(f);
+      }
+    });
+
+    function roll3d6() {
+      let total = 0;
+      for (let i = 0; i < 3; i++) total += 1 + Math.floor(Math.random() * 6);
+      return total;
+    }
+
+    // GAC0 (antes THAC0) y puntos de golpe, calculados a partir de nivel + clase.
+    function recalcCombate() {
+      const box = document.getElementById('combateCalcBox');
+      if (!charData || !box) return;
+      const claseSel = fieldsContainer.querySelector('select[name="clase"]');
+      const nivelInput = fieldsContainer.querySelector('input[name="nivel"]');
+      const thac0Input = fieldsContainer.querySelector('input[name="thac0"]');
+      const claseNombre = claseSel ? claseSel.value : '';
+      const nivel = Math.max(1, parseInt(nivelInput && nivelInput.value, 10) || 1);
+
+      box.innerHTML = '';
+
+      if (!claseNombre) {
+        box.textContent = '⚠️ Selecciona una clase para calcular el GAC0 y los puntos de golpe.';
+        return;
+      }
+
+      const clase = charData.clases[claseNombre];
+      const grupo = clase.grupo;
+      const gac0Tabla = charData.gac0_por_nivel[grupo] || {};
+      const nivelTabla = Math.min(nivel, 20);
+      const gac0 = gac0Tabla[nivelTabla] !== undefined ? gac0Tabla[nivelTabla] : gac0Tabla[20];
+
+      const lineaGac0 = document.createElement('div');
+      lineaGac0.textContent = `GAC0 (${grupo}, nivel ${nivel}): ${gac0}`;
+      box.appendChild(lineaGac0);
+      if (thac0Input && gac0 !== undefined) thac0Input.value = gac0;
+
+      const pgInfo = charData.pg_info_por_grupo[grupo];
+      if (pgInfo) {
+        const row = document.createElement('div');
+        row.style.cssText = 'display:flex;gap:6px;align-items:center;flex-wrap:wrap;';
+        const label = document.createElement('span');
+        label.textContent = `Dado de golpe: d${pgInfo.dado}`;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = '🎲 Tirar PG';
+        btn.style.cssText = 'font-size:10px;padding:2px 6px;';
+        const resultado = document.createElement('span');
+        resultado.style.cssText = 'font-size:10px;color:var(--accent,#c9a84c);';
+        btn.addEventListener('click', () => {
+          const hpInput = fieldsContainer.querySelector('input[name="hp_max"]');
+          const conInput = fieldsContainer.querySelector('input[name="con"]');
+          const con = Math.max(3, Math.min(19, parseInt(conInput && conInput.value, 10) || 10));
+          const conMod = charData.con_mod_pg[con] || 0;
+          const conModAplicado = pgInfo.con_completo ? conMod : Math.min(conMod, 2);
+          const nivelesDado = Math.min(nivel, pgInfo.corte);
+          const tiradas = [];
+          let total = 0;
+          for (let i = 0; i < nivelesDado; i++) {
+            const r = 1 + Math.floor(Math.random() * pgInfo.dado);
+            tiradas.push(r);
+            total += r;
+          }
+          total += nivelesDado * conModAplicado;
+          let extra = '';
+          if (nivel > pgInfo.corte) {
+            const bonus = (nivel - pgInfo.corte) * pgInfo.bonus_tras_corte;
+            total += bonus;
+            extra = ` +${bonus}`;
+          }
+          if (hpInput) hpInput.value = total;
+          resultado.textContent = `→ ${total} PG [${tiradas.join('+')}${conModAplicado ? (conModAplicado > 0 ? '+' : '') + (conModAplicado * nivelesDado) : ''}${extra}]`;
+        });
+        row.appendChild(label);
+        row.appendChild(btn);
+        row.appendChild(resultado);
+        box.appendChild(row);
+      }
+    }
+
+    // Lista de habilidades especiales de la clase elegida.
+    function actualizarHabilidadesClase() {
+      const box = document.getElementById('habilidadesClaseBox');
+      if (!charData || !box) return;
+      const claseSel = fieldsContainer.querySelector('select[name="clase"]');
+      const claseNombre = claseSel ? claseSel.value : '';
+      box.innerHTML = '';
+      if (!claseNombre) {
+        box.textContent = 'Elige una clase para ver sus habilidades especiales.';
+        return;
+      }
+      const habilidades = (charData.habilidades_clase && charData.habilidades_clase[claseNombre]) || [];
+      if (!habilidades.length) {
+        box.textContent = 'Sin habilidades especiales registradas.';
+        return;
+      }
+      const ul = document.createElement('ul');
+      ul.style.cssText = 'margin:0;padding-left:16px;';
+      habilidades.forEach(h => {
+        const li = document.createElement('li');
+        li.textContent = h;
+        ul.appendChild(li);
+      });
+      box.appendChild(ul);
+    }
+
+    // Casillas de pericia en armas usadas/disponibles según clase+nivel.
+    function actualizarHintArmas() {
+      const hint = document.getElementById('armasSlotsHint');
+      const textarea = fieldsContainer.querySelector('textarea[name="pericias_armas"]');
+      if (!charData || !hint || !textarea) return;
+      const claseSel = fieldsContainer.querySelector('select[name="clase"]');
+      const nivelInput = fieldsContainer.querySelector('input[name="nivel"]');
+      const claseNombre = claseSel ? claseSel.value : '';
+      const nivel = Math.max(1, parseInt(nivelInput && nivelInput.value, 10) || 1);
+      const usadas = textarea.value ? textarea.value.split(',').map(s => s.trim()).filter(Boolean).length : 0;
+      if (!claseNombre) {
+        hint.textContent = `Casillas usadas: ${usadas} (selecciona una clase para ver el máximo disponible)`;
+        return;
+      }
+      const grupo = charData.clases[claseNombre].grupo;
+      const info = charData.slots_arma_por_grupo[grupo];
+      const disponibles = info ? info.iniciales + Math.floor((nivel - 1) / info.cada_niveles) : '?';
+      hint.textContent = `Casillas usadas: ${usadas} / ${disponibles}`;
+    }
+
+    // Idiomas adicionales gratuitos según INT.
+    function actualizarHintIdiomas() {
+      const hint = document.getElementById('idiomasHint');
+      if (!charData || !hint) return;
+      const intInput = fieldsContainer.querySelector('input[name="int"]');
+      const intVal = parseInt(intInput && intInput.value, 10) || 0;
+      let extra = 0;
+      (charData.idiomas_por_int || []).forEach(([lo, hi, n]) => {
+        if (intVal >= lo && intVal <= hi) extra = n;
+      });
+      hint.textContent = `Idiomas adicionales gratuitos según tu INT (${intVal || '—'}): ${extra} (además del idioma nativo y los propios de tu raza/alineamiento).`;
+    }
+
+    // Campo tipo "table": tabla editable con filas añadibles/borrables, para
+    // datos repetibles (armas, equipo, servidores...). Los <input> de cada
+    // celda no llevan atributo "name" a propósito, para que FormData los
+    // ignore — el guardado los recolecta aparte (ver btnSave más abajo).
+    function renderTableField(f, rows) {
+      const box = document.createElement('div');
+      box.className = 'field-table';
+      box.dataset.tableKey = f.key;
+      box.style.cssText = 'margin-top:8px;';
+
+      const legend = document.createElement('div');
+      legend.style.cssText = 'font-size:11px;font-weight:600;color:var(--accent,#c9a84c);border-bottom:1px solid var(--line,#333);padding-bottom:2px;margin-bottom:4px;';
+      legend.textContent = f.label;
+      box.appendChild(legend);
+
+      const scrollWrap = document.createElement('div');
+      scrollWrap.style.cssText = 'overflow-x:auto;';
+      const table = document.createElement('table');
+      table.style.cssText = 'width:100%;border-collapse:collapse;font-size:10px;';
+
+      const thead = document.createElement('thead');
+      const headRow = document.createElement('tr');
+      f.columns.forEach(col => {
+        const th = document.createElement('th');
+        th.textContent = col.label;
+        th.style.cssText = 'text-align:left;padding:3px 4px;border-bottom:1px solid var(--line,#333);color:var(--muted,#aaa);white-space:nowrap;';
+        headRow.appendChild(th);
+      });
+      headRow.appendChild(document.createElement('th'));
+      thead.appendChild(headRow);
+      table.appendChild(thead);
+
+      const tbody = document.createElement('tbody');
+      table.appendChild(tbody);
+
+      const armaDatalistId = 'armasCatalogoList-' + f.key;
+      if (f.key === 'armas_combate' && armasCatalogo && armasCatalogo.length && !document.getElementById(armaDatalistId)) {
+        const dl = document.createElement('datalist');
+        dl.id = armaDatalistId;
+        armasCatalogo.forEach(a => {
+          const o = document.createElement('option');
+          o.value = a.arma;
+          dl.appendChild(o);
+        });
+        box.appendChild(dl);
+      }
+
+      function addRow(rowData) {
+        const tr = document.createElement('tr');
+        f.columns.forEach(col => {
+          const td = document.createElement('td');
+          td.style.cssText = 'padding:2px;';
+          const inp = document.createElement('input');
+          inp.type = 'text';
+          inp.dataset.col = col.key;
+          inp.value = (rowData && rowData[col.key] != null) ? rowData[col.key] : '';
+          inp.style.cssText = 'width:100%;box-sizing:border-box;background:var(--input-bg,#1a1a1a);border:1px solid var(--line,#333);color:var(--text,#ccc);padding:3px 4px;border-radius:2px;font-size:10px;';
+          if (f.key === 'armas_combate' && col.key === 'arma' && armasCatalogo && armasCatalogo.length) {
+            inp.setAttribute('list', armaDatalistId);
+            inp.addEventListener('change', () => {
+              const match = armasCatalogo.find(a => a.arma.toLowerCase() === inp.value.trim().toLowerCase());
+              if (!match) return;
+              ['peso', 'talla', 'tipo', 'velocidad', 'dano_pm_g', 'alcance'].forEach(k => {
+                const sib = tr.querySelector(`input[data-col="${k}"]`);
+                if (sib && !sib.value && match[k] != null && match[k] !== '') sib.value = match[k];
+              });
+            });
+          }
+          td.appendChild(inp);
+          tr.appendChild(td);
+        });
+        const tdDel = document.createElement('td');
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.textContent = '🗑';
+        delBtn.title = 'Eliminar fila';
+        delBtn.style.cssText = 'padding:2px 5px;font-size:10px;';
+        delBtn.addEventListener('click', () => tr.remove());
+        tdDel.appendChild(delBtn);
+        tr.appendChild(tdDel);
+        tbody.appendChild(tr);
+      }
+
+      if (rows.length) rows.forEach(r => addRow(r));
+      else addRow(null);
+
+      scrollWrap.appendChild(table);
+      box.appendChild(scrollWrap);
+
+      const addBtn = document.createElement('button');
+      addBtn.type = 'button';
+      addBtn.textContent = '+ Añadir fila';
+      addBtn.className = 'btn-sm';
+      addBtn.style.cssText = 'margin-top:4px;font-size:10px;padding:3px 8px;';
+      addBtn.addEventListener('click', () => addRow(null));
+      box.appendChild(addBtn);
+
+      return box;
+    }
+
+    function renderField(f) {
+      if (f.type === 'table') {
+        return renderTableField(f, (data && Array.isArray(data[f.key])) ? data[f.key] : []);
+      }
+      const val = data && data[f.key] !== undefined ? data[f.key] : '';
+
+      if (f.key === 'pericias' || f.key === 'pericias_armas' || f.key === 'idiomas' || f.key === 'conjuros') return null; // se renderizan aparte
+
+      const wrap = document.createElement('label');
+      wrap.style.cssText = 'display:flex;flex-direction:column;gap:3px;font-size:11px;color:var(--muted,#aaa);';
+      wrap.textContent = f.label + (f.required ? ' *' : '');
+      let input;
+
+      if (charData && f.key === 'raza') {
+        input = document.createElement('select');
+        const optBlank = document.createElement('option');
+        optBlank.value = ''; optBlank.textContent = '—';
+        input.appendChild(optBlank);
+        Object.keys(charData.razas).forEach(nombre => {
+          const o = document.createElement('option');
+          o.value = nombre; o.textContent = nombre;
+          if (val === nombre) o.selected = true;
+          input.appendChild(o);
+        });
+        input.addEventListener('change', () => applyRaceMods(input.value));
+      } else if (charData && f.key === 'clase') {
+        input = document.createElement('select');
+        const optBlank = document.createElement('option');
+        optBlank.value = ''; optBlank.textContent = '—';
+        input.appendChild(optBlank);
+        Object.keys(charData.clases).forEach(nombre => {
+          const o = document.createElement('option');
+          o.value = nombre; o.textContent = nombre;
+          if (val === nombre) o.selected = true;
+          input.appendChild(o);
+        });
+        input.addEventListener('change', () => {
+          renderPericiasPicker(input.value);
+          recalcCombate();
+          actualizarHintArmas();
+          actualizarHabilidadesClase();
+          renderConjurosPicker(input.value);
+        });
+      } else if (f.type === 'select') {
+        input = document.createElement('select');
+        (f.options || []).forEach(opt => {
+          const o = document.createElement('option');
+          o.value = opt; o.textContent = opt;
+          if (val === opt) o.selected = true;
+          input.appendChild(o);
+        });
+      } else if (f.type === 'textarea') {
+        input = document.createElement('textarea');
+        input.value = val;
+        input.rows = 3;
+        if (f.required) input.required = true;
+      } else {
+        input = document.createElement('input');
+        input.type = f.type || 'text';
+        input.value = val;
+        if (f.required) input.required = true;
+      }
+      input.name = f.key;
+      input.style.cssText = 'background:var(--input-bg,#1a1a1a);border:1px solid var(--line,#333);color:var(--text,#ccc);padding:5px 8px;border-radius:3px;font-size:13px;';
+      if (f.type === 'textarea') input.style.resize = 'vertical';
+
+      if (ABILITY_KEYS.includes(f.key)) {
+        const row = document.createElement('div');
+        row.style.cssText = 'display:flex;gap:4px;align-items:center;min-width:0;';
+        input.style.flex = '1';
+        input.style.minWidth = '0';
+        input.title = 'Método estándar: 3d6 en orden';
+        const rollBtn = document.createElement('button');
+        rollBtn.type = 'button';
+        rollBtn.textContent = '🎲';
+        rollBtn.title = 'Tirar 3d6';
+        rollBtn.style.cssText = 'flex-shrink:0;padding:3px 6px;font-size:12px;';
+        rollBtn.addEventListener('click', () => setAbilityBase(f.key, roll3d6()));
+        // Si el usuario edita el valor a mano, se reinterpreta como el total
+        // deseado y se recalcula la base para que el bonus racial siga cuadrando.
+        input.addEventListener('input', () => {
+          const total = parseInt(input.value, 10) || 0;
+          baseAbilityScores[f.key] = total - (appliedRaceMods[f.key] || 0);
+        });
+        row.appendChild(input);
+        row.appendChild(rollBtn);
+        wrap.appendChild(row);
+      } else {
+        wrap.appendChild(input);
+      }
+      return wrap;
+    }
+
+    ungrouped.forEach(f => {
+      const el = renderField(f);
+      if (el) fieldsContainer.appendChild(el);
+    });
+
+    if (charData) {
+      const combateCalcBox = document.createElement('div');
+      combateCalcBox.id = 'combateCalcBox';
+      combateCalcBox.style.cssText = 'font-size:11px;color:var(--muted,#aaa);background:rgba(255,255,255,.03);border:1px solid var(--line,#333);border-radius:3px;padding:6px 8px;display:flex;flex-direction:column;gap:4px;';
+      fieldsContainer.appendChild(combateCalcBox);
+
+      const habilidadesLegend = document.createElement('div');
+      habilidadesLegend.style.cssText = 'font-size:11px;font-weight:600;color:var(--accent,#c9a84c);border-bottom:1px solid var(--line,#333);padding-bottom:2px;margin-top:8px;';
+      habilidadesLegend.textContent = 'Habilidades de clase';
+      fieldsContainer.appendChild(habilidadesLegend);
+
+      const habilidadesBox = document.createElement('div');
+      habilidadesBox.id = 'habilidadesClaseBox';
+      habilidadesBox.style.cssText = 'font-size:11px;color:var(--muted,#aaa);';
+      fieldsContainer.appendChild(habilidadesBox);
+
+      const nivelInputEl = fieldsContainer.querySelector('input[name="nivel"]');
+      if (nivelInputEl) nivelInputEl.addEventListener('input', () => {
+        recalcCombate();
+        actualizarHintArmas();
+        const claseSel = fieldsContainer.querySelector('select[name="clase"]');
+        renderConjurosPicker(claseSel ? claseSel.value : '');
+      });
+    }
+
+    Object.entries(groups).forEach(([groupName, fields]) => {
+      const legend = document.createElement('div');
+      legend.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:6px;border-bottom:1px solid var(--line,#333);padding-bottom:2px;margin-top:4px;';
+      const legendLabel = document.createElement('span');
+      legendLabel.style.cssText = 'font-size:11px;font-weight:600;color:var(--accent,#c9a84c);';
+      legendLabel.textContent = groupName;
+      legend.appendChild(legendLabel);
+      fieldsContainer.appendChild(legend);
+      const grid = document.createElement('div');
+      grid.style.cssText = 'display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;';
+      fields.forEach(f => grid.appendChild(renderField(f)));
+      fieldsContainer.appendChild(grid);
+
+      // Botón para tirar las 6 características de golpe (3d6 cada una, en orden)
+      if (fields.some(f => ABILITY_KEYS.includes(f.key))) {
+        const rollAllBtn = document.createElement('button');
+        rollAllBtn.type = 'button';
+        rollAllBtn.textContent = '🎲 Tirar las 6 (3d6 en orden)';
+        rollAllBtn.style.cssText = 'font-size:10px;padding:3px 8px;align-self:flex-start;';
+        rollAllBtn.addEventListener('click', () => {
+          fields.forEach(f => {
+            if (!ABILITY_KEYS.includes(f.key)) return;
+            setAbilityBase(f.key, roll3d6());
+          });
+        });
+        fieldsContainer.appendChild(rollAllBtn);
+      }
+    });
+
+    // Sección de pericias no-armas (solo si hay datos de AD&D2e para este sistema)
+    if (charData) {
+      const periciasLegend = document.createElement('div');
+      periciasLegend.style.cssText = 'font-size:11px;font-weight:600;color:var(--accent,#c9a84c);border-bottom:1px solid var(--line,#333);padding-bottom:2px;margin-top:8px;';
+      periciasLegend.textContent = 'Pericias (no armas)';
+      fieldsContainer.appendChild(periciasLegend);
+
+      const periciasTextarea = document.createElement('textarea');
+      periciasTextarea.name = 'pericias';
+      periciasTextarea.rows = 2;
+      periciasTextarea.readOnly = true;
+      periciasTextarea.value = (data && data.pericias) || '';
+      periciasTextarea.title = 'Se rellena marcando la tabla de abajo';
+      periciasTextarea.style.cssText = 'background:var(--input-bg,#1a1a1a);border:1px solid var(--line,#333);color:var(--text,#ccc);padding:5px 8px;border-radius:3px;font-size:12px;resize:vertical;';
+      fieldsContainer.appendChild(periciasTextarea);
+
+      const periciasPicker = document.createElement('div');
+      periciasPicker.id = 'periciasPickerContainer';
+      periciasPicker.style.cssText = 'max-height:220px;overflow-y:auto;margin-top:4px;';
+      fieldsContainer.appendChild(periciasPicker);
+
+      // Añadir una pericia no incluida en la tabla (texto libre)
+      const periciasExtraRow = document.createElement('div');
+      periciasExtraRow.style.cssText = 'display:flex;gap:4px;min-width:0;margin-top:4px;';
+      const periciasExtraInput = document.createElement('input');
+      periciasExtraInput.type = 'text';
+      periciasExtraInput.placeholder = 'Otra pericia no listada…';
+      periciasExtraInput.autocomplete = 'off';
+      periciasExtraInput.style.cssText = 'flex:1;min-width:0;background:var(--input-bg,#1a1a1a);border:1px solid var(--line,#333);color:var(--text,#ccc);padding:4px 8px;border-radius:3px;font-size:11px;';
+      const periciasExtraBtn = document.createElement('button');
+      periciasExtraBtn.type = 'button';
+      periciasExtraBtn.textContent = '+ Añadir';
+      periciasExtraBtn.style.cssText = 'flex-shrink:0;font-size:11px;padding:3px 8px;';
+      const addPericiaExtra = () => {
+        const nombre = periciasExtraInput.value.trim();
+        if (!nombre) return;
+        periciasTextarea.value = periciasTextarea.value ? periciasTextarea.value + ', ' + nombre : nombre;
+        periciasExtraInput.value = '';
+      };
+      periciasExtraBtn.addEventListener('click', addPericiaExtra);
+      periciasExtraInput.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addPericiaExtra(); } });
+      periciasExtraRow.appendChild(periciasExtraInput);
+      periciasExtraRow.appendChild(periciasExtraBtn);
+      fieldsContainer.appendChild(periciasExtraRow);
+
+      renderPericiasPicker((data && data.clase) || '');
+
+      // ── Pericias en armas: texto libre con autocompletado de nombres de armas ──
+      const armasLegend = document.createElement('div');
+      armasLegend.style.cssText = 'font-size:11px;font-weight:600;color:var(--accent,#c9a84c);border-bottom:1px solid var(--line,#333);padding-bottom:2px;margin-top:8px;';
+      armasLegend.textContent = 'Pericias en armas';
+      fieldsContainer.appendChild(armasLegend);
+
+      const armasHint = document.createElement('div');
+      armasHint.id = 'armasSlotsHint';
+      armasHint.style.cssText = 'font-size:10px;color:var(--muted,#aaa);';
+      fieldsContainer.appendChild(armasHint);
+
+      const armasRow = document.createElement('div');
+      armasRow.style.cssText = 'display:flex;gap:4px;min-width:0;';
+      const armasInput = document.createElement('input');
+      armasInput.type = 'text';
+      armasInput.setAttribute('list', 'listaArmasAdnd');
+      armasInput.placeholder = 'Nombre del arma…';
+      armasInput.autocomplete = 'off';
+      armasInput.style.cssText = 'flex:1;min-width:0;background:var(--input-bg,#1a1a1a);border:1px solid var(--line,#333);color:var(--text,#ccc);padding:5px 8px;border-radius:3px;font-size:12px;';
+      const armasAddBtn = document.createElement('button');
+      armasAddBtn.type = 'button';
+      armasAddBtn.textContent = '+ Añadir';
+      armasAddBtn.style.cssText = 'flex-shrink:0;font-size:11px;padding:4px 8px;';
+      armasRow.appendChild(armasInput);
+      armasRow.appendChild(armasAddBtn);
+      fieldsContainer.appendChild(armasRow);
+
+      if (!document.getElementById('listaArmasAdnd')) {
+        const datalist = document.createElement('datalist');
+        datalist.id = 'listaArmasAdnd';
+        (charData.armas || []).forEach(nombre => {
+          const o = document.createElement('option');
+          o.value = nombre;
+          datalist.appendChild(o);
+        });
+        document.body.appendChild(datalist);
+      }
+
+      const armasTextarea = document.createElement('textarea');
+      armasTextarea.name = 'pericias_armas';
+      armasTextarea.rows = 2;
+      armasTextarea.placeholder = 'Espada larga, Arco corto, …';
+      armasTextarea.value = (data && data.pericias_armas) || '';
+      armasTextarea.style.cssText = 'background:var(--input-bg,#1a1a1a);border:1px solid var(--line,#333);color:var(--text,#ccc);padding:5px 8px;border-radius:3px;font-size:12px;resize:vertical;margin-top:4px;';
+      fieldsContainer.appendChild(armasTextarea);
+
+      armasAddBtn.addEventListener('click', () => {
+        const nombre = armasInput.value.trim();
+        if (!nombre) return;
+        armasTextarea.value = armasTextarea.value ? armasTextarea.value + ', ' + nombre : nombre;
+        armasInput.value = '';
+        actualizarHintArmas();
+      });
+      armasInput.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); armasAddBtn.click(); } });
+      armasTextarea.addEventListener('input', actualizarHintArmas);
+
+      // ── Idiomas ──
+      const idiomasLegend = document.createElement('div');
+      idiomasLegend.style.cssText = 'font-size:11px;font-weight:600;color:var(--accent,#c9a84c);border-bottom:1px solid var(--line,#333);padding-bottom:2px;margin-top:8px;';
+      idiomasLegend.textContent = 'Idiomas';
+      fieldsContainer.appendChild(idiomasLegend);
+
+      const idiomasHint = document.createElement('div');
+      idiomasHint.id = 'idiomasHint';
+      idiomasHint.style.cssText = 'font-size:10px;color:var(--muted,#aaa);';
+      fieldsContainer.appendChild(idiomasHint);
+
+      const idiomasTextarea = document.createElement('textarea');
+      idiomasTextarea.name = 'idiomas';
+      idiomasTextarea.rows = 2;
+      idiomasTextarea.placeholder = 'Común, Élfico, …';
+      idiomasTextarea.value = (data && data.idiomas) || '';
+      idiomasTextarea.style.cssText = 'background:var(--input-bg,#1a1a1a);border:1px solid var(--line,#333);color:var(--text,#ccc);padding:5px 8px;border-radius:3px;font-size:12px;resize:vertical;margin-top:4px;';
+      fieldsContainer.appendChild(idiomasTextarea);
+
+      const intInputForIdiomas = fieldsContainer.querySelector('input[name="int"]');
+      if (intInputForIdiomas) intInputForIdiomas.addEventListener('input', actualizarHintIdiomas);
+
+      // ── Conjuros (solo visible para clases conjuradoras) ──
+      const conjurosSection = document.createElement('div');
+      conjurosSection.id = 'conjurosSection';
+      conjurosSection.style.display = 'none';
+      fieldsContainer.appendChild(conjurosSection);
+
+      const conjurosLegend = document.createElement('div');
+      conjurosLegend.id = 'conjurosLegend';
+      conjurosLegend.style.cssText = 'font-size:11px;font-weight:600;color:var(--accent,#c9a84c);border-bottom:1px solid var(--line,#333);padding-bottom:2px;margin-top:8px;';
+      conjurosLegend.textContent = 'Conjuros';
+      conjurosSection.appendChild(conjurosLegend);
+
+      const conjurosHint = document.createElement('div');
+      conjurosHint.id = 'conjurosSlotsHint';
+      conjurosHint.style.cssText = 'font-size:10px;color:var(--muted,#aaa);margin-bottom:4px;';
+      conjurosSection.appendChild(conjurosHint);
+
+      const conjurosTextarea = document.createElement('textarea');
+      conjurosTextarea.name = 'conjuros';
+      conjurosTextarea.rows = 2;
+      conjurosTextarea.readOnly = true;
+      conjurosTextarea.value = (data && data.conjuros) || '';
+      conjurosTextarea.title = 'Se rellena marcando la lista de abajo, o con el campo de texto libre';
+      conjurosTextarea.style.cssText = 'background:var(--input-bg,#1a1a1a);border:1px solid var(--line,#333);color:var(--text,#ccc);padding:5px 8px;border-radius:3px;font-size:12px;resize:vertical;';
+      conjurosSection.appendChild(conjurosTextarea);
+
+      const conjurosPicker = document.createElement('div');
+      conjurosPicker.id = 'conjurosPickerContainer';
+      conjurosPicker.style.cssText = 'max-height:220px;overflow-y:auto;margin-top:4px;';
+      conjurosSection.appendChild(conjurosPicker);
+
+      recalcCombate();
+      actualizarHintArmas();
+      actualizarHintIdiomas();
+      actualizarHabilidadesClase();
+      renderConjurosPicker((data && data.clase) || '');
+    }
+  }
+
+  function openModal(data, slug) {
+    slugInput.value = slug || '';
+    title.textContent = slug ? 'Editar jugador' : 'Nuevo jugador';
+    buildForm(data || {});
+    updatePlayerPortraitBox(data, slug);
+    modal.style.display = 'flex';
+  }
+
+  // El endpoint de recorte necesita un slug para guardar el fichero. Si el
+  // personaje es nuevo (sin slug todavía), el botón hace un guardado rápido
+  // en segundo plano (sin cerrar el modal) para conseguir uno, y a continuación
+  // abre el recorte — así no hace falta el viejo "guarda primero, reabre después".
+  function updatePlayerPortraitBox(data, slug) {
+    const box = document.getElementById('playerPortraitBox');
+    const img = document.getElementById('playerPortraitImg');
+    const placeholder = document.getElementById('playerPortraitPlaceholder');
+    const btn = document.getElementById('btnPlayerPortrait');
+    if (!charData) { box.style.display = 'none'; return; } // solo tiene sentido en AD&D2e por ahora
+    box.style.display = 'flex';
+
+    const portraitPath = data && data.portrait_path;
+    if (portraitPath) {
+      img.src = portraitPath;
+      img.style.display = '';
+      placeholder.style.display = 'none';
+    } else {
+      img.style.display = 'none';
+      placeholder.style.display = 'flex';
+    }
+
+    const openCrop = (theSlug, nombre) => openCropModalFor('player', theSlug, nombre || theSlug, (portraitUrl) => {
+      img.src = portraitUrl + '?t=' + Date.now();
+      img.style.display = '';
+      placeholder.style.display = 'none';
+    });
+
+    if (slug) {
+      btn.disabled = false;
+      btn.title = '';
+      btn.onclick = () => openCrop(slug, data && data.nombre);
+    } else {
+      btn.disabled = false;
+      btn.title = 'Guarda el personaje (con los datos actuales) y abre el recorte de imagen';
+      btn.onclick = async () => {
+        const nombreInput = fieldsContainer.querySelector('input[name="nombre"]');
+        const nombre = nombreInput ? nombreInput.value.trim() : '';
+        if (!nombre) { alert('Escribe al menos el nombre antes de añadir una imagen.'); return; }
+        btn.disabled = true;
+        btn.textContent = 'Guardando…';
+        const result = await savePlayer({ closeAfter: false });
+        btn.disabled = false;
+        btn.textContent = '📷 Imagen';
+        if (!result.success) { alert(result.error || 'Error al guardar.'); return; }
+        slugInput.value = result.slug;
+        title.textContent = 'Editar jugador';
+        updatePlayerPortraitBox(Object.assign({}, data, { nombre }), result.slug);
+        openCrop(result.slug, nombre);
+      };
+    }
+  }
+
+  function closeModal() { modal.style.display = 'none'; }
+
+  document.getElementById('btnNuevoJugador').addEventListener('click', () => openModal(null, ''));
+  document.getElementById('modalJugadorClose').addEventListener('click', closeModal);
+  document.getElementById('btnJugadorCancel').addEventListener('click', closeModal);
+  modal.addEventListener('click', e => { if (e.target === modal) closeModal(); });
+
+  // Recolecta el formulario (incluidos los campos tipo "table") y guarda,
+  // vía POST si es nuevo o PUT si ya tiene slug. Reutilizada por el botón
+  // "Guardar" normal y por el guardado rápido del botón de imagen.
+  async function savePlayer({ closeAfter }) {
+    const data = {};
+    new FormData(form).forEach((v, k) => { data[k] = v; });
+    form.querySelectorAll('select').forEach(s => { data[s.name] = s.value; });
+
+    // Campos tipo "table": sus <input> no tienen "name", así que FormData no
+    // los recoge — se leen aparte del DOM y se guardan como array de objetos
+    // (se omiten las filas completamente vacías, sobrantes de "+ Añadir fila").
+    fieldsContainer.querySelectorAll('.field-table[data-table-key]').forEach(wrap => {
+      const key = wrap.dataset.tableKey;
+      const rows = [];
+      wrap.querySelectorAll('tbody tr').forEach(tr => {
+        const row = {};
+        let hasValue = false;
+        tr.querySelectorAll('input[data-col]').forEach(input => {
+          row[input.dataset.col] = input.value;
+          if (input.value.trim()) hasValue = true;
+        });
+        if (hasValue) rows.push(row);
+      });
+      data[key] = rows;
+    });
+
+    if (!data.nombre || !data.nombre.trim()) {
+      return { success: false, error: 'El nombre es obligatorio.' };
+    }
+
+    const slug = slugInput.value;
+    const url = slug ? `/api/players/${slug}` : '/api/players';
+    const method = slug ? 'PUT' : 'POST';
+
+    const res = await fetch(url, {
+      method,
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(data)
+    });
+    const json = await res.json();
+    if (json.success) {
+      if (closeAfter) { closeModal(); location.reload(); }
+      return { success: true, slug: json.slug || slug };
+    }
+    return { success: false, error: json.error || 'Error al guardar.' };
+  }
+
+  btnSave.addEventListener('click', async () => {
+    const result = await savePlayer({ closeAfter: true });
+    if (!result.success) alert(result.error);
+  });
+
+  // Editar
+  document.addEventListener('click', async e => {
+    const btnEdit = e.target.closest('.btn-player-edit');
+    if (btnEdit) {
+      const slug = btnEdit.dataset.slug;
+      const res = await fetch('/api/players');
+      const json = await res.json();
+      const player = (json.players || []).find(p => p.slug === slug);
+      openModal(player || {}, slug);
+    }
+
+    const btnDel = e.target.closest('.btn-player-delete');
+    if (btnDel) {
+      const nombre = btnDel.dataset.nombre;
+      if (!confirm(`¿Eliminar a ${nombre}?`)) return;
+      const res = await fetch(`/api/players/${btnDel.dataset.slug}`, {method: 'DELETE'});
+      const json = await res.json();
+      if (json.success) location.reload();
+      else alert(json.error || 'Error al eliminar.');
+    }
+
+    const btnIni = e.target.closest('.btn-player-add-initiative');
+    if (btnIni) {
+      const iniInput = btnIni.parentElement.querySelector('.player-ini-input');
+      const iniValue = iniInput ? parseInt(iniInput.value) || 0 : 0;
+      const res = await fetch('/api/characters', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+          name: btnIni.dataset.nombre,
+          slug: btnIni.dataset.slug,
+          initiative: iniValue,
+          health_points: parseInt(btnIni.dataset.hp) || 10,
+          max_health_points: parseInt(btnIni.dataset.hp) || 10,
+          type_character: 'player'
+        })
+      });
+      const json = await res.json();
+      if (json.success) {
+        if (iniInput) iniInput.value = '';
+        if (typeof loadGameState === 'function') loadGameState();
+      }
+    }
+  });
+})();
+</script>
+
+<script>
+(function() {
+  const btnOpen = document.getElementById('btnXpCalc');
+  if (!btnOpen) return; // solo existe en sistemas AD&D2e
+
+  const modal = document.getElementById('modalXpCalc');
+  const monsterListEl = document.getElementById('xpMonsterList');
+  const monsterEmptyEl = document.getElementById('xpMonsterEmpty');
+  const monsterSelectEl = document.getElementById('xpMonsterSelect');
+  const monsterQtyEl = document.getElementById('xpMonsterQty');
+  const btnMonsterAdd = document.getElementById('btnXpMonsterAdd');
+  const playerListEl = document.getElementById('xpPlayerList');
+  const playerEmptyEl = document.getElementById('xpPlayerEmpty');
+  const playerSelectEl = document.getElementById('xpPlayerSelect');
+  const btnPlayerAdd = document.getElementById('btnXpPlayerAdd');
+  const totalEl = document.getElementById('xpTotal');
+  const perPlayerEl = document.getElementById('xpPerPlayer');
+  const categoriaInputs = [
+    document.getElementById('xpInterpretacion'),
+    document.getElementById('xpSupervivencia'),
+    document.getElementById('xpResolucionCreativa'),
+    document.getElementById('xpObjetivo'),
+    document.getElementById('xpDescubrimiento'),
+  ];
+  const statusEl = document.getElementById('xpApplyStatus');
+  const btnApply = document.getElementById('btnXpApply');
+
+  let monsters = []; // [{slug, name, px, px_raw}]
+  let addedMonsters = []; // [{slug, qty}]
+  let players = []; // [{slug, name, clase, bono_elegible}]
+  let addedSlugs = []; // slugs incluidos en el reparto, en orden de añadido
+
+  function extraTotal() {
+    return categoriaInputs.reduce((sum, el) => sum + (parseInt(el.value, 10) || 0), 0);
+  }
+
+  function monsterPxTotal() {
+    return addedMonsters.reduce((sum, entry) => {
+      const m = monsters.find(mo => mo.slug === entry.slug);
+      return sum + ((m && m.px) ? m.px * entry.qty : 0);
+    }, 0);
+  }
+
+  function renderMonsterSelectOptions() {
+    monsterSelectEl.innerHTML = '';
+    const addedSlugsSet = addedMonsters.map(e => e.slug);
+    const disponibles = monsters.filter(m => !addedSlugsSet.includes(m.slug));
+    disponibles.forEach(m => {
+      const opt = document.createElement('option');
+      opt.value = m.slug;
+      opt.textContent = (m.px !== null && m.px !== undefined) ? `${m.name} (${m.px} PX)` : m.name;
+      monsterSelectEl.appendChild(opt);
+    });
+    btnMonsterAdd.disabled = disponibles.length === 0;
+  }
+
+  function renderMonsterList() {
+    monsterListEl.innerHTML = '';
+    monsterEmptyEl.style.display = addedMonsters.length === 0 ? '' : 'none';
+    addedMonsters.forEach(entry => {
+      const m = monsters.find(mo => mo.slug === entry.slug);
+      if (!m) return;
+      const row = document.createElement('div');
+      row.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:8px;';
+      const px = (m.px !== null && m.px !== undefined) ? m.px : 0;
+      const left = document.createElement('span');
+      left.style.cssText = 'display:flex;gap:6px;align-items:center;';
+      const qtyInput = document.createElement('input');
+      qtyInput.type = 'number';
+      qtyInput.min = '1';
+      qtyInput.value = entry.qty;
+      qtyInput.style.cssText = 'width:42px;background:var(--input-bg,#1a1a1a);border:1px solid var(--line,#333);color:var(--text,#ccc);padding:2px 4px;border-radius:3px;font-size:12px;';
+      qtyInput.addEventListener('input', () => {
+        const val = parseInt(qtyInput.value, 10);
+        entry.qty = (val && val > 0) ? val : 1;
+        recalc();
+      });
+      left.appendChild(qtyInput);
+      left.appendChild(document.createTextNode(`× ${m.name}`));
+      const right = document.createElement('span');
+      right.style.cssText = 'display:flex;gap:8px;align-items:center;';
+      const pxEl = document.createElement('span');
+      pxEl.className = 'xpMonsterAmount';
+      pxEl.dataset.slug = m.slug;
+      pxEl.style.cssText = 'color:var(--muted,#aaa);';
+      pxEl.textContent = (m.px !== null && m.px !== undefined) ? `${px * entry.qty} PX` : `(px no interpretable: "${m.px_raw || '?'}")`;
+      const btnRemove = document.createElement('button');
+      btnRemove.type = 'button';
+      btnRemove.textContent = '✕';
+      btnRemove.style.cssText = 'background:transparent;border:none;color:var(--muted,#aaa);cursor:pointer;font-size:12px;padding:0 2px;';
+      btnRemove.addEventListener('click', () => {
+        addedMonsters = addedMonsters.filter(e => e.slug !== entry.slug);
+        renderMonsterSelectOptions();
+        renderMonsterList();
+        recalc();
+      });
+      right.appendChild(pxEl);
+      right.appendChild(btnRemove);
+      row.appendChild(left);
+      row.appendChild(right);
+      monsterListEl.appendChild(row);
+    });
+  }
+
+  // Bono de +10% PX (AD&D2e, característica primaria >=16): la elegibilidad
+  // la decide el backend (bono_elegible); aquí solo se aplica la aritmética.
+  function computeAward(baseShare, player) {
+    return player.bono_elegible ? Math.round(baseShare * 1.1) : baseShare;
+  }
+
+  function renderSelectOptions() {
+    playerSelectEl.innerHTML = '';
+    const disponibles = players.filter(p => !addedSlugs.includes(p.slug));
+    disponibles.forEach(p => {
+      const opt = document.createElement('option');
+      opt.value = p.slug;
+      opt.textContent = p.clase ? `${p.name} (${p.clase})` : p.name;
+      playerSelectEl.appendChild(opt);
+    });
+    btnPlayerAdd.disabled = disponibles.length === 0;
+  }
+
+  function renderPlayerList() {
+    playerListEl.innerHTML = '';
+    playerEmptyEl.style.display = addedSlugs.length === 0 ? '' : 'none';
+    addedSlugs.forEach(slug => {
+      const p = players.find(pl => pl.slug === slug);
+      if (!p) return;
+      const row = document.createElement('div');
+      row.style.cssText = 'display:flex;gap:6px;align-items:center;justify-content:space-between;';
+      const left = document.createElement('span');
+      left.style.cssText = 'display:flex;gap:6px;align-items:center;';
+      left.appendChild(document.createTextNode(p.clase ? `${p.name} (${p.clase})` : p.name));
+      if (p.bono_elegible) {
+        const badge = document.createElement('span');
+        badge.style.cssText = 'color:var(--accent,#c9a84c);font-size:10px;';
+        badge.textContent = '⭐ +10%';
+        left.appendChild(badge);
+      }
+      const right = document.createElement('span');
+      right.style.cssText = 'display:flex;gap:8px;align-items:center;';
+      const amount = document.createElement('span');
+      amount.className = 'xpPlayerAmount';
+      amount.dataset.slug = p.slug;
+      amount.style.cssText = 'color:var(--muted,#aaa);';
+      const btnRemove = document.createElement('button');
+      btnRemove.type = 'button';
+      btnRemove.textContent = '✕';
+      btnRemove.style.cssText = 'background:transparent;border:none;color:var(--muted,#aaa);cursor:pointer;font-size:12px;padding:0 2px;';
+      btnRemove.addEventListener('click', () => {
+        addedSlugs = addedSlugs.filter(s => s !== slug);
+        renderSelectOptions();
+        renderPlayerList();
+        recalc();
+      });
+      right.appendChild(amount);
+      right.appendChild(btnRemove);
+      row.appendChild(left);
+      row.appendChild(right);
+      playerListEl.appendChild(row);
+    });
+  }
+
+  function recalc() {
+    const total = monsterPxTotal() + extraTotal();
+    totalEl.textContent = total;
+
+    addedMonsters.forEach(entry => {
+      const m = monsters.find(mo => mo.slug === entry.slug);
+      const amountEl = monsterListEl.querySelector(`.xpMonsterAmount[data-slug="${entry.slug}"]`);
+      if (m && amountEl && m.px !== null && m.px !== undefined) {
+        amountEl.textContent = `${m.px * entry.qty} PX`;
+      }
+    });
+
+    const seleccionados = addedSlugs.length;
+    const baseShare = seleccionados > 0 ? Math.floor(total / seleccionados) : 0;
+    perPlayerEl.textContent = seleccionados > 0 ? `${baseShare} × ${seleccionados}` : '—';
+
+    addedSlugs.forEach(slug => {
+      const p = players.find(pl => pl.slug === slug);
+      const amountEl = playerListEl.querySelector(`.xpPlayerAmount[data-slug="${slug}"]`);
+      if (p && amountEl) amountEl.textContent = `${computeAward(baseShare, p)} PX`;
+    });
+
+    btnApply.disabled = !(total > 0 && seleccionados > 0);
+  }
+
+  async function openModal() {
+    statusEl.textContent = 'Cargando…';
+    modal.style.display = 'flex';
+    categoriaInputs.forEach(el => { el.value = 0; });
+
+    const res = await fetch('/api/characters/xp-summary');
+    const data = await res.json();
+    statusEl.textContent = '';
+
+    monsters = data.monsters || [];
+    addedMonsters = [];
+    players = data.players || [];
+    addedSlugs = [];
+
+    renderMonsterSelectOptions();
+    renderMonsterList();
+    renderSelectOptions();
+    renderPlayerList();
+    recalc();
+  }
+
+  function closeModal() {
+    modal.style.display = 'none';
+  }
+
+  btnOpen.addEventListener('click', openModal);
+  document.getElementById('modalXpCalcClose').addEventListener('click', closeModal);
+  document.getElementById('btnXpCalcCancel').addEventListener('click', closeModal);
+  modal.addEventListener('click', e => { if (e.target === modal) closeModal(); });
+  categoriaInputs.forEach(el => el.addEventListener('input', recalc));
+
+  btnMonsterAdd.addEventListener('click', () => {
+    const slug = monsterSelectEl.value;
+    if (!slug || addedMonsters.some(e => e.slug === slug)) return;
+    const qtyVal = parseInt(monsterQtyEl.value, 10);
+    addedMonsters.push({ slug, qty: (qtyVal && qtyVal > 0) ? qtyVal : 1 });
+    monsterQtyEl.value = 1;
+    renderMonsterSelectOptions();
+    renderMonsterList();
+    recalc();
+  });
+
+  btnPlayerAdd.addEventListener('click', () => {
+    const slug = playerSelectEl.value;
+    if (!slug || addedSlugs.includes(slug)) return;
+    addedSlugs.push(slug);
+    renderSelectOptions();
+    renderPlayerList();
+    recalc();
+  });
+
+  btnApply.addEventListener('click', async () => {
+    const total = monsterPxTotal() + extraTotal();
+    const baseShare = addedSlugs.length > 0 ? Math.floor(total / addedSlugs.length) : 0;
+    const awards = addedSlugs.map(slug => {
+      const player = players.find(p => p.slug === slug);
+      return { slug, amount: computeAward(baseShare, player) };
+    }).filter(a => a.amount > 0);
+    if (awards.length === 0) return;
+
+    btnApply.disabled = true;
+    statusEl.textContent = 'Aplicando…';
+    try {
+      const res = await fetch('/api/characters/xp-award', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ awards }),
+      });
+      const json = await res.json();
+      if (json.success) {
+        statusEl.textContent = `Aplicado a ${awards.length} jugador(es).`;
+        if (typeof loadPlayers === 'function') loadPlayers();
+      } else {
+        statusEl.textContent = 'Error: ' + (json.error || '');
+      }
+    } catch (err) {
+      statusEl.textContent = 'Error al aplicar los PX.';
+    } finally {
+      btnApply.disabled = false;
+    }
+  });
+})();
+</script>
+{% endblock %}

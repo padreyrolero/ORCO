@@ -1,0 +1,121 @@
+"""La «mesa»: tiradas de dados y chat compartidos, jugadores conectados y resumen de ficha por sistema."""
+import os
+
+from flask import Blueprint, current_app, jsonify, request
+
+from database.services.character_service import get_character
+from database.services.system_state_service import get_active_system_id
+from systems.registry import get_system
+from utils.dice import DiceError, parse_and_roll
+from utils.markdown_content import get_markdown_detail
+from utils.sheet_summary import summarize
+from utils.table_state import add_roll, drop_presence, get_presence, get_rolls, touch_presence
+
+bp = Blueprint("api_table", __name__, url_prefix="/api/table")
+
+
+def _log_path():
+    return os.path.join(os.path.dirname(current_app.config["SCREEN_COMMAND_FILE"]), "dice_log.jsonl")
+
+
+def _clean(text, n):
+    return str(text or "").strip()[:n]
+
+
+@bp.post("/roll")
+def api_roll():
+    data = request.get_json(silent=True) or {}
+    try:
+        res = parse_and_roll(data.get("expr", ""))
+    except DiceError as e:
+        return jsonify({"success": False, "error": str(e)}), 400
+
+    char_id = data.get("char_id")
+    who = _clean(data.get("who"), 40) or "Máster"
+    if char_id is not None:
+        ch = get_character(int(char_id)) if str(char_id).lstrip("-").isdigit() else None
+        if ch:
+            who, char_id = ch.name, ch.id
+        else:
+            char_id = None
+
+    outcome, target = None, None
+    t = data.get("target")
+    if isinstance(t, dict) and t.get("op") in (">=", "<=") and str(t.get("value", "")).lstrip("-").isdigit():
+        target = {"op": t["op"], "value": int(t["value"])}
+        total = res["total"]
+        outcome = "success" if (total >= target["value"] if target["op"] == ">=" else total <= target["value"]) else "failure"
+
+    roll = {
+        "kind": "roll", "who": who, "char_id": char_id, "client": _clean(data.get("client_id"), 64), "label": _clean(data.get("label"), 60), "expr": res["expr"], "text": res["text"],
+        "total": res["total"], "mod": res["mod"], "terms": res["terms"], "crit": res["crit"], "outcome": outcome, "target": target,
+    }
+    return jsonify({"success": True, "roll": add_roll(_log_path(), roll)})
+
+
+@bp.post("/chat")
+def api_chat():
+    """Mensaje de texto del chat de la mesa. Comparte registro con las tiradas (kind = "msg")."""
+    data = request.get_json(silent=True) or {}
+    text = _clean(data.get("text"), 300)
+    if not text:
+        return jsonify({"success": False, "error": "Mensaje vacío"}), 400
+    char_id = data.get("char_id")
+    who = _clean(data.get("who"), 40) or "Máster"
+    if char_id is not None:
+        ch = get_character(int(char_id)) if str(char_id).lstrip("-").isdigit() else None
+        who, char_id = (ch.name, ch.id) if ch else (who, None)
+    msg = {"kind": "msg", "who": who, "char_id": char_id, "client": _clean(data.get("client_id"), 64), "text": text}
+    return jsonify({"success": True, "roll": add_roll(_log_path(), msg)})
+
+
+@bp.get("/rolls")
+def api_rolls():
+    since = request.args.get("since", type=int)
+    rolls = get_rolls(_log_path(), since=since, limit=request.args.get("limit", 15, type=int))
+    return jsonify({"success": True, "rolls": rolls, "last_id": rolls[-1]["id"] if rolls else (since or 0)})
+
+
+@bp.post("/presence")
+def api_presence():
+    data = request.get_json(silent=True) or {}
+    client_id = _clean(data.get("client_id"), 64)
+    if not client_id:
+        return jsonify({"success": False}), 400
+    role = "gm" if data.get("role") == "gm" else "player"
+    char_id, name = data.get("char_id"), _clean(data.get("name"), 40)
+    if char_id is not None and str(char_id).lstrip("-").isdigit():
+        ch = get_character(int(char_id))
+        char_id, name = (ch.id, ch.name) if ch else (None, name)
+    else:
+        char_id = None
+    touch_presence(client_id, char_id, name or ("Máster" if role == "gm" else "Jugador"), role)
+    return jsonify({"success": True})
+
+
+@bp.delete("/presence/<client_id>")
+def api_presence_drop(client_id):
+    drop_presence(_clean(client_id, 64))
+    return jsonify({"success": True})
+
+
+@bp.get("/presence")
+def api_presence_list():
+    return jsonify({"success": True, "present": get_presence()})
+
+
+@bp.get("/sheet/<int:char_id>")
+def api_sheet(char_id: int):
+    ch = get_character(char_id)
+    if not ch:
+        return jsonify({"success": False}), 404
+    system_id = get_active_system_id()
+    res = get_system(system_id)["resources"]
+    is_monster = ch.type_character == "monster"
+    dir_path = res.get("monsters") if is_monster else res.get("players")
+    meta = None
+    if ch.monster_slug and dir_path:
+        meta, _html = get_markdown_detail(dir_path, ch.monster_slug)
+    if not meta:
+        return jsonify({"success": True, "sheet": None, "system": system_id})
+    return jsonify({"success": True, "system": system_id, "sheet": summarize(system_id, meta, is_monster)})

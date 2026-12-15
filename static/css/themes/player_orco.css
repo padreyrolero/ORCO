@@ -1,0 +1,89 @@
+/* GENERADO por tools/generar_tema_orco.py — no editar a mano: cambia themes/orco-base.css y regenera. */
+/* ================================================================
+   O.R.C.O. — PANTALLA DE JUGADORES («hoja de exploración», como Hexmapa)
+   Papel frío, tinta grafito, verde azulado de formulario, bermellón para el turno activo.
+   ================================================================ */
+@import url('https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..800&display=swap');
+:root{
+  --papel:#EDF0EF; --papel2:#E3E8E8; --hoja:#FAFBFA; --blanco:#FFFFFF;
+  --tinta:#1A1D20; --tenue:#59626A; --form:#3F767C; --regla:#B9CACC; --regla2:#DCE5E6;
+  --rojo:#C33B24; --rojo2:#A32F1B; --ok:#2E6B57; --ocre:#8A5A00; --rojo-suave:#FFF7F5;
+  --tinta-rgb:26 29 32; --rojo-rgb:195 59 36; --rojo2-rgb:163 47 27; --form-rgb:63 118 124;
+  --sombra:0 8px 24px -6px rgb(var(--tinta-rgb) / .22), 0 2px 6px -2px rgb(var(--tinta-rgb) / .12);
+  color-scheme:light;
+  --bg:var(--papel); --panel:var(--hoja); --text:var(--tinta); --muted:var(--tenue); --line:var(--regla);
+  --accent:var(--rojo); --gold:var(--form); --crimson:var(--rojo);
+}
+/* hoja de exploración de noche: modo oscuro elegido, o automático con el sistema en oscuro */
+html[data-modo="oscuro"]{
+  --papel:#15181B; --papel2:#1C2024; --hoja:#1F2327; --blanco:#262B30;
+  --tinta:#E4E8EA; --tenue:#9BA5AC; --form:#72AAB0; --regla:#3B4348; --regla2:#2C3237;
+  --rojo:#E2593F; --rojo2:#F07B61; --ok:#5DAA8B; --ocre:#D8A548; --rojo-suave:#3A211D;
+  --tinta-rgb:228 232 234; --rojo-rgb:226 89 63; --rojo2-rgb:240 123 97; --form-rgb:114 170 176;
+  --sombra:0 8px 24px -6px rgba(0,0,0,.55), 0 2px 6px -2px rgba(0,0,0,.4);
+  color-scheme:dark;
+}
+@media (prefers-color-scheme:dark){html[data-modo="auto"]{
+  --papel:#15181B; --papel2:#1C2024; --hoja:#1F2327; --blanco:#262B30;
+  --tinta:#E4E8EA; --tenue:#9BA5AC; --form:#72AAB0; --regla:#3B4348; --regla2:#2C3237;
+  --rojo:#E2593F; --rojo2:#F07B61; --ok:#5DAA8B; --ocre:#D8A548; --rojo-suave:#3A211D;
+  --tinta-rgb:228 232 234; --rojo-rgb:226 89 63; --rojo2-rgb:240 123 97; --form-rgb:114 170 176;
+  --sombra:0 8px 24px -6px rgba(0,0,0,.55), 0 2px 6px -2px rgba(0,0,0,.4);
+  color-scheme:dark;
+}}
+
+
+/* ── colores de la base (master.css, assistant.css) traducidos a la hoja de exploración ── */
+body{background-color:var(--hoja)}
+#initiative-container,#media-container,#whiteboard-container,#info-card-container,#webpage-container{background:var(--hoja)}
+.left-panel{background:radial-gradient(circle at 50% 50%, var(--hoja) 0%, var(--hoja) 100%);border-right:2px solid var(--regla)}
+.round-header{border-bottom:2px solid #444}
+.round-label{color:#888}
+.round-value{color:var(--tinta);text-shadow:0 0 10px rgb(var(--tinta-rgb) / 0.140)}
+.right-panel{background-color:var(--hoja);border-left:4px solid var(--accent);box-shadow:-10px 0 30px rgb(var(--tinta-rgb) / 0.120)}
+.turn-label{color:#888}
+#active-portrait-large{border:3px solid var(--accent);box-shadow:0 0 25px rgb(var(--rojo-rgb) / 0.3)}
+#active-portrait-video{border:3px solid var(--accent);box-shadow:0 0 25px rgb(var(--rojo-rgb) / 0.3)}
+#active-name-large{color:var(--accent);text-shadow:0 0 10px rgb(var(--rojo-rgb) / 0.6)}
+.active-ac{color:var(--tinta);background:rgb(var(--rojo-rgb) / 0.12);border:1px solid rgb(var(--rojo-rgb) / 0.4)}
+.turn-card{background:rgb(var(--tinta-rgb) / 0.120);border:1px solid #444}
+.turn-card.active{background:var(--panel);border-left:8px solid var(--accent);box-shadow:0 5px 15px rgb(var(--tinta-rgb) / 0.120)}
+.ini-badge{color:#666;border-right:1px solid #555}
+.turn-card.active .ini-badge{color:var(--accent);border-color:var(--accent)}
+.mini-avatar{border:3px solid #555}
+.mini-avatar-video{background:var(--hoja);color:#aaa}
+.mini-avatar-empty{background:rgb(var(--tinta-rgb) / 0.045)}
+#media-container{background:var(--hoja)}
+#whiteboard-container{background:var(--hoja)}
+#playerCanvas{background:#fff}
+#info-card-container{background:rgb(var(--tinta-rgb) / 0.120)}
+.info-card-paper{background:#e8e4d9;color:#1a1a1a;box-shadow:0 0 60px rgb(var(--tinta-rgb) / 0.120)}
+.info-card-paper h1{color:#8b0000;border-bottom:3px solid #8b0000}
+.info-card-paper table{border:1px solid var(--regla)}
+.info-card-paper th,.info-card-paper td{border:1px solid #999}
+.info-card-paper th{background:#d4cfc0}
+#webpage-container{background:#fff}
+
+body { background: var(--bg); color: var(--text); font-family: "Archivo","Helvetica Neue",Arial,sans-serif; font-variant-numeric: tabular-nums; }
+.round-label, .turn-label { color: var(--gold); font-weight: 600; letter-spacing: .1em; text-transform: uppercase; }
+.round-value { color: var(--text); text-shadow: none; font-weight: 800; }
+.initiative-entry { background: var(--panel); border-left: 3px solid transparent; border-bottom: 1px solid var(--regla2); }
+.initiative-entry.current { border-left-color: var(--accent); background: var(--rojo-suave); box-shadow: none; }
+.entry-name { color: var(--text); }
+.initiative-entry.current .entry-name { color: var(--crimson); text-shadow: none; font-weight: 700; }
+#active-name-large { color: var(--text); text-shadow: none; font-weight: 800; letter-spacing: .02em; }
+.portrait-frame { border: 1px solid var(--line); background: var(--panel); box-shadow: 0 8px 24px -6px rgb(var(--tinta-rgb) / .22); }
+.active-ac { color: var(--text); background: var(--panel); border: 1px solid var(--line); }
+/* tarjeta proyectada (monstruos, conjuros, reglas, notas) */
+.info-card-paper { background: var(--panel); color: var(--text); border: 1px solid var(--line); box-shadow: 0 8px 24px -6px rgb(var(--tinta-rgb) / .22), 0 2px 6px -2px rgb(var(--tinta-rgb) / .12); font-family: "Archivo","Helvetica Neue",Arial,sans-serif; }
+.info-card-paper h1, .info-card-paper h2, .info-card-paper h3 { color: var(--text); border-bottom: 1px solid var(--line); font-family: "Archivo",Arial,sans-serif; font-weight: 800; }
+.info-card-paper h2, .info-card-paper h3 { color: var(--gold); }
+.info-card-paper table { border-collapse: collapse; width: 100%; }
+.info-card-paper th, .info-card-paper td { border: 1px solid var(--regla2); padding: 10px; }
+.info-card-paper th { background: var(--bg); color: var(--text); }
+.info-card-paper strong { color: var(--text); }
+
+/* tarjetas de tiradas del widget «Mesa» en la pantalla de jugadores */
+.tf-card { background: var(--hoja) !important; border: 1px solid var(--regla) !important; border-radius: 0 !important; box-shadow: var(--sombra) !important; font-family: "Archivo",Arial,sans-serif; }
+.tf-card.crit { border-color: var(--ok) !important; } .tf-card.fum { border-color: var(--rojo) !important; }
+.tf-c-who { color: var(--form) !important; } .tf-c-what, .tf-c-x { color: var(--tenue) !important; } .tf-c-n { color: var(--tinta) !important; text-shadow: none !important; }

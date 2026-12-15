@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="es" data-modo="{{ orco_modo }}">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="dark light" />
+
+  <title>{% block title %}RPG Master{% endblock %}</title>
+
+  <link rel="icon" href="{{ url_for('static', filename='img/favicon.ico') }}">
+
+  <style>
+    html, body { margin: 0; padding: 0; }
+    img, video { max-width: 100%; height: auto; }
+    button, input, select, textarea { font: inherit; }
+  </style>
+
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/master.css') }}?v=36">
+  {# O.R.C.O.: con el tema orco, el selector puede pedir el «tomo antiguo» de siempre (adnd2e) #}
+  {% set tema_css = 'adnd2e' if (system is defined and system and system.theme == 'orco' and orco_tema == 'tomo') else (system.theme if system is defined and system else 'orco') %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/themes/' + tema_css + '.css') }}?v=17">
+
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/assistant.css') }}">
+
+  {% block head_extra %}{% endblock %}
+</head>
+
+<body class="theme-{{ tema_css }}">
+  <main id="app">
+    {% block content %}{% endblock %}
+  </main>
+
+  {% block scripts %}{% endblock %}
+  <script src="{{ url_for('static', filename='js/presbicia.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/orco-tema.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/orco-mesa.js') }}"></script>{# O.R.C.O.: emojis → iconos, solo con el tema orco #}
+</body>
+</html>
