@@ -1,93 +1,43 @@
 # Cómo contribuir
 
-¡Gracias por querer mejorar el DM Command Center! Aquí tienes cómo puedes ayudar.
+¡Gracias por querer mejorar O.R.C.O.! Aquí tienes cómo puedes ayudar.
 
 Este pequeño proyecto está pensado para ir creciendo de manera gradual. Puedes contribuir de la manera que prefieras. Ya sea sugiriendo nuevas mejoras,
-creando monstruos o aportando mejoras al código. Este proyecto comenzó a gestarse con Gemini pero tambien se están uniendo inteligencias orgánicas.
+creando monstruos o aportando mejoras al código.
 
-## 👾 Añadir Nuevos Monstruos
-El sistema lee archivos Markdown de la carpeta `resources/monsters/`.
-Para añadir un monstruo, crea un archivo `.md` (ej: `goblin.md`) con el siguiente formato exacto:
+## 👾 Añadir criaturas, conjuros y reglas
 
-```markdown
----
-title: Título del montruo
-nombre: Nombre del monstruo
-tipo: Tipo de monstruo
-tamaño: Tamaño del monstruo
-alignment: Alineamiento del monstruo
-ac: Valor de Clase de Armadura
-hp: Puntos de vida medios
-hp_roll: Dados de números de vida
-desafio: Ratio de desafío
-px: Puntos de experiencia
-per: Percepción del monstruo
-velocidad: Velocidad del monstruo
-portrait_path: Ruta a vídeo de animación del monstruo: /static/uploads/videos/nombre_monstruo.mp4
----
+El Grimorio de la Mesa lee archivos Markdown de `resources/adnd2e/monsters/` (criaturas), `resources/adnd2e/spells/` (conjuros) y
+`resources/adnd2e/rules/` (reglas). Esas carpetas vienen casi vacías a propósito: el contenido de los manuales tiene derechos de autor,
+así que cada uno añade el suyo. Hay siete fichas de ejemplo (`ejemplo-*.md`) que puedes copiar, editar o borrar.
 
-### **Características**
-
-| FUE | DES | CON | INT | SAB | CAR |
-|:---:|:---:|:---:|:---:|:---:|:---:|
-| Valor Fuerza | Valor Destreza | Valor Constitución | Valor Inteligencia | Valor Sabiduría | Valor Carisma |
-|(Modificador Fuerza)|(Modificador Destreza)|(Modificador Constitución)|(Modificador Inteligencia)|(Modificador Sabiduría)|(Modificador Carisma)|
-
-### **Sentidos y Idiomas**
-
-**Sentidos:** Sentidos del monstruo 
-**Idiomas:** Idiomas del monstruo
-
-- **Habilidad del monstruo.*** Descripción de la habilidad.
-
-### **Acciones**
-
-- **Nombre de la acción.** Descripción de la acción.
-```
-
-Se pone como ejemplo la ficha del monstruo Goblin:
+Una ficha de criatura es un `.md` con estos campos al principio y la descripción debajo:
 
 ```markdown
 ---
-title: Goblin
-nombre: Goblin
-tipo: trasgo
-tamaño: Pequeño
-alignment: Neutral Malvado
-ac: 15
-hp: 7
-hp_roll: 2d6
-desafio: 1 /4
-px: 5O
-per: 9
-velocidad: 30
-portrait_path: /static/uploads/videos/goblin.mp4 
+nombre: Perro de erial
+ca: 7
+dg: "1+1"
+thac0: 19
+ataques: 1
+daño: "Mordisco 1d6"
+movimiento: 150
+px: 35
+alineamiento: Neutral Puro
+tamaño: M
 ---
 
-### **Características**
+# Perro de erial
 
-| FUE | DES | CON | INT | SAB | CAR |
-|:---:|:---:|:---:|:---:|:---:|:---:|
-| 8 | 14 | 10 | 10 | 8 | 8 |
-|(-1)|(+2)|(+0)|(+0)|(-1)|(-1)|
+## Descripción
 
-### **Sentidos y Idiomas**
-
-**Sentidos:** visión en la oscuridad 60 pies, Percepción pasiva 9  
-**Idiomas:** común, goblin  
-
-- ***Huida veloz.*** El goblin puede, en cada uno de sus turnos, usar
-una acción adicional para Destrabarse o Esconderse. 
-
-### **Acciones**
-
-- **Cimitarra.** Ataque con arma cuerpo a cuerpo: +4 a impactar,
-alcance S pies, un objetivo. Impacto: 5 (ld6 + 2) de daño
-cortante.
-- **Arco corto.** Ataque con arma a distancia: +4 a impactar,
-alcance 80/320 pies, un objetivo. Impacto: 5 (ld6 + 2) de daño
-perforante.
+Manadas semisalvajes que siguen a las caravanas. No atacan a un grupo sano; sí a un rezagado o herido.
 ```
+
+- `dg` y `daño` van entre comillas dobles (pueden llevar `+` o `/`).
+- Si un dato se desconoce, déjalo con `?`.
+- `portrait_path` (opcional): ruta a una imagen o un vídeo corto de la criatura, por ejemplo `/static/uploads/videos/perro.mp4`.
+- Para el bestiario que usan las tablas de encuentros del Mapa, mira `ejemplo/Partidas/AD&D/Aethelgard/Bestiario/LEEME.md`.
 
 ## 📖 Campañas (Markdown)
 

@@ -12,7 +12,12 @@ chroma_db/
 # ── Contenido con copyright (libros de rol) ───────────────────────────────────
 # Los directorios resources/ contienen texto extraído de manuales con derechos.
 # Cada usuario añade su propio contenido tras clonar.
-resources/
+resources/*
+!resources/adnd2e/
+resources/adnd2e/*
+!resources/adnd2e/monsters/
+resources/adnd2e/monsters/*
+!resources/adnd2e/monsters/ejemplo-*.md
 
 # ── Imágenes con copyright ────────────────────────────────────────────────────
 static/img/monsters/
@@ -39,7 +44,6 @@ game_state.json
 
 # Worktree de O.R.C.O.: enlaces simbólicos al venv y a resources de la copia principal
 /venv
-/resources
 frontend/node_modules/
 /static/img/monsters
 /static/img/players

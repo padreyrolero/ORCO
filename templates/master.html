@@ -540,6 +540,8 @@
             <small>CR: {{ monster.desafio if monster.desafio else monster.cr if monster.cr else monster.challenge if monster.challenge else '?' }} | {{ monster.tipo if monster.tipo else '' }}</small>
           {% endif %}
         </div>
+        {% else %}
+        <p class="generator-empty">Aún no hay nada en el Bestiario. Añade fichas en Markdown en <code>resources/adnd2e/monsters/</code> (hay un formato de ejemplo en <code>contributing.md</code>).</p>
         {% endfor %}
       </div>
     </div>
@@ -572,6 +574,8 @@
             <small>Nivel: {{ spell.level if spell.level else '?' }}</small>
           {% endif %}
         </div>
+        {% else %}
+        <p class="generator-empty">Aún no hay nada en los Conjuros. Añade fichas en Markdown en <code>resources/adnd2e/spells/</code> (hay un formato de ejemplo en <code>contributing.md</code>).</p>
         {% endfor %}
       </div>
     </div>
@@ -596,6 +600,8 @@
         <div class="tarjeta" data-ctype="rule" data-slug="{{ rule.slug }}" data-nombre="{{ rule.nombre }}" data-category="{{ rule.category if rule.category else '' }}">
           <strong>{{ rule.nombre }}</strong> <small>{{ rule.category if rule.category else '' }}</small>
         </div>
+        {% else %}
+        <p class="generator-empty">Aún no hay nada en las Reglas. Añade fichas en Markdown en <code>resources/adnd2e/rules/</code> (hay un formato de ejemplo en <code>contributing.md</code>).</p>
         {% endfor %}
       </div>
     </div>
