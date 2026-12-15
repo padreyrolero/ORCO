@@ -23,7 +23,9 @@ def _norm(s: str) -> str:
 
 
 def _bestiario():
-    ruta = os.environ.get("ORCO_BESTIARIO") or str(Path(current_app.config.get("ORCO_CAMPANAS", "")) / "AD&D/Aethelgard/Bestiario/bestiario_es.json")
+    from modulos.hexmapa import servidor as hexmapa
+    mundo = hexmapa.MUNDO
+    ruta = os.environ.get("ORCO_BESTIARIO") or (str(mundo["ruta"] / "Bestiario/bestiario_es.json") if mundo else "")
     try:
         datos = json.loads(Path(ruta).read_text(encoding="utf-8"))
         return datos if isinstance(datos, list) else []

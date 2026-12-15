@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Hexmapa · Aethelgard</title>
+<title>Hexmapa</title>
 <script>
 // si algo falla al arrancar (navegador viejo, error de código), se ve en pantalla en vez de una página en blanco
 window.addEventListener("error", function (e) {
@@ -320,7 +320,7 @@ body.jugadores #arte.hay{display:block}
 <body>
 <canvas id="lienzo"></canvas>
 <header>
-  <div class="celda marca"><i data-i="hexmapa"></i><div><b>HEXMAPA</b><br><span>Aethelgard</span></div></div>
+  <div class="celda marca"><i data-i="hexmapa"></i><div><b>HEXMAPA</b><br><span>…</span></div></div>
   <div class="celda" id="mapaC"><span class="lbl">Mapa</span><select id="selMapa" aria-label="Mapa"></select></div>
   <div class="celda" id="migaC"><span class="lbl">Ubicación</span><div id="miga" aria-label="Dónde estás"></div></div>
   <div class="celda" id="escalaC"><span class="lbl">Escala</span><span id="escala"></span></div>
@@ -2287,7 +2287,13 @@ function abrirMapa(uid) {
   cerrarHex(); cabecera(); verTodo(); hover = null; ocultarGlobo();
 }
 async function cargar(mantenerVista) {
-  const r = await fetch("api/proyecto"); P = await r.json(); version = P.version; elegirGrupo();
+  const r = await fetch("api/proyecto"); P = await r.json();
+  if (r.status === 409) throw new Error("no hay ningún mundo activo: crea o elige uno desde la pantalla de mundos");
+  version = P.version; elegirGrupo();
+  if (P.mundo) {                                            // el nombre del mundo activo, en vez de uno fijo
+    document.title = (JUGADORES ? "Jugadores" : "Mapa") + " · " + P.mundo.nombre;
+    const sp = document.querySelector(".marca span"); if (sp) sp.textContent = location.pathname.startsWith("/mapa") ? "Mapa · " + P.mundo.nombre : P.mundo.nombre;
+  }
   try { CAMPS = (await (await fetch("api/campanas")).json()).campanas; } catch { CAMPS = []; }
   let uid = M ? M.uid : null; if (uid === null) { try { uid = Number(localStorage.getItem("hexmapa.mapa")); } catch {} }
   if (mantenerVista && M && mapaDe(uid)) {
@@ -2307,7 +2313,7 @@ if (location.pathname.startsWith("/mapa")) {               // dentro de O.R.C.O.
   const m = document.querySelector(".marca"); m.style.cursor = "pointer"; m.title = "O.R.C.O. · volver a Campaña";
   m.querySelector("b").textContent = "O.R.C.O."; m.querySelector("span").textContent = "Mapa"; m.onclick = () => { location.href = "/campana"; };
 }
-if (JUGADORES) { document.body.classList.add("jugadores", "mesa"); $("verJug").checked = true; document.title = "Aethelgard · jugadores"; }
+if (JUGADORES) { document.body.classList.add("jugadores", "mesa"); $("verJug").checked = true; document.title = "Jugadores"; }
 if (document.fonts) document.fonts.ready.then(redibujar);   // la foto no debe quedarse con la letra de reserva
 ajustar(); cargar().catch(e => estado("No se pudo cargar el mapa: " + e.message, true));
 </script>

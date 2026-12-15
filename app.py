@@ -37,6 +37,7 @@ from routes.api_prepared_media import bp as api_prepared_media_bp
 from routes.api_table import bp as api_table_bp
 from routes.campana import bp as campana_bp
 from routes.mapa import bp as mapa_bp
+from routes.mundos import bp as mundos_bp
 from routes.orco import bp as orco_bp
 
 
@@ -76,6 +77,7 @@ def create_app():
     app.register_blueprint(api_table_bp)
     app.register_blueprint(campana_bp)
     app.register_blueprint(mapa_bp)
+    app.register_blueprint(mundos_bp)
     app.register_blueprint(orco_bp)
 
     db.init_app(app)

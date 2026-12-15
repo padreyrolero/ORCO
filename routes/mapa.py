@@ -14,7 +14,7 @@ from flask import Blueprint, Response, redirect, request
 from modulos.hexmapa import servidor as hexmapa
 
 bp = Blueprint("mapa", __name__)
-hexmapa.cargar()
+hexmapa.iniciar()
 
 
 class _Peticion(hexmapa.App):

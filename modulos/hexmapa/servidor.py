@@ -31,18 +31,20 @@ from urllib.parse import parse_qs, quote, urlparse
 
 import yaml
 
+try:
+    from . import mundos
+except ImportError:                 # arrancado suelto (python modulos/hexmapa/servidor.py)
+    import mundos
+
 VERSION = "0.21"
 # En O.R.C.O. todo se configura en .env; sin .env, los datos de ejemplo del paquete (ejemplo/Partidas)
 _EJEMPLO = Path(__file__).resolve().parent.parent.parent / "ejemplo"
 PARTIDAS = Path(os.environ.get("ORCO_CAMPANAS") or os.environ.get("VAULT_PARTIDAS") or _EJEMPLO / "Partidas")   # campañas: carpetas con CAMPANA.md
 VAULT = Path(os.environ.get("HEXMAPA_VAULT") or PARTIDAS.parent)                     # para los enlaces obsidian://
-DATOS = Path(os.environ.get("HEXMAPA_DATOS") or PARTIDAS / "AD&D/Aethelgard/Mapas/aethelgard-hex.json")
-FICHAS = DATOS.parent / "Fichas"
-ARTE = DATOS.parent.parent / "Adjuntos/Aethelgard - mapa CC3+ (borrador 03-11).png"   # cambiar al tener el mapa final
+# Lo del mundo activo (usar_mundo() lo rellena): el JSON del mapa, las fichas, el mapa artístico, los encuentros y el diario de viaje
+MUNDO = DATOS = FICHAS = ARTE = ENCUENTROS = DIARIO = None
 MOSTRAR_ARTE = False           # recuadro del mapa artístico en /jugadores: quitado de momento (13-12-2026), tapaba mucho
 ARTE_REJILLA = {"mapa": 0, "c0": 55, "r0": 12, "cols": 35, "rows": 28}   # el dibujo ocupa estas columnas y filas del continente
-ENCUENTROS = DATOS.parent.parent / "Encuentros"              # tablas de encuentros (Markdown con frontmatter hexmapa_terrenos)
-DIARIO = DATOS.parent.parent / "Viajes/Diario de viaje.md"     # lo que pasa cada día de viaje
 D30 = Path(os.environ.get("D30_DIR", str(Path(__file__).resolve().parents[2] / "d30")))
 D30_FICHERO = re.compile(r"[\w.-]+\.(js|css|html)")      # la app d30 entera: tablas y generadores (en un iframe)
 AQUI = Path(__file__).parent
@@ -66,6 +68,58 @@ CONDICIONES = {"normal", "lluvia_ligera", "lluvia_fuerte", "lluvia_torrencial", 
 cerrojo = threading.Lock()
 estado = {"datos": None, "mtime": 0, "copia": 0.0}
 cache_fichas = {}               # ruta → (mtime, id, frontmatter, cuerpo)
+
+
+# ───────────────────────────────── mundo activo
+def usar_mundo(m):
+    """Cambia el mundo con el que trabaja Hexmapa (None = ninguno) y carga su proyecto de mapa."""
+    global MUNDO, DATOS, FICHAS, ARTE, ENCUENTROS, DIARIO
+    with cerrojo:
+        MUNDO = m
+        cache_fichas.clear()
+        estado.update(datos=None, mtime=0, copia=0.0)
+        if m is None:
+            DATOS = FICHAS = ARTE = ENCUENTROS = DIARIO = None
+            return
+        base = m["ruta"]
+        DATOS = m["datos"]
+        FICHAS = DATOS.parent / "Fichas"
+        ARTE = base / "Adjuntos/mapa-artistico.png"
+        ENCUENTROS = base / "Encuentros"             # tablas de encuentros (Markdown con frontmatter hexmapa_terrenos)
+        DIARIO = base / "Viajes/Diario de viaje.md"  # lo que pasa cada día de viaje
+        cargar()
+
+
+def mundo_inicial():
+    env = os.environ.get("HEXMAPA_DATOS")
+    if env:                                           # compatibilidad: un único proyecto indicado a mano
+        d = Path(env)
+        return {"id": d.parent.parent.name, "nombre": d.parent.parent.name, "sistema": mundos.SISTEMA_DEFECTO,
+                "descripcion": "", "ruta": d.parent.parent, "datos": d}
+    return mundos.activo(PARTIDAS)
+
+
+def iniciar():
+    usar_mundo(mundo_inicial())
+
+
+def crear_mundo(nombre: str, sistema: str, descripcion: str, mapa: dict):
+    """Crea un mundo nuevo con su primer mapa en blanco y lo deja activo. Valida todo antes de crear carpetas."""
+    ancho, alto, millas = int(mapa["ancho"]), int(mapa["alto"]), float(mapa["millas"])
+    if not (4 <= ancho <= 200 and 4 <= alto <= 200) or not 0.05 <= millas <= 500:
+        raise ValueError("tamaño o escala del mapa fuera de rango")
+    if mapa.get("terreno", "grassland") not in TERRENOS:
+        raise ValueError("terreno desconocido")
+    m = mundos.crear(PARTIDAS, nombre, sistema, descripcion)
+    usar_mundo(m)
+    with cerrojo:
+        nuevo_mapa({**mapa, "titulo": mapa.get("titulo") or nombre})
+        guardar()
+    return m
+
+
+def etiqueta_mundo():
+    return re.sub(r"[^\w-]+", "-", (MUNDO or {}).get("nombre", "mundo").lower()).strip("-") or "mundo"
 
 
 # ───────────────────────────────── geometría de la rejilla (columnas desplazadas: las impares bajan medio hex)
@@ -101,6 +155,9 @@ def vecino(c, r, angulo):
 
 # ───────────────────────────────── proyecto
 def cargar():
+    if DATOS is None:                                          # sin mundo: nada que leer
+        estado["datos"] = None
+        return
     estado["datos"] = json.loads(DATOS.read_text(encoding="utf8"))
     estado["mtime"] = int(DATOS.stat().st_mtime * 1000)
     cambiado = migrar(estado["datos"])
@@ -123,11 +180,11 @@ def cargar():
 
 
 def guardar():
-    COPIAS.mkdir(exist_ok=True)
+    COPIAS.mkdir(parents=True, exist_ok=True)
     if time.time() - estado["copia"] > 300 and DATOS.exists():          # una copia cada 5 minutos como mucho
-        shutil.copy2(DATOS, COPIAS / f"aethelgard-hex.{time.strftime('%Y%m%d-%H%M%S')}.json")
+        shutil.copy2(DATOS, COPIAS / f"{DATOS.stem}.{time.strftime('%Y%m%d-%H%M%S')}.json")
         estado["copia"] = time.time()
-        for viejo in sorted(COPIAS.glob("*.json"))[:-50]:
+        for viejo in sorted(COPIAS.glob(f"{DATOS.stem}.*.json"))[:-50]:
             viejo.unlink()
     tmp = DATOS.with_suffix(".tmp")
     tmp.write_text(json.dumps(estado["datos"], ensure_ascii=False, separators=(",", ":")), encoding="utf8")
@@ -527,7 +584,7 @@ def escribir_ficha(m, c, r, campos: dict, cuerpo):
             nuevo[clave] = [str(x).strip()[:200] for x in (campos[clave] or []) if str(x).strip()][:40] or None
         else:
             nuevo[clave] = str(campos[clave] or "").strip()[:300] or None
-    nuevo.setdefault("tags", ["aethelgard/hex"])
+    nuevo.setdefault("tags", [f"{etiqueta_mundo()}/hex"])
     nuevo = {a: b for a, b in nuevo.items() if b not in (None, "", [])}
     texto = "---\n" + yaml.safe_dump(nuevo, allow_unicode=True, sort_keys=False, width=200) + "---\n\n" + \
         (cuerpo_viejo if cuerpo is None else str(cuerpo)[:50000]).strip() + "\n"
@@ -644,16 +701,19 @@ class App(BaseHTTPRequestHandler):
         self.wfile.write(datos)
 
     def al_dia(self):
-        if DATOS.stat().st_mtime * 1000 > estado["mtime"] + 1:      # alguien lo cambió en el vault
+        if DATOS is not None and DATOS.stat().st_mtime * 1000 > estado["mtime"] + 1:      # alguien lo cambió en el vault
             cargar()
 
     def do_GET(self):
         url = urlparse(self.path)
         ruta, q = url.path, parse_qs(url.query)
+        if ruta.startswith("/api/") and estado["datos"] is None:
+            return self.responder(409, {"error": "no hay ningún mundo activo", "sinMundo": True})
         if ruta == "/api/proyecto":
             with cerrojo:
                 self.al_dia()
                 return self.responder(200, {"version": version(), "app": VERSION, **estado["datos"],
+                                            "mundo": {k: MUNDO[k] for k in ("id", "nombre", "sistema")},
                                             "fichas": resumen_fichas(),
                                             "arte": {"url": "arte.png", **ARTE_REJILLA} if MOSTRAR_ARTE and ARTE.is_file() else None})
         if ruta == "/api/version":
@@ -686,6 +746,8 @@ class App(BaseHTTPRequestHandler):
 
     def do_POST(self):
         ruta = self.path.split("?")[0]
+        if estado["datos"] is None:
+            return self.responder(409, {"error": "no hay ningún mundo activo", "sinMundo": True})
         if ruta == "/api/diario":
             largo = int(self.headers.get("Content-Length") or 0)
             if not 0 < largo <= 200_000:
@@ -726,6 +788,6 @@ class App(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    cargar()
+    iniciar()
     print(f"Hexmapa v{VERSION} en http://127.0.0.1:5310 · {DATOS}", flush=True)
     ThreadingHTTPServer(("127.0.0.1", 5310), App).serve_forever()
