@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>O.R.C.O.</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+    body { font-family: Georgia, "Times New Roman", serif; color: #f1e4bd; transition: opacity .9s ease; }
+    body.salida { opacity: 0; }
+    video { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; background: #000; }
+
+    .titulo { position: fixed; left: 0; right: 0; top: 11%; text-align: center; pointer-events: none; }
+    .letras { display: flex; justify-content: center; align-items: flex-start; gap: clamp(.6rem, 3.2vw, 2.6rem); }
+    .col { display: flex; flex-direction: column; align-items: center; opacity: 0; transform: translateY(16px) scale(.97);
+           transition: opacity .8s ease, transform .8s ease; }
+    .col.on { opacity: 1; transform: none; }
+    .col .l { font-size: clamp(3.4rem, 13vw, 9.5rem); font-weight: 700; line-height: 1; letter-spacing: .02em;
+              text-shadow: 0 0 28px rgba(230, 120, 40, .55), 0 4px 18px rgba(0, 0, 0, .9); }
+    .col .l i { color: #c33b24; font-style: normal; }
+    .col small { margin-top: .4rem; font-size: clamp(.7rem, 1.7vw, 1.15rem); letter-spacing: .16em; text-transform: uppercase;
+                 color: #d8c79a; text-shadow: 0 2px 10px #000; white-space: nowrap; }
+    .col small b { color: #ff8a5c; }
+
+    .botones { position: fixed; top: 14px; right: 14px; display: flex; gap: 10px; z-index: 5; }
+    .botones button { background: rgba(0, 0, 0, .55); color: #f1e4bd; border: 1px solid rgba(241, 228, 189, .35);
+                      border-radius: 4px; padding: 8px 14px; font: inherit; font-size: .85rem; cursor: pointer; }
+    .botones button:hover { background: rgba(195, 59, 36, .7); }
+    .pie { position: fixed; left: 14px; bottom: 12px; z-index: 5; font-size: .8rem; color: rgba(241, 228, 189, .75); }
+    .pie label { cursor: pointer; display: flex; gap: 8px; align-items: center; }
+  </style>
+</head>
+<body data-siguiente="{{ siguiente }}">
+  <video id="v" autoplay muted playsinline preload="auto" poster="{{ url_for('static', filename='intro/orco-intro-poster.jpg') }}">
+    <source src="{{ url_for('static', filename='intro/orco-intro.mp4') }}" type="video/mp4">
+  </video>
+
+  <div class="titulo">
+    <div class="letras">
+      <div class="col"><div class="l">O<i>.</i></div><small><b>O</b>rganizador</small></div>
+      <div class="col"><div class="l">R<i>.</i></div><small><b>R</b>olero</small></div>
+      <div class="col"><div class="l">C<i>.</i></div><small>de <b>C</b>ampañas</small></div>
+      <div class="col"><div class="l">O</div><small><b>O</b>SR</small></div>
+    </div>
+  </div>
+
+  <div class="botones">
+    <button id="sonido" type="button" title="Activar o quitar el sonido">🔇 Sonido</button>
+    <button id="saltar" type="button" title="Saltar la intro (Esc)">Saltar ›</button>
+  </div>
+  <div class="pie"><label><input id="nomas" type="checkbox"> No volver a mostrar la intro</label></div>
+
+<script>
+(() => {
+  const v = document.getElementById("v"), cols = [...document.querySelectorAll(".col")];
+  const siguiente = document.body.dataset.siguiente || "/";
+  const params = new URLSearchParams(location.search);
+  let yaSalio = false;
+
+  if (localStorage.getItem("orco_intro_off") === "1" && !params.has("forzar")) { location.replace(siguiente); return; }
+
+  function salir() {
+    if (yaSalio) return; yaSalio = true;
+    if (document.getElementById("nomas").checked) localStorage.setItem("orco_intro_off", "1");
+    document.body.classList.add("salida");
+    setTimeout(() => location.replace(siguiente), 900);
+  }
+
+  // Las letras entran con el vídeo: una cada 0,7 s a partir del segundo 6,3
+  const entradas = [6.3, 7.0, 7.7, 8.4];
+  v.addEventListener("timeupdate", () => cols.forEach((c, i) => { if (v.currentTime >= entradas[i]) c.classList.add("on"); }));
+  v.addEventListener("ended", () => { cols.forEach(c => c.classList.add("on")); setTimeout(salir, 1400); });
+
+  // Si el navegador no puede reproducir el vídeo, se enseña el título entero un momento y se continúa
+  function sinVideo() { if (yaSalio) return; cols.forEach(c => c.classList.add("on")); setTimeout(salir, 3500); }
+  v.addEventListener("error", sinVideo);
+  v.querySelector("source").addEventListener("error", sinVideo);
+  const p = v.play(); if (p && p.catch) p.catch(sinVideo);
+
+  const botSonido = document.getElementById("sonido");
+  botSonido.addEventListener("click", () => { v.muted = !v.muted; botSonido.textContent = v.muted ? "🔇 Sonido" : "🔊 Sonido"; });
+  document.getElementById("saltar").addEventListener("click", salir);
+  addEventListener("keydown", e => { if (["Escape", "Enter", " "].includes(e.key)) { e.preventDefault(); salir(); } });
+})();
+</script>
+</body>
+</html>

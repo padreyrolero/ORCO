@@ -92,6 +92,15 @@ def index():
     return redirect(url_for("views.master"))
 
 
+@bp.route("/intro")
+def intro():
+    """Vídeo de presentación al arrancar (run.sh lo abre); después continúa a la pantalla de inicio. ?forzar=1 lo muestra aunque se haya desactivado."""
+    siguiente = request.args.get("siguiente", "/")
+    if not siguiente.startswith("/") or siguiente.startswith("//"):
+        siguiente = "/"
+    return render_template("intro.html", siguiente=siguiente)
+
+
 @bp.route("/select-system")
 def select_system():
     return render_template("select_system.html", systems=get_all_systems())

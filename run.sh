@@ -1,7 +1,7 @@
 #!/bin/bash
 set -e
 
-URL="http://127.0.0.1:${PORT:-5001}/master"
+URL="http://127.0.0.1:${PORT:-5001}/intro"
 
 echo "--- Iniciando O.R.C.O. ---"
 

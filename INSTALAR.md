@@ -12,7 +12,8 @@ Necesitas **Python 3.10 o superior**. En un Mac, el Python que trae el sistema s
 - **Linux o Mac:** `./install.sh` y luego `./run.sh`
 - **Windows:** `install.bat` y luego `run.bat`
 
-Se abre el navegador en `http://127.0.0.1:5001/master`. La pantalla de jugadores está en `/player/screen`; ábrela en
+Se abre el navegador en `http://127.0.0.1:5001/intro` (un vídeo de presentación de unos 10 segundos; se salta con **Esc** y se puede
+desactivar con «No volver a mostrar»; para verlo otra vez, `/intro?forzar=1`) y después pasa a `/master`. La pantalla de jugadores está en `/player/screen`; ábrela en
 la tele o en un segundo monitor.
 
 ## Primer arranque: el ejemplo de Aethelgard
