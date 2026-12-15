@@ -1,4 +1,6 @@
 ---
+tipo: campaña
+mundo: Aethelgard
 hexmapa_grupos:
 - g1
 hexmapa_dia: 1

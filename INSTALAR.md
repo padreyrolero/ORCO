@@ -25,6 +25,10 @@ sus campañas; todos viven dentro de la carpeta madre (`ORCO_CAMPANAS` en `.env`
 - **＋ Nuevo mundo** crea la carpeta con su estructura y un primer mapa en blanco (tamaño, escala y terreno a tu gusto), y se abre
   para dibujarlo. Cada mundo guarda su sistema de juego en `MUNDO.md`.
 - Cualquier carpeta de dentro que tenga `Mapas/<nombre>-hex.json` se reconoce como mundo, así que puedes traer los tuyos copiando su carpeta.
+- **Campañas:** el botón **Campañas** de cada tarjeta lista las campañas del mundo (con sus grupos y su fecha) y crea otras. Varias
+  campañas pueden compartir mundo: cada una lleva su propio grupo en el mapa, su fecha y su diario. Una campaña es un `CAMPANA.md`; es de un
+  mundo si está dentro de su carpeta (normalmente en `Campañas/`) o si declara `mundo: Nombre` en su cabecera, aunque esté en otro sitio.
+- El módulo Campaña (las notas) trabaja sobre la carpeta del mundo activo.
 - Para volver a la pantalla de mundos, pulsa el nombre del mundo (🌍) arriba en la Mesa, o el nombre junto a «Mapa».
 
 ## Primer arranque: el ejemplo de Aethelgard
@@ -32,7 +36,7 @@ sus campañas; todos viven dentro de la carpeta madre (`ORCO_CAMPANAS` en `.env`
 Sin configurar nada, O.R.C.O. arranca con **datos de ejemplo** (carpeta `ejemplo/`):
 
 - **Mapa:** el continente de Aethelgard y El Gris, con el grupo de ejemplo en Saloburgo.
-- **Campaña:** «El vado de las sales», en Campaña → Partidas → AD&D.
+- **Campaña:** «El vado de las sales», dentro del mundo (botón **Campañas** de su tarjeta; las notas, en el módulo Campaña).
 - **Encuentros y bestiario:** las tablas de encuentros por terreno y el bestiario, para llevar encuentros a la Mesa.
 
 Prueba esto:

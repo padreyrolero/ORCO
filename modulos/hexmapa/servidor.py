@@ -629,9 +629,7 @@ def tablas_encuentros():
 
 def campanas():
     out = []
-    for ruta in sorted(PARTIDAS.rglob("CAMPANA.md")):
-        if any(p.lower().startswith("archivo") for p in ruta.relative_to(PARTIDAS).parts):
-            continue                                           # «Archivo 5e» y similares: campañas viejas
+    for ruta in (mundos.campanas_de(PARTIDAS, MUNDO) if MUNDO else []):
         fm = (leer_md(ruta) or ({}, ""))[0]
         out.append({"ruta": str(ruta.relative_to(PARTIDAS)), "nombre": ruta.parent.name, "obsidian": obsidian(ruta),
                     "diario": obsidian(ruta.parent / "Diario de viaje.md"),
@@ -644,6 +642,8 @@ def ruta_campana(rel: str) -> Path:
     ruta = (PARTIDAS / rel).resolve()
     if ruta.name != "CAMPANA.md" or PARTIDAS.resolve() not in ruta.parents or not ruta.is_file():
         raise ValueError("campaña no válida")
+    if MUNDO is None or ruta not in {c.resolve() for c in mundos.campanas_de(PARTIDAS, MUNDO)}:
+        raise ValueError("esa campaña no es de este mundo")
     return ruta
 
 
@@ -672,6 +672,43 @@ def escribir_campana(rel: str, cambios: dict):
     tmp.write_text(f"---\n{fm}\n---\n\n{cuerpo}", encoding="utf8")
     os.chmod(tmp, 0o664)
     os.replace(tmp, ruta)
+
+
+def crear_campana(nombre: str, grupo: str = "", descripcion: str = ""):
+    """Campaña nueva dentro del mundo activo (Campañas/<nombre>/CAMPANA.md) con un grupo propio en el centro de su primer mapa:
+    así varias campañas comparten mundo y cada una lleva su grupo, su fecha y su diario."""
+    if MUNDO is None:
+        raise ValueError("no hay ningún mundo activo")
+    carpeta = MUNDO["ruta"] / "Campañas" / mundos.nombre_de_carpeta(nombre)
+    if carpeta.exists():
+        raise ValueError("ya existe una campaña con ese nombre")
+    nombre = str(nombre).strip()
+    ids_grupo = []
+    with cerrojo:
+        d = estado["datos"]
+        raices = [m for m in d["mapas"] if not m.get("padre")]
+        if raices:
+            grupos = d.setdefault("grupos", [])
+            usados = {g["id"] for g in grupos}
+            n = 1
+            while f"g{n}" in usados:
+                n += 1
+            m = raices[0]
+            grupos.append({"id": f"g{n}", "nombre": (grupo or "").strip()[:60] or f"Grupo de {nombre}"[:60],
+                           "color": COLORES_GRUPO[len(grupos) % len(COLORES_GRUPO)], "mr": 12, "forzada": False,
+                           "mapa": m["uid"], "c": m["ancho"] // 2, "r": m["alto"] // 2})
+            ids_grupo = [f"g{n}"]
+            guardar()
+    cabecera = yaml.safe_dump({"tipo": "campaña", "mundo": MUNDO["nombre"], "hexmapa_grupos": ids_grupo, "hexmapa_dia": 1,
+                               "hexmapa_mes": 1, "hexmapa_clima": "temperate"}, allow_unicode=True, sort_keys=False)
+    cuerpo = f"---\n{cabecera}---\n\n# {nombre}\n\n{descripcion.strip()}\n\n## Premisa\n\n## Grupo\n\n## Sesiones\n- [ ] \n"
+    carpeta.mkdir(parents=True)
+    destino = carpeta / "CAMPANA.md"
+    tmp = destino.with_suffix(".tmp")
+    tmp.write_text(cuerpo, encoding="utf8")
+    os.chmod(tmp, 0o664)
+    os.replace(tmp, destino)
+    return {"ruta": str(destino.relative_to(PARTIDAS)), "nombre": carpeta.name, "grupos": ids_grupo}
 
 
 def apuntar_diario(texto: str, campana: str = ""):
@@ -728,7 +765,7 @@ class App(BaseHTTPRequestHandler):
                     return self.responder(400, {"error": str(e)})
                 f = indice_fichas().get((m["uid"], f"{c},{r}"))
                 ruta_md = f[0] if f else FICHAS / f"{m['prefijo']} {nombre_hex(c, r)}.md"
-                campana = ruta_md.relative_to(PARTIDAS).as_posix() if PARTIDAS in ruta_md.parents else ""   # para abrirla en O.R.C.O.
+                campana = ruta_md.relative_to(MUNDO["ruta"]).as_posix() if MUNDO["ruta"] in ruta_md.parents else ""   # para abrirla en O.R.C.O.
                 return self.responder(200, {"existe": bool(f), "nombre": ruta_md.stem, "obsidian": obsidian(ruta_md), "campana": campana,
                                             "frontmatter": f[1] if f else {}, "cuerpo": f[2] if f else ""})
         if ruta == "/api/campanas":

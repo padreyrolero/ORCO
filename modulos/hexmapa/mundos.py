@@ -100,6 +100,19 @@ def fijar_activo(id_: str) -> None:
     ESTADO.write_text(json.dumps({"id": id_}, ensure_ascii=False), encoding="utf-8")
 
 
+def campanas_de(raiz: Path, mundo: dict) -> list[Path]:
+    """Los CAMPANA.md de un mundo: los que declaran `mundo:` con su nombre (o id) y, si no declaran ninguno, los que están dentro de su carpeta."""
+    raiz, resultado = Path(raiz), []
+    for ruta in sorted(raiz.rglob("CAMPANA.md")):
+        partes = ruta.relative_to(raiz).parts
+        if any(p.lower().startswith("archivo") or p in IGNORADAS for p in partes):
+            continue                                           # «Archivo 5e» y similares: campañas viejas
+        declara = _frontmatter(ruta).get("mundo")
+        if (str(declara) in (mundo["nombre"], mundo["id"])) if declara is not None else (mundo["ruta"] in ruta.parents):
+            resultado.append(ruta)
+    return resultado
+
+
 def nombre_de_carpeta(nombre: str) -> str:
     """Un nombre de mundo válido como carpeta (sin barras, dos puntos ni caracteres que rompan en Windows)."""
     limpio = re.sub(r'[\\/:*?"<>|\x00-\x1f]', " ", str(nombre or ""))

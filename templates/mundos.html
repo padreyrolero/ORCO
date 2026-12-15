@@ -51,6 +51,14 @@
     .marcas label { display: flex; align-items: center; gap: 8px; text-transform: none; letter-spacing: 0; font-size: .92rem; margin: .5rem 0 0; }
     .pie { display: flex; justify-content: flex-end; gap: 10px; margin-top: 1.1rem; }
     .error { color: #ff8a6a; min-height: 1.2em; margin-top: .6rem; font-size: .9rem; }
+    .camp { padding: .7rem .8rem; margin: .5rem 0; border: 1px solid #4a3320; border-radius: 5px; background: rgba(0, 0, 0, .25); }
+    .camp b { font-size: 1.05rem; }
+    .camp .fila2 { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .chip { display: inline-flex; align-items: center; gap: 6px; margin: .3rem .6rem 0 0; font-size: .82rem; color: #e0d2a8; }
+    .chip i { width: 11px; height: 11px; border-radius: 50%; display: inline-block; border: 1px solid rgba(255, 255, 255, .5); }
+    .vacio { color: rgba(241, 228, 189, .6); font-size: .9rem; margin: .6rem 0; }
+    dialog.ancho { max-width: 640px; }
+    .nueva { margin-top: 1rem; padding-top: .8rem; border-top: 1px solid #4a3320; }
   </style>
 </head>
 <body>
@@ -64,6 +72,20 @@
     <p class="ruta">Los mundos viven en <code id="raiz">…</code></p>
     <div id="rejilla" class="rejilla"></div>
   </main>
+
+  <dialog id="dlgCamp" class="ancho">
+    <h3 id="campTitulo">Campañas</h3>
+    <div id="campLista"></div>
+    <form id="frmCamp" class="nueva">
+      <label for="campNombre">Nueva campaña</label>
+      <div class="fila">
+        <div><input id="campNombre" type="text" maxlength="60" required autocomplete="off" placeholder="Nombre de la campaña"></div>
+        <div><input id="campGrupo" type="text" maxlength="60" autocomplete="off" placeholder="Nombre de su grupo (opcional)"></div>
+      </div>
+      <div class="error" id="campError"></div>
+      <div class="pie"><button type="button" id="campCerrar">Cerrar</button><button class="fuerte" id="campCrear" type="submit">Crear campaña</button></div>
+    </form>
+  </dialog>
 
   <dialog id="dlg">
     <form id="frm" method="dialog">
@@ -123,7 +145,7 @@
     $("raiz").textContent = datos.raiz;
     const rejilla = $("rejilla"); rejilla.replaceChildren();
     for (const m of datos.mundos) {
-      const meta = [m.mapas + (m.mapas === 1 ? " mapa" : " mapas"), m.modificado ? "modificado " + hace(m.modificado) : ""].filter(Boolean).join(" · ");
+      const meta = [m.mapas + (m.mapas === 1 ? " mapa" : " mapas"), m.campanas + (m.campanas === 1 ? " campaña" : " campañas"), m.modificado ? "modificado " + hace(m.modificado) : ""].filter(Boolean).join(" · ");
       rejilla.append(el("article", { className: "tarjeta" + (m.id === datos.activo ? " activo" : "") },
         m.id === datos.activo ? el("span", { className: "insignia", textContent: "Activo" }) : "",
         el("h3", { textContent: m.nombre }),
@@ -132,6 +154,7 @@
         el("div", { className: "meta", textContent: meta }),
         el("div", { className: "acciones" },
           el("button", { className: "fuerte", textContent: "Entrar", onclick: () => entrar(m.id, "/master") }),
+          el("button", { textContent: "Campañas", title: "Las campañas de este mundo", onclick: () => abrirCampanas(m) }),
           el("button", { textContent: "Mapa", title: "Abrir directamente el mapa de este mundo", onclick: () => entrar(m.id, "/mapa/") }))));
     }
     const nuevo = el("article", { className: "tarjeta nuevo", tabIndex: 0, role: "button", onclick: abrirNuevo,
@@ -155,6 +178,40 @@
       pintar();
     } catch (e) { $("rejilla").replaceChildren(el("div", { className: "aviso", textContent: "No se pudieron leer los mundos: " + e.message })); }
   }
+
+  let mundoCamp = null;
+  const MESES_DIA = (c) => (c.dia ? "día " + c.dia + (c.mes ? ", mes " + c.mes : "") : "");
+  function pintarCampanas(lista) {
+    const caja = $("campLista"); caja.replaceChildren();
+    if (!lista.length) caja.append(el("p", { className: "vacio", textContent: "Este mundo aún no tiene campañas. Crea la primera abajo: lleva su propio grupo, su fecha y su diario." }));
+    for (const c of lista) {
+      caja.append(el("div", { className: "camp" },
+        el("div", { className: "fila2" }, el("b", { textContent: c.nombre }),
+          c.nota ? el("button", { textContent: "Notas", title: "Abrir la campaña en el módulo Campaña", onclick: () => { location.href = "/campana#" + encodeURIComponent(c.nota); } }) : ""),
+        el("div", {}, ...c.grupos.map(g => el("span", { className: "chip" }, el("i", { style: "background:" + g.color }), g.nombre)),
+          c.grupos.length ? "" : el("span", { className: "chip", textContent: "sin grupo" })),
+        el("div", { className: "meta", textContent: MESES_DIA(c) })));
+    }
+  }
+  async function abrirCampanas(m) {
+    try {
+      await api("/api/mundos/activar", { id: m.id });                  // para ver sus campañas, el mundo pasa a ser el activo
+      mundoCamp = m;
+      $("campTitulo").textContent = "Campañas de " + m.nombre; $("campError").textContent = ""; $("frmCamp").reset();
+      pintarCampanas((await api("/api/mundos/campanas")).campanas);
+      $("dlgCamp").showModal();
+    } catch (e) { alert("No se pudieron leer las campañas: " + e.message); }
+  }
+  $("campCerrar").onclick = () => { $("dlgCamp").close(); cargar(); };
+  $("dlgCamp").addEventListener("close", cargar);
+  $("frmCamp").onsubmit = async e => {
+    e.preventDefault(); $("campCrear").disabled = true; $("campError").textContent = "";
+    try {
+      const r = await api("/api/mundos/campanas/nueva", { nombre: $("campNombre").value, grupo: $("campGrupo").value });
+      $("frmCamp").reset(); pintarCampanas(r.campanas);
+    } catch (err) { $("campError").textContent = err.message; }
+    $("campCrear").disabled = false;
+  };
 
   $("cancelar").onclick = () => $("dlg").close();
   $("frm").onsubmit = async e => {

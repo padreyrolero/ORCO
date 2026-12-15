@@ -98,9 +98,11 @@ def main():
     (aeth / "Bestiario/bestiario_es.json").write_text(json.dumps(propias, ensure_ascii=False, indent=2), encoding="utf-8")
     shutil.copytree(Path(__file__).parent / "ejemplo_extra/Bestiario", aeth / "Bestiario", dirs_exist_ok=True)   # plantilla y LEEME
 
-    camp = DESTINO / "AD&D/Ejemplo - El vado de las sales"
+    camp = aeth / "Campañas/El vado de las sales"
     camp.mkdir(parents=True)
     (camp / "CAMPANA.md").write_text("""---
+tipo: campaña
+mundo: Aethelgard
 hexmapa_grupos:
 - g1
 hexmapa_dia: 1

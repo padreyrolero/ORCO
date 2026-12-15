@@ -32,6 +32,9 @@ PLANTILLAS = {
 
 
 def raiz() -> Path:
+    from modulos.hexmapa import servidor as hexmapa
+    if hexmapa.MUNDO:                                          # las notas son las del mundo activo
+        return Path(hexmapa.MUNDO["ruta"]).resolve()
     ruta = current_app.config.get("ORCO_CAMPANAS") or os.environ.get("ORCO_CAMPANAS") or os.environ.get("VAULT_PARTIDAS", "")
     if not ruta or not Path(ruta).is_dir():
         abort(503, "Falta ORCO_CAMPANAS en .env (la carpeta de campañas)")

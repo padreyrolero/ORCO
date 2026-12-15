@@ -3,6 +3,8 @@
   GET  /api/mundos           {activo, raiz, sistemas, mundos: [{id, nombre, sistema, descripcion}]}
   POST /api/mundos/activar   {id}: el Mapa, el bestiario y el sistema de juego pasan a ser los de ese mundo
   POST /api/mundos/nuevo     {nombre, sistema, descripcion, ancho, alto, millas, terreno, titulo?}: crea carpeta + mapa y lo activa
+  GET  /api/mundos/campanas  las campañas del mundo activo (con sus grupos, fecha y la nota para abrirla en Campaña)
+  POST /api/mundos/campanas/nueva  {nombre, grupo?, descripcion?}: campaña nueva en el mundo, con un grupo propio en su mapa
   GET  /mundos               la pantalla de inicio (elegir o crear un mundo)
 El mundo activo es uno solo para todos los dispositivos conectados (Mesa, Mapa, pantalla de jugadores).
 """
@@ -31,7 +33,7 @@ def _n_mapas(datos) -> int:
 
 def _vista(m: dict) -> dict:
     return {"id": m["id"], "nombre": m["nombre"], "sistema": m["sistema"], "sistema_nombre": mundos.SISTEMAS.get(m["sistema"], m["sistema"]),
-            "descripcion": m["descripcion"], "mapas": _n_mapas(m["datos"]),
+            "descripcion": m["descripcion"], "mapas": _n_mapas(m["datos"]), "campanas": len(mundos.campanas_de(hexmapa.PARTIDAS, m)),
             "modificado": m["datos"].stat().st_mtime if m["datos"].exists() else None}
 
 
@@ -68,6 +70,37 @@ def nuevo():
         return jsonify({"error": str(e)}), 400
     _activar(m)
     return jsonify({"ok": True, "activo": m["id"], "mundo": _vista(m)}), 201
+
+
+def _campanas() -> list[dict]:
+    """Las campañas del mundo activo, con los grupos que juegan en cada una (nombre y color) y la nota para abrirla en Campaña."""
+    base = hexmapa.MUNDO["ruta"]
+    grupos = {g["id"]: g for g in ((hexmapa.estado["datos"] or {}).get("grupos") or [])}
+    salida = []
+    for c in hexmapa.campanas():
+        absoluta = hexmapa.PARTIDAS / c["ruta"]
+        salida.append({"ruta": c["ruta"], "nombre": c["nombre"], "dia": c["dia"], "mes": c["mes"], "clima": c["clima"],
+                       "nota": absoluta.relative_to(base).as_posix() if base in absoluta.parents else None,
+                       "grupos": [{"id": g, "nombre": grupos.get(g, {}).get("nombre", g), "color": grupos.get(g, {}).get("color", "#888")}
+                                  for g in c["grupos"]]})
+    return salida
+
+
+@bp.get("/campanas")
+def campanas():
+    if not hexmapa.MUNDO:
+        return jsonify({"error": "no hay ningún mundo activo"}), 409
+    return jsonify({"mundo": hexmapa.MUNDO["nombre"], "campanas": _campanas()})
+
+
+@bp.post("/campanas/nueva")
+def campana_nueva():
+    d = request.get_json(silent=True) or {}
+    try:
+        hexmapa.crear_campana(str(d.get("nombre", "")), str(d.get("grupo", "")), str(d.get("descripcion", "")))
+    except (ValueError, KeyError, TypeError) as e:
+        return jsonify({"error": str(e)}), 400
+    return jsonify({"ok": True, "campanas": _campanas()}), 201
 
 
 @pagina.get("/mundos")
