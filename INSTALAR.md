@@ -16,6 +16,17 @@ Se abre el navegador en `http://127.0.0.1:5001/intro` (un vídeo de presentació
 desactivar con «No volver a mostrar»; para verlo otra vez, `/intro?forzar=1`) y después pasa a `/master`. La pantalla de jugadores está en `/player/screen`; ábrela en
 la tele o en un segundo monitor.
 
+## Mundos
+
+Tras la intro aparece la **pantalla de mundos**. Un mundo es una carpeta con su propio mapa, sus tablas de encuentros, su bestiario y
+sus campañas; todos viven dentro de la carpeta madre (`ORCO_CAMPANAS` en `.env`, por defecto `ejemplo/Partidas`).
+
+- **Entrar** abre la Mesa con ese mundo; **Mapa** abre directamente su mapa.
+- **＋ Nuevo mundo** crea la carpeta con su estructura y un primer mapa en blanco (tamaño, escala y terreno a tu gusto), y se abre
+  para dibujarlo. Cada mundo guarda su sistema de juego en `MUNDO.md`.
+- Cualquier carpeta de dentro que tenga `Mapas/<nombre>-hex.json` se reconoce como mundo, así que puedes traer los tuyos copiando su carpeta.
+- Para volver a la pantalla de mundos, pulsa el nombre del mundo (🌍) arriba en la Mesa, o el nombre junto a «Mapa».
+
 ## Primer arranque: el ejemplo de Aethelgard
 
 Sin configurar nada, O.R.C.O. arranca con **datos de ejemplo** (carpeta `ejemplo/`):

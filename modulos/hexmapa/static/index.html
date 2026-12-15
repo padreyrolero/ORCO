@@ -2292,7 +2292,11 @@ async function cargar(mantenerVista) {
   version = P.version; elegirGrupo();
   if (P.mundo) {                                            // el nombre del mundo activo, en vez de uno fijo
     document.title = (JUGADORES ? "Jugadores" : "Mapa") + " · " + P.mundo.nombre;
-    const sp = document.querySelector(".marca span"); if (sp) sp.textContent = location.pathname.startsWith("/mapa") ? "Mapa · " + P.mundo.nombre : P.mundo.nombre;
+    const sp = document.querySelector(".marca span");
+    if (sp && location.pathname.startsWith("/mapa")) {          // el nombre del mundo lleva a la pantalla de mundos
+      sp.textContent = "Mapa · " + P.mundo.nombre; sp.title = "Cambiar de mundo"; sp.style.textDecoration = "underline dotted";
+      sp.onclick = e => { e.stopPropagation(); location.href = "/mundos"; };
+    } else if (sp) sp.textContent = P.mundo.nombre;
   }
   try { CAMPS = (await (await fetch("api/campanas")).json()).campanas; } catch { CAMPS = []; }
   let uid = M ? M.uid : null; if (uid === null) { try { uid = Number(localStorage.getItem("hexmapa.mapa")); } catch {} }

@@ -91,6 +91,7 @@ def main():
     for f in sorted((origen / "Encuentros").glob("*.md")):
         (aeth / "Encuentros" / f.name).write_text(sustituir(f.read_text(encoding="utf-8")), encoding="utf-8")
     (aeth / "Bestiario").mkdir()
+    (aeth / "MUNDO.md").write_text("---\nnombre: Aethelgard\nsistema: adnd2e\ndescripcion: Un continente de niebla, sal y fortines al borde de lo desconocido. Mundo de ejemplo de O.R.C.O.\n---\n\n# Aethelgard\n\nMundo de ejemplo: mapa del continente y de El Gris, tablas de encuentros por terreno y criaturas propias.\nCámbialo, bórralo o úsalo de plantilla para crear el tuyo.\n", encoding="utf-8")
     # Solo las criaturas originales de Aethelgard: las de manuales comerciales no se publican (ver tools/ejemplo_extra/Bestiario/LEEME.md).
     propias = json.loads((origen / "Bestiario/bestiario_es.json").read_text(encoding="utf-8"))
     propias = [c for c in propias if c["nombre"] in CRIATURAS_PROPIAS]

@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>O.R.C.O. · Mundos</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; }
+    body { font-family: Georgia, "Times New Roman", serif; color: #f1e4bd; background: #0b0806;
+           background-image: linear-gradient(rgba(8, 6, 4, .78), rgba(8, 6, 4, .92)), url("{{ url_for('static', filename='intro/orco-intro-poster.jpg') }}");
+           background-size: cover; background-position: center; background-attachment: fixed; }
+    header { text-align: center; padding: clamp(1.4rem, 5vh, 3rem) 1rem 0; }
+    h1 { margin: 0; font-size: clamp(2.6rem, 8vw, 5rem); letter-spacing: .06em; text-shadow: 0 0 26px rgba(230, 120, 40, .45), 0 3px 14px #000; }
+    h1 i { color: #c33b24; font-style: normal; }
+    .sub { margin: .3rem 0 0; font-size: clamp(.7rem, 1.6vw, .95rem); letter-spacing: .22em; text-transform: uppercase; color: #d8c79a; }
+    main { max-width: 1100px; margin: 0 auto; padding: 1.6rem 1.2rem 4rem; }
+    h2 { font-size: 1.25rem; font-weight: 400; letter-spacing: .08em; margin: 1.2rem 0 .3rem; color: #e8d9ae; }
+    .ruta { margin: 0 0 1.2rem; font-size: .82rem; color: rgba(241, 228, 189, .6); }
+    code { font-family: ui-monospace, Menlo, Consolas, monospace; color: #ffb08a; }
+    .rejilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 16px; }
+    .tarjeta { position: relative; display: flex; flex-direction: column; gap: .5rem; padding: 1.1rem 1.1rem 1rem; min-height: 190px;
+               background: rgba(22, 15, 10, .84); border: 1px solid #6b4a2a; border-radius: 6px; box-shadow: 0 6px 22px rgba(0, 0, 0, .5);
+               transition: transform .15s ease, border-color .15s ease; }
+    .tarjeta:hover { transform: translateY(-2px); border-color: #c8902a; }
+    .tarjeta.activo { border-color: #c33b24; box-shadow: 0 0 0 1px #c33b24, 0 6px 22px rgba(0, 0, 0, .5); }
+    .tarjeta h3 { margin: 0; font-size: 1.45rem; font-weight: 700; padding-right: 4.5rem; }
+    .insignia { position: absolute; top: .9rem; right: .9rem; font-size: .68rem; letter-spacing: .14em; text-transform: uppercase;
+                background: #c33b24; color: #fff; padding: 2px 8px; border-radius: 3px; }
+    .sistema { font-size: .78rem; letter-spacing: .14em; text-transform: uppercase; color: #d8a860; }
+    .desc { margin: 0; font-size: .92rem; line-height: 1.4; color: #e0d2a8; flex: 1; }
+    .meta { font-size: .76rem; color: rgba(241, 228, 189, .55); }
+    .acciones { display: flex; gap: 8px; margin-top: .3rem; }
+    button { font: inherit; cursor: pointer; border-radius: 4px; padding: 8px 14px; border: 1px solid rgba(241, 228, 189, .35); background: rgba(0, 0, 0, .35); color: #f1e4bd; }
+    button:hover { background: rgba(195, 59, 36, .55); }
+    button.fuerte { background: #c33b24; border-color: #c33b24; color: #fff; font-weight: 700; flex: 1; }
+    button.fuerte:hover { background: #d9482e; }
+    .nuevo { align-items: center; justify-content: center; text-align: center; border-style: dashed; cursor: pointer; color: #d8c79a; }
+    .nuevo .mas { font-size: 2.6rem; line-height: 1; color: #c8902a; }
+    .aviso { text-align: center; color: #ffb08a; padding: 1rem; }
+
+    dialog { max-width: 520px; width: calc(100% - 2rem); border: 1px solid #6b4a2a; border-radius: 8px; padding: 1.3rem 1.4rem;
+             background: #1b130d; color: #f1e4bd; font-family: inherit; box-shadow: 0 20px 60px rgba(0, 0, 0, .8); }
+    dialog::backdrop { background: rgba(0, 0, 0, .7); }
+    dialog h3 { margin: 0 0 .8rem; font-size: 1.4rem; }
+    label { display: block; margin: .7rem 0 .2rem; font-size: .8rem; letter-spacing: .08em; text-transform: uppercase; color: #d8c79a; }
+    input[type=text], input[type=number], select, textarea { width: 100%; padding: 8px 10px; font: inherit; color: #f1e4bd; background: #0e0a07;
+                                                              border: 1px solid #6b4a2a; border-radius: 4px; }
+    textarea { min-height: 64px; resize: vertical; }
+    .fila { display: flex; gap: 10px; } .fila > div { flex: 1; }
+    .marcas label { display: flex; align-items: center; gap: 8px; text-transform: none; letter-spacing: 0; font-size: .92rem; margin: .5rem 0 0; }
+    .pie { display: flex; justify-content: flex-end; gap: 10px; margin-top: 1.1rem; }
+    .error { color: #ff8a6a; min-height: 1.2em; margin-top: .6rem; font-size: .9rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>O<i>.</i>R<i>.</i>C<i>.</i>O</h1>
+    <p class="sub">Organizador Rolero de Campañas OSR</p>
+  </header>
+
+  <main>
+    <h2>Elige un mundo</h2>
+    <p class="ruta">Los mundos viven en <code id="raiz">…</code></p>
+    <div id="rejilla" class="rejilla"></div>
+  </main>
+
+  <dialog id="dlg">
+    <form id="frm" method="dialog">
+      <h3>Nuevo mundo</h3>
+      <label for="nombre">Nombre</label>
+      <input id="nombre" type="text" maxlength="60" required autocomplete="off" placeholder="Aethelgard, Tierras Rotas…">
+      <label for="sistema">Sistema de juego</label>
+      <select id="sistema"></select>
+      <label for="descripcion">Descripción (opcional)</label>
+      <textarea id="descripcion" maxlength="300" placeholder="Una línea sobre el mundo"></textarea>
+      <label>Primer mapa</label>
+      <div class="fila">
+        <div><input id="ancho" type="number" min="4" max="200" value="60" title="Ancho en hexágonos"><small>ancho (hex)</small></div>
+        <div><input id="alto" type="number" min="4" max="200" value="40" title="Alto en hexágonos"><small>alto (hex)</small></div>
+        <div><input id="millas" type="number" min="0.05" max="500" step="any" value="12" title="Millas por hexágono"><small>millas por hex</small></div>
+      </div>
+      <label for="terreno">Terreno de partida</label>
+      <select id="terreno"></select>
+      <div class="marcas">
+        <label><input id="borde" type="checkbox" checked> Rodear de mar</label>
+        <label><input id="niebla" type="checkbox"> Cubrir todo con niebla (mapa por explorar)</label>
+      </div>
+      <div class="error" id="error"></div>
+      <div class="pie"><button type="button" id="cancelar">Cancelar</button><button class="fuerte" id="crear" type="submit">Crear mundo</button></div>
+    </form>
+  </dialog>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const rel = new Intl.RelativeTimeFormat("es", { numeric: "auto" });
+  let datos = null;
+
+  function hace(seg) {
+    if (!seg) return "";
+    const d = (Date.now() / 1000 - seg);
+    for (const [u, n] of [["day", 86400], ["hour", 3600], ["minute", 60]]) if (d >= n) return rel.format(-Math.floor(d / n), u);
+    return "ahora mismo";
+  }
+  function el(tag, props = {}, ...hijos) {
+    const e = Object.assign(document.createElement(tag), props);
+    hijos.flat().forEach(h => e.append(h));
+    return e;
+  }
+  async function api(ruta, cuerpo) {
+    const r = await fetch(ruta, cuerpo ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cuerpo) } : {});
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || ("Error " + r.status));
+    return j;
+  }
+  async function entrar(id, destino) {
+    try { await api("/api/mundos/activar", { id }); location.href = destino; }
+    catch (e) { alert("No se pudo abrir el mundo: " + e.message); }
+  }
+
+  function pintar() {
+    $("raiz").textContent = datos.raiz;
+    const rejilla = $("rejilla"); rejilla.replaceChildren();
+    for (const m of datos.mundos) {
+      const meta = [m.mapas + (m.mapas === 1 ? " mapa" : " mapas"), m.modificado ? "modificado " + hace(m.modificado) : ""].filter(Boolean).join(" · ");
+      rejilla.append(el("article", { className: "tarjeta" + (m.id === datos.activo ? " activo" : "") },
+        m.id === datos.activo ? el("span", { className: "insignia", textContent: "Activo" }) : "",
+        el("h3", { textContent: m.nombre }),
+        el("div", { className: "sistema", textContent: m.sistema_nombre }),
+        el("p", { className: "desc", textContent: m.descripcion || "Sin descripción." }),
+        el("div", { className: "meta", textContent: meta }),
+        el("div", { className: "acciones" },
+          el("button", { className: "fuerte", textContent: "Entrar", onclick: () => entrar(m.id, "/master") }),
+          el("button", { textContent: "Mapa", title: "Abrir directamente el mapa de este mundo", onclick: () => entrar(m.id, "/mapa/") }))));
+    }
+    const nuevo = el("article", { className: "tarjeta nuevo", tabIndex: 0, role: "button", onclick: abrirNuevo,
+                                  onkeydown: e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); abrirNuevo(); } } },
+      el("div", { className: "mas", textContent: "＋" }), el("div", { textContent: datos.mundos.length ? "Nuevo mundo" : "Crear mi primer mundo" }));
+    rejilla.append(nuevo);
+  }
+
+  function abrirNuevo() {
+    $("error").textContent = "";
+    $("frm").reset();
+    $("dlg").showModal(); $("nombre").focus();
+  }
+
+  async function cargar() {
+    try {
+      datos = await api("/api/mundos");
+      $("sistema").replaceChildren(...Object.entries(datos.sistemas).map(([k, v]) => el("option", { value: k, textContent: v })));
+      $("terreno").replaceChildren(...Object.entries(datos.terrenos).sort((a, b) => a[1].localeCompare(b[1], "es"))
+                                  .map(([k, v]) => el("option", { value: k, textContent: v, selected: k === "grassland" })));
+      pintar();
+    } catch (e) { $("rejilla").replaceChildren(el("div", { className: "aviso", textContent: "No se pudieron leer los mundos: " + e.message })); }
+  }
+
+  $("cancelar").onclick = () => $("dlg").close();
+  $("frm").onsubmit = async e => {
+    e.preventDefault();
+    $("crear").disabled = true; $("error").textContent = "";
+    try {
+      await api("/api/mundos/nuevo", { nombre: $("nombre").value, sistema: $("sistema").value, descripcion: $("descripcion").value,
+        ancho: Number($("ancho").value), alto: Number($("alto").value), millas: Number($("millas").value), terreno: $("terreno").value,
+        borde: $("borde").checked, niebla: $("niebla").checked });
+      location.href = "/mapa/";                                    // el mundo nuevo se estrena dibujando
+    } catch (err) { $("error").textContent = err.message; $("crear").disabled = false; }
+  };
+  cargar();
+})();
+</script>
+</body>
+</html>

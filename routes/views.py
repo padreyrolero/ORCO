@@ -89,7 +89,7 @@ def _reindex_grimoire_file(file_type: str, slug: str, dir_path: str, system_id: 
 
 @bp.route("/")
 def index():
-    return redirect(url_for("views.master"))
+    return redirect(url_for("mundos_pagina.pantalla"))          # la pantalla de inicio: elegir o crear un mundo
 
 
 @bp.route("/intro")

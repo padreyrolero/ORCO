@@ -37,7 +37,7 @@ from routes.api_prepared_media import bp as api_prepared_media_bp
 from routes.api_table import bp as api_table_bp
 from routes.campana import bp as campana_bp
 from routes.mapa import bp as mapa_bp
-from routes.mundos import bp as mundos_bp
+from routes.mundos import bp as mundos_bp, pagina as mundos_pagina_bp
 from routes.orco import bp as orco_bp
 
 
@@ -78,9 +78,16 @@ def create_app():
     app.register_blueprint(campana_bp)
     app.register_blueprint(mapa_bp)
     app.register_blueprint(mundos_bp)
+    app.register_blueprint(mundos_pagina_bp)
     app.register_blueprint(orco_bp)
 
     db.init_app(app)
+
+    @app.context_processor
+    def _mundo_activo():                                         # el mundo en el que se está, disponible en todas las plantillas
+        from modulos.hexmapa import servidor as hexmapa
+        return {"mundo_activo": hexmapa.MUNDO}
+
     return app
 
 

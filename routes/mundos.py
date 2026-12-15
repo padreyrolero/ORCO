@@ -3,19 +3,36 @@
   GET  /api/mundos           {activo, raiz, sistemas, mundos: [{id, nombre, sistema, descripcion}]}
   POST /api/mundos/activar   {id}: el Mapa, el bestiario y el sistema de juego pasan a ser los de ese mundo
   POST /api/mundos/nuevo     {nombre, sistema, descripcion, ancho, alto, millas, terreno, titulo?}: crea carpeta + mapa y lo activa
+  GET  /mundos               la pantalla de inicio (elegir o crear un mundo)
 El mundo activo es uno solo para todos los dispositivos conectados (Mesa, Mapa, pantalla de jugadores).
 """
-from flask import Blueprint, jsonify, request
+import json
+
+from flask import Blueprint, jsonify, render_template, request
 
 from database.services.system_state_service import set_active_system_id
 from modulos.hexmapa import mundos, servidor as hexmapa
 
 bp = Blueprint("mundos", __name__, url_prefix="/api/mundos")
+pagina = Blueprint("mundos_pagina", __name__)
+_mapas_cache: dict = {}                              # fichero → (mtime, nº de mapas raíz)
+
+
+def _n_mapas(datos) -> int:
+    try:
+        mtime = datos.stat().st_mtime
+        if _mapas_cache.get(datos, (None,))[0] != mtime:
+            raiz = [m for m in json.loads(datos.read_text(encoding="utf-8")).get("mapas", []) if not m.get("padre")]
+            _mapas_cache[datos] = (mtime, len(raiz))
+        return _mapas_cache[datos][1]
+    except (OSError, ValueError):
+        return 0
 
 
 def _vista(m: dict) -> dict:
     return {"id": m["id"], "nombre": m["nombre"], "sistema": m["sistema"], "sistema_nombre": mundos.SISTEMAS.get(m["sistema"], m["sistema"]),
-            "descripcion": m["descripcion"]}
+            "descripcion": m["descripcion"], "mapas": _n_mapas(m["datos"]),
+            "modificado": m["datos"].stat().st_mtime if m["datos"].exists() else None}
 
 
 def _activar(m: dict) -> None:
@@ -27,7 +44,7 @@ def _activar(m: dict) -> None:
 @bp.get("")
 def listar():
     return jsonify({"activo": hexmapa.MUNDO["id"] if hexmapa.MUNDO else None, "raiz": str(hexmapa.PARTIDAS),
-                    "sistemas": mundos.SISTEMAS, "mundos": [_vista(m) for m in mundos.listar(hexmapa.PARTIDAS)]})
+                    "sistemas": mundos.SISTEMAS, "terrenos": hexmapa.TERRENOS, "mundos": [_vista(m) for m in mundos.listar(hexmapa.PARTIDAS)]})
 
 
 @bp.post("/activar")
@@ -45,8 +62,15 @@ def nuevo():
     try:
         m = hexmapa.crear_mundo(str(d.get("nombre", "")), str(d.get("sistema") or mundos.SISTEMA_DEFECTO), str(d.get("descripcion", "")),
                                 {"ancho": d.get("ancho", 60), "alto": d.get("alto", 40), "millas": d.get("millas", 12),
-                                 "terreno": d.get("terreno", "grassland"), "titulo": str(d.get("titulo", "")), "borde": bool(d.get("borde"))})
+                                 "terreno": d.get("terreno", "grassland"), "titulo": str(d.get("titulo", "")), "borde": bool(d.get("borde")),
+                                 "niebla": bool(d.get("niebla"))})
     except (ValueError, KeyError, TypeError) as e:
         return jsonify({"error": str(e)}), 400
     _activar(m)
     return jsonify({"ok": True, "activo": m["id"], "mundo": _vista(m)}), 201
+
+
+@pagina.get("/mundos")
+def pantalla():
+    """La pantalla de inicio: elegir un mundo o crear uno. Es lo que sale después de la intro."""
+    return render_template("mundos.html")
