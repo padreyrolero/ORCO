@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="es" data-modo="{{ orco_modo }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sistema · O.R.C.O.</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/orco.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/sistema.css') }}">
+</head>
+<body>
+{% set orco_activo = "sistema" %}{% include "layout/orco_barra.html" %}
+
+<aside id="secciones" aria-label="Partes del sistema">
+  <div class="cab"><span>Sistema de <b>{{ mundo.nombre if mundo else "—" }}</b></span></div>
+  <p class="nota" id="sisNombre"></p>
+  <nav id="indice"></nav>
+</aside>
+
+<main id="hoja">
+  <header class="cabeza">
+    <h1 id="titulo">Sistema</h1>
+    <span id="cambios" class="cambios" role="status"></span>
+    <button id="guardar" class="accion" disabled title="Guardar el sistema del mundo (Ctrl+S)"><i data-i="save"></i>Guardar</button>
+  </header>
+  <div id="aviso" class="aviso" hidden></div>
+  <div id="contenido" class="contenido"></div>
+</main>
+
+<aside id="vista" aria-label="Vista previa">
+  <div class="cab"><span>Vista previa</span></div>
+  <div id="previa"></div>
+</aside>
+
+<dialog id="dlg">
+  <h2 id="dlgTitulo"></h2>
+  <div id="dlgTexto"></div>
+  <div class="pie"><button id="dlgNo" class="celda">Cancelar</button><button id="dlgSi" class="accion">Aceptar</button></div>
+</dialog>
+
+<script src="{{ url_for('static', filename='js/orco-iconos.js') }}"></script>
+<script src="{{ url_for('static', filename='js/orco-tema.js') }}"></script>
+<script src="{{ url_for('static', filename='js/sistema.js') }}"></script>
+</body>
+</html>

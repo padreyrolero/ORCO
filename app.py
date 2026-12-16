@@ -40,6 +40,7 @@ from routes.mapa import bp as mapa_bp
 from routes.mundos import bp as mundos_bp, pagina as mundos_pagina_bp
 from routes.orco import bp as orco_bp
 from routes.red import bp as red_bp
+from routes.sistema import bp as sistema_bp
 
 
 def create_app():
@@ -82,6 +83,7 @@ def create_app():
     app.register_blueprint(mundos_pagina_bp)
     app.register_blueprint(orco_bp)
     app.register_blueprint(red_bp)
+    app.register_blueprint(sistema_bp)
 
     db.init_app(app)
 
