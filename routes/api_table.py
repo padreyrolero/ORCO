@@ -7,7 +7,7 @@ from database.services.character_service import get_character
 from database.services.system_state_service import get_active_system_id
 from systems.registry import get_system
 from utils.dice import DiceError, parse_and_roll
-from utils.markdown_content import get_markdown_detail
+from systems import fichas
 from utils.sheet_summary import summarize
 from utils.table_state import add_roll, drop_presence, get_presence, get_rolls, touch_presence
 
@@ -110,12 +110,11 @@ def api_sheet(char_id: int):
     if not ch:
         return jsonify({"success": False}), 404
     system_id = get_active_system_id()
-    res = get_system(system_id)["resources"]
+    system = get_system(system_id)
     is_monster = ch.type_character == "monster"
-    dir_path = res.get("monsters") if is_monster else res.get("players")
     meta = None
-    if ch.monster_slug and dir_path:
-        meta, _html = get_markdown_detail(dir_path, ch.monster_slug)
+    if ch.monster_slug:                                          # criatura: la del mundo, si no la del grimorio
+        meta = fichas.criatura(system, ch.monster_slug)[0] if is_monster else fichas.jugador(system, ch.monster_slug)
     if not meta:
         return jsonify({"success": True, "sheet": None, "system": system_id})
     return jsonify({"success": True, "system": system_id, "sheet": summarize(system_id, meta, is_monster)})

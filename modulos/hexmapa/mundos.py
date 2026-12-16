@@ -27,7 +27,7 @@ SISTEMAS = {"adnd2e": "AD&D 2.ª edición"}          # sin O.R.C.O.; con él, lo
 SISTEMA_DEFECTO = "adnd2e"
 PROFUNDIDAD = 3                                      # hasta cuántos niveles de carpetas por debajo de la madre se buscan mundos
 IGNORADAS = {".obsidian", ".trash", ".git", "__pycache__", "node_modules"}
-SUBCARPETAS = ("Mapas", "Mapas/Fichas", "Encuentros", "Bestiario", "Campañas")
+SUBCARPETAS = ("Mapas", "Mapas/Fichas", "Encuentros", "Bestiario", "PJ", "PNJ", "Campañas")
 ESTADO = Path(__file__).resolve().parents[2] / "instance" / "mundo_activo.json"
 
 
@@ -60,6 +60,24 @@ def asegurar_sistema(mundo: dict, raiz: Path | None = None) -> None:
             print(f"O.R.C.O.: no hay en la biblioteca un sistema «{mundo['sistema']}» para copiar en {mundo['ruta']}")
     except OSError as e:
         print(f"O.R.C.O.: no se pudo copiar el sistema en {mundo['ruta']}: {e}")
+
+
+def migrar_bestiario(mundo: dict, raiz: Path | None = None) -> None:
+    """Si el Bestiario/ del mundo solo tiene el JSON de antes, crea un .md por criatura (una vez; el JSON se queda)."""
+    if _sistemas is None or not mundo:
+        return
+    from systems import bestiario
+    sistema = _sistemas.del_mundo(mundo["ruta"]) or _sistemas.biblioteca(raiz).get(mundo["sistema"])
+    if not sistema:
+        return
+    hoja = sistema["sheets"]["criatura"]
+    try:
+        n = bestiario.migrar(mundo["ruta"] / hoja["folder"], hoja)
+    except OSError as e:
+        print(f"O.R.C.O.: no se pudo pasar el bestiario de {mundo['nombre']} a fichas: {e}", flush=True)
+        return
+    if n:
+        print(f"O.R.C.O.: bestiario de {mundo['nombre']}: {n} criaturas pasadas del JSON a fichas .md", flush=True)
 
 
 def nombre_sistema(mundo: dict, raiz: Path | None = None) -> str:
@@ -261,7 +279,6 @@ def crear(raiz: Path, nombre: str, sistema: str = SISTEMA_DEFECTO, descripcion: 
     cabecera = yaml.safe_dump({"nombre": str(nombre).strip(), "sistema": sistema, "descripcion": descripcion.strip()},
                               allow_unicode=True, sort_keys=False)
     (carpeta / "MUNDO.md").write_text(f"---\n{cabecera}---\n\n# {str(nombre).strip()}\n\nNotas del mundo.\n", encoding="utf-8")
-    (carpeta / "Bestiario/bestiario_es.json").write_text("[]\n", encoding="utf-8")
     (carpeta / "Calendario.json").write_text(json.dumps(CALENDARIO_GREGORIANO, ensure_ascii=False, indent=1), encoding="utf-8")
     (carpeta / "Mapas" / f"{carpeta.name}-hex.json").write_text(
         json.dumps({"formato": "hexmapa/2", "siguiente_uid": 0, "mapas": [], "grupos": []}, separators=(",", ":")), encoding="utf-8")

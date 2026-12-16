@@ -34,9 +34,14 @@ def _mundo_activo():
         return None
 
 
-def _completar(sistema: dict) -> dict:
+def _completar(sistema: dict, mundo: dict | None = None) -> dict:
     # Lo que depende del .env y no del sistema: la carpeta de campañas por defecto del vault (heredado de Pantallasistemas).
     sistema["vault_partidas_path"] = _vault_partidas_sub("AD&D") if sistema["id"] == "adnd2e" else ""
+    # Con un mundo activo, las fichas (PJ, PNJ, criaturas) son las de su carpeta: un .md por ficha en PJ/, PNJ/, Bestiario/…
+    sistema["world_dirs"] = {}
+    if mundo:
+        sistema["world_dirs"] = {tipo: str(mundo["ruta"] / h["folder"]) for tipo, h in sistema["sheets"].items()}
+        sistema["resources"]["players"] = sistema["world_dirs"]["pj"]
     return sistema
 
 
@@ -46,11 +51,12 @@ def get_system(system_id: str) -> dict:
     if mundo:
         propio = cargador.del_mundo(mundo["ruta"])
         if propio and propio["id"] == system_id:
-            return _completar(propio)
+            return _completar(propio, mundo)
     biblioteca = cargador.biblioteca(_raiz_mundos())
     if not biblioteca:
         raise RuntimeError(f"No hay ningún sistema de juego en {cargador.SERIE}: falta la carpeta «sistemas» de O.R.C.O.")
-    return _completar(biblioteca.get(system_id) or biblioteca.get(DEFAULT_SYSTEM) or next(iter(biblioteca.values())))
+    sistema = biblioteca.get(system_id) or biblioteca.get(DEFAULT_SYSTEM) or next(iter(biblioteca.values()))
+    return _completar(sistema, mundo if mundo and mundo.get("sistema") == sistema["id"] else None)
 
 
 def get_all_systems() -> list[dict]:

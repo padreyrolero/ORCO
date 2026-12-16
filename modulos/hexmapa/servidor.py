@@ -82,6 +82,7 @@ def usar_mundo(m):
             DATOS = FICHAS = ARTE = ENCUENTROS = DIARIO = None
             return
         mundos.asegurar_sistema(m, PARTIDAS)          # cada mundo juega con su copia del sistema (Sistema/)
+        mundos.migrar_bestiario(m, PARTIDAS)          # y sus criaturas son .md (el JSON de Foundry de antes, se pasa una vez)
         base = m["ruta"]
         DATOS = m["datos"]
         FICHAS = DATOS.parent / "Fichas"

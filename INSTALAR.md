@@ -46,6 +46,10 @@ sus campañas; todos viven dentro de la carpeta madre (`ORCO_CAMPANAS` en `.env`
 - **Sistema de juego:** cada mundo lleva su propia copia en `Sistema/sistema.yaml` (dados, iniciativa, nombres como PG o CA y los
   campos de la ficha). Se crea sola, copiando el de la biblioteca: los de serie están en `sistemas/` y los tuyos puedes guardarlos
   en `<tus mundos>/Sistemas/`. Cambiar la copia de un mundo no afecta a los demás; en la carpeta hay un `LEEME.md` con el formato.
+- **Fichas:** cada PJ, PNJ y criatura es **un `.md`** con su nombre (`PJ/Thorin.md`, `Bestiario/Lobo huargo.md`), con los campos que
+  marca el sistema del mundo en el frontmatter y las tablas (armas, equipo…) en el cuerpo. Se editan en O.R.C.O. o en Obsidian. Un
+  bestiario antiguo en `bestiario_es.json` se pasa solo a fichas la primera vez; para Foundry, el JSON se descarga en
+  `/api/mundos/bestiario-foundry.json`.
 - El módulo Campaña (las notas) trabaja sobre la carpeta del mundo activo.
 - Para volver a la pantalla de mundos, pulsa el nombre del mundo (🌍) arriba en la Mesa, o el nombre junto a «Mapa».
 

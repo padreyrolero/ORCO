@@ -7,6 +7,7 @@ from flask import Blueprint, current_app, jsonify, redirect, render_template, re
 from database.services.character_service import get_active_characters
 from database.services.game_state_service import get_game_state
 from database.services.system_state_service import get_active_system_id, set_active_system_id
+from systems import fichas
 from systems.registry import get_all_systems, get_system, DEFAULT_SYSTEM
 from version import VERSION
 from utils.markdown_content import load_markdown_content, get_markdown_detail, parse_dg
@@ -31,6 +32,25 @@ def _content_dir(system: dict, ctype: str) -> str | None:
     if ctype == "player":
         return res.get("players")
     return None
+
+
+def _criaturas(system: dict) -> list[dict]:
+    return fichas.criaturas(system)
+
+
+def _jugadores(system: dict) -> list[dict]:
+    return fichas.jugadores(system)
+
+
+def _detalle(system: dict, ctype: str, dir_path: str, slug: str):
+    """(meta, html) de una ficha o un texto del grimorio: los PJ y las criaturas del mundo se leen con su esquema."""
+    if ctype == "player":
+        return fichas.detalle(dir_path, slug, system["sheets"]["pj"])
+    if ctype == "monster":
+        return fichas.criatura(system, slug)
+    if fichas.ruta_de(dir_path, slug) is None:
+        return None, None
+    return get_markdown_detail(dir_path, slug)
 
 
 def _delete_from_grimoire_index(file_type: str, slug: str):
@@ -126,13 +146,13 @@ def master():
     characters_data = get_active_characters()
     game_state = get_game_state()
 
-    monsters = load_markdown_content(res["monsters"])
+    monsters = _criaturas(system)
     if system["id"] in ADND2E_FAMILY:
         for m in monsters:
             m["dg_num"] = parse_dg(m.get("dg"))
     spells = load_markdown_content(res["spells"])
     rules = load_markdown_content(res["rules"])
-    players = load_markdown_content(res.get("players", ""))
+    players = _jugadores(system)
 
     return render_template(
         "master.html",
@@ -193,7 +213,7 @@ def tablet_turnos():
 def tablet_rules():
     system = _active_system()
     res = system["resources"]
-    monsters = load_markdown_content(res["monsters"])
+    monsters = _criaturas(system)
     if system["id"] in ADND2E_FAMILY:
         for m in monsters:
             m["dg_num"] = parse_dg(m.get("dg"))
@@ -233,7 +253,7 @@ def get_content_detail(ctype, slug):
     if not dir_path:
         return '<div class="error">Tipo no válido</div>', 400
 
-    metadata, html = get_markdown_detail(dir_path, slug)
+    metadata, html = _detalle(system, ctype, dir_path, slug)
     if not metadata:
         return '<div class="error">No encontrado</div>', 404
 
@@ -282,7 +302,7 @@ def player_sheet(slug):
     if not players_dir:
         return '<div class="error">Este sistema no tiene jugadores</div>', 400
 
-    metadata, html = get_markdown_detail(players_dir, slug)
+    metadata, html = fichas.detalle(players_dir, slug, system["sheets"]["pj"])
     if not metadata:
         return '<div class="error">Ficha no encontrada</div>', 404
 

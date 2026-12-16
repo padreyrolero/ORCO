@@ -98,9 +98,20 @@ def main():
     shutil.copytree(RAIZ / "sistemas/AD&D 2e", aeth / "Sistema")      # su copia del sistema de juego (cada mundo lleva la suya)
     (aeth / "MUNDO.md").write_text("---\nnombre: Aethelgard\nsistema: adnd2e\ndescripcion: Un continente de niebla, sal y fortines al borde de lo desconocido. Mundo de ejemplo de O.R.C.O.\n---\n\n# Aethelgard\n\nMundo de ejemplo: mapa del continente y de El Gris, tablas de encuentros por terreno y criaturas propias.\nCámbialo, bórralo o úsalo de plantilla para crear el tuyo.\n", encoding="utf-8")
     # Solo las criaturas originales de Aethelgard: las de manuales comerciales no se publican (ver tools/ejemplo_extra/Bestiario/LEEME.md).
-    propias = json.loads((origen / "Bestiario/bestiario_es.json").read_text(encoding="utf-8"))
-    propias = [c for c in propias if c["nombre"] in CRIATURAS_PROPIAS]
-    (aeth / "Bestiario/bestiario_es.json").write_text(json.dumps(propias, ensure_ascii=False, indent=2), encoding="utf-8")
+    # Un .md por criatura: las fichas del vault si ya las tiene; si no, se sacan de su JSON de Foundry.
+    sys.path.insert(0, str(RAIZ))
+    from systems import bestiario, cargador, fichas
+    hoja = cargador.leer(RAIZ / "sistemas/AD&D 2e")["sheets"]["criatura"]
+    en_md = [p for p in sorted((origen / "Bestiario").glob("*.md")) if fichas.es_ficha(p) and p.stem in CRIATURAS_PROPIAS]
+    if en_md:
+        for p in en_md:
+            (aeth / "Bestiario" / p.name).write_text(sustituir(p.read_text(encoding="utf-8")), encoding="utf-8")
+    else:
+        propias = json.loads((origen / "Bestiario/bestiario_es.json").read_text(encoding="utf-8"))
+        propias = [c for c in propias if c["nombre"] in CRIATURAS_PROPIAS]
+        (aeth / "Bestiario" / bestiario.JSON).write_text(json.dumps(propias, ensure_ascii=False), encoding="utf-8")
+        bestiario.migrar(aeth / "Bestiario", hoja)
+        (aeth / "Bestiario" / bestiario.JSON).unlink()
     shutil.copytree(Path(__file__).parent / "ejemplo_extra/Bestiario", aeth / "Bestiario", dirs_exist_ok=True)   # plantilla y LEEME
 
     camp = aeth / "Campañas/El vado de las sales"

@@ -27,7 +27,13 @@ FORMATO = 1
 TIPOS = {"texto": "text", "numero": "number", "lista": "select", "texto_largo": "textarea", "tabla": "table"}
 TIPOS_INV = {v: k for k, v in TIPOS.items()}
 ATRIBUTOS = {"clave": "key", "nombre": "label", "tipo": "type", "opciones": "options", "grupo": "group",
-             "obligatorio": "required", "filas_min": "min_rows", "columnas": "columns"}
+             "obligatorio": "required", "filas_min": "min_rows", "columnas": "columns", "papel": "role"}
+# Papeles: lo que la Mesa necesita saber de una ficha, sea del sistema que sea (cada uno, en un campo como mucho)
+PAPELES = {"vida_max": "vida máxima (PG, PV…)", "defensa": "defensa (CA…)", "ataque": "ataque (GAC0, bono…)",
+           "dado_vida": "dado para tirar la vida (3d8+3)", "nivel": "nivel o dados de golpe", "px": "experiencia que da o tiene",
+           "iniciativa": "modificador de iniciativa"}
+# Tipos de ficha de serie y la carpeta del mundo donde van sus .md (un sistema puede añadir más)
+TIPOS_FICHA = {"pj": ("Personaje jugador", "PJ"), "pnj": ("Personaje no jugador", "PNJ"), "criatura": ("Criatura", "Bestiario")}
 ATRIBUTOS_INV = {v: k for k, v in ATRIBUTOS.items()}
 
 
@@ -60,7 +66,30 @@ def _campo_a_app(c: dict, donde: str) -> dict:
             campo[ATRIBUTOS[k]] = v
     campo.setdefault("type", TIPOS[tipo])
     campo.setdefault("label", str(c["clave"]))
+    if "role" in campo and campo["role"] not in PAPELES:
+        raise SistemaInvalido(f"{donde}: el campo «{c['clave']}» tiene un papel desconocido ({campo['role']}); valen: {', '.join(PAPELES)}")
     return campo
+
+
+def _ficha_a_app(tipo: str, f: dict, origen: str) -> dict:
+    if not re.fullmatch(r"[a-z0-9_]{1,30}", tipo):
+        raise SistemaInvalido(f"{origen}: el tipo de ficha «{tipo}» tiene que ir en minúsculas y sin espacios")
+    f = f or {}
+    nombre_def, carpeta_def = TIPOS_FICHA.get(tipo, (tipo.capitalize(), tipo.capitalize()))
+    campos = [_campo_a_app(c, f"{origen} (fichas.{tipo})") for c in f.get("campos") or []]
+    claves = [c["key"] for c in campos]
+    if len(claves) != len(set(claves)):
+        repetidas = sorted({k for k in claves if claves.count(k) > 1})
+        raise SistemaInvalido(f"{origen}: hay campos repetidos en la ficha «{tipo}»: {', '.join(repetidas)}")
+    papeles = [c["role"] for c in campos if "role" in c]
+    if len(papeles) != len(set(papeles)):
+        raise SistemaInvalido(f"{origen}: en la ficha «{tipo}» hay un papel en dos campos: "
+                              f"{', '.join(sorted({p for p in papeles if papeles.count(p) > 1}))}")
+    carpeta = str(f.get("carpeta") or carpeta_def)
+    if re.search(r'[\\/:*?"<>|]', carpeta) or carpeta.startswith("."):
+        raise SistemaInvalido(f"{origen}: la carpeta de la ficha «{tipo}» no es un nombre de carpeta válido")
+    return {"name": str(f.get("nombre") or nombre_def), "folder": carpeta, "fields": campos,
+            "roles": {c["role"]: c["key"] for c in campos if "role" in c}}
 
 
 def _campo_a_fichero(c: dict) -> dict:
@@ -85,12 +114,15 @@ def a_app(datos: dict, origen: str = "") -> dict:
     if not re.fullmatch(r"[a-z0-9_]{1,40}", sid):
         raise SistemaInvalido(f"{origen}: «id» tiene que ser corto, en minúsculas y sin espacios (por ejemplo adnd2e)")
     fichas = datos.get("fichas") or {}
-    pj = fichas.get("pj") or {}
-    campos = [_campo_a_app(c, f"{origen} (fichas.pj)") for c in pj.get("campos") or []]
-    claves = [c["key"] for c in campos]
-    if len(claves) != len(set(claves)):
-        repetidas = sorted({k for k in claves if claves.count(k) > 1})
-        raise SistemaInvalido(f"{origen}: hay campos repetidos en la ficha de PJ: {', '.join(repetidas)}")
+    if not isinstance(fichas, dict):
+        raise SistemaInvalido(f"{origen}: «fichas» tiene que ser una lista de tipos (pj, pnj, criatura…)")
+    hojas = {tipo: _ficha_a_app(str(tipo), f, origen) for tipo, f in fichas.items()}
+    for tipo in TIPOS_FICHA:                                     # los tres de serie existen siempre (aunque sea sin campos)
+        hojas.setdefault(tipo, _ficha_a_app(tipo, {}, origen))
+    carpetas = [h["folder"].lower() for h in hojas.values()]
+    if len(carpetas) != len(set(carpetas)):
+        raise SistemaInvalido(f"{origen}: dos tipos de ficha usan la misma carpeta")
+    campos = hojas["pj"]["fields"]
     ini, et, asis, pest = (datos.get(k) or {} for k in ("iniciativa", "etiquetas", "asistente", "pestanas"))
     nombre = str(datos.get("nombre") or sid)
     recursos = BASE_DIR / "resources" / sid                     # el grimorio (reglas, conjuros…) sigue yendo por sistema
@@ -114,6 +146,7 @@ def a_app(datos: dict, origen: str = "") -> dict:
         "assistant_name": str(asis.get("nombre") or "Asistente"),
         "assistant_icon": str(asis.get("icono") or "🤖"),
         "player_fields": campos,
+        "sheets": hojas,
         "resources": {k: str(recursos / k) for k in ("monsters", "spells", "rules", "players")},
         "dice": list(datos.get("dados") or []),
         "sistema_nombre": nombre,
@@ -142,13 +175,31 @@ def a_fichero(sistema: dict) -> dict:
         "tipos_personaje": _ListaEnLinea(sistema.get("character_types", ["jugador", "monstruo"])),
         "asistente": {"nombre": sistema.get("assistant_name", "Asistente"), "icono": sistema.get("assistant_icon", "🤖"),
                       "biblioteca": sistema.get("rag_pdf_filter", sistema["id"])},
-        "fichas": {"pj": {"nombre": "Personaje jugador", "campos": [_campo_a_fichero(c) for c in sistema.get("player_fields", [])]}},
+        "fichas": {tipo: {"nombre": h["name"], "carpeta": h["folder"], "campos": [_campo_a_fichero(c) for c in h["fields"]]}
+                   for tipo, h in (sistema.get("sheets") or {"pj": {"name": "Personaje jugador", "folder": "PJ",
+                                                                     "fields": sistema.get("player_fields", [])}}).items()},
     }
     return datos
 
 
+def _en_linea(v, clave=None):
+    """Prepara los datos para volcar: cada campo y cada columna en una línea, y las listas cortas también."""
+    if isinstance(v, dict):
+        hijo = {k: _en_linea(x, k) for k, x in v.items()}
+        return hijo
+    if isinstance(v, list):
+        if clave in ("campos", "columnas"):
+            return [_EnLinea({k: (_ListaEnLinea(x) if isinstance(x, list) and k == "opciones" else
+                                  [_EnLinea(col) for col in x] if k == "columnas" else x) for k, x in c.items()}) for c in v]
+        if all(not isinstance(x, (dict, list)) for x in v):
+            return _ListaEnLinea(v)
+        return [_en_linea(x) for x in v]
+    return v
+
+
 def volcar(datos: dict) -> str:
     """YAML legible: en el orden de arriba, con acentos y sin anclas."""
+    datos = _en_linea(datos)
     class _Sin(yaml.SafeDumper):
         def ignore_aliases(self, data):
             return True

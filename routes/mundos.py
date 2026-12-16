@@ -5,14 +5,17 @@
   POST /api/mundos/nuevo     {nombre, sistema, descripcion, ancho, alto, millas, terreno, titulo?}: crea carpeta + mapa y lo activa
   GET  /api/mundos/campanas  las campañas del mundo activo (con sus grupos, fecha y la nota para abrirla en Campaña)
   POST /api/mundos/campanas/nueva  {nombre, grupo?, descripcion?}: campaña nueva en el mundo, con un grupo propio en su mapa
+  GET  /api/mundos/bestiario-foundry.json  el bestiario del mundo activo (sus .md) en el JSON que importa la macro de Foundry
   GET  /mundos               la pantalla de inicio (elegir o crear un mundo)
 El mundo activo es uno solo para todos los dispositivos conectados (Mesa, Mapa, pantalla de jugadores).
 """
 import json
 
-from flask import Blueprint, jsonify, render_template, request
+from flask import Blueprint, Response, jsonify, render_template, request
 
-from database.services.system_state_service import set_active_system_id
+from database.services.system_state_service import get_active_system_id, set_active_system_id
+from systems import bestiario
+from systems.registry import get_system
 from modulos.hexmapa import mundos, servidor as hexmapa
 
 bp = Blueprint("mundos", __name__, url_prefix="/api/mundos")
@@ -47,6 +50,18 @@ def _activar(m: dict) -> None:
 def listar():
     return jsonify({"activo": hexmapa.MUNDO["id"] if hexmapa.MUNDO else None, "raiz": str(hexmapa.PARTIDAS),
                     "sistemas": mundos.sistemas(hexmapa.PARTIDAS), "terrenos": hexmapa.TERRENOS, "mundos": [_vista(m) for m in mundos.listar(hexmapa.PARTIDAS)]})
+
+
+@bp.get("/bestiario-foundry.json")
+def bestiario_foundry():
+    m = hexmapa.MUNDO
+    sistema = get_system(get_active_system_id())
+    carpeta = sistema.get("world_dirs", {}).get("criatura")
+    if not m or not carpeta:
+        return jsonify({"error": "no hay ningún mundo activo"}), 404
+    datos = json.dumps(bestiario.exportar(carpeta, sistema["sheets"]["criatura"]), ensure_ascii=False, indent=2)
+    return Response(datos, mimetype="application/json",
+                    headers={"Content-Disposition": "attachment; filename=bestiario_es.json"})
 
 
 @bp.post("/activar")

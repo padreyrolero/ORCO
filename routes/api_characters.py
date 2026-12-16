@@ -1,15 +1,13 @@
-import os
-import frontmatter
-
 from flask import Blueprint, current_app, jsonify, request
 
 from database.services.character_service import SPEED_SAVE_PASSED, get_active_characters, add_character, soft_delete_character, update_hp, update_stress, update_initiative, get_character
 from database.services.game_state_service import get_game_state, touch as touch_state
+from systems import fichas
 from systems.registry import get_system
 from database.services.system_state_service import get_active_system_id
 from systems.adnd2e_data import es_elegible_bono_px
 from utils.state_files import save_screen_command
-from utils.markdown_content import get_markdown_detail, load_markdown_content, parse_px
+from utils.markdown_content import parse_px
 
 # Flask template registration
 bp = Blueprint("api_characters", __name__, url_prefix="/api/characters")
@@ -46,23 +44,21 @@ def api_get_characters():
     characters = get_active_characters(ascending=system.get("initiative_ascending", False))
     game_state = get_game_state()
 
-    monsters_dir = system["resources"]["monsters"]
     players_dir = system["resources"].get("players")
 
     characters_list = []
     for i, ch in enumerate(characters):
         portrait_path = None
         ac = None
+        meta, tipo = None, None
         if ch.type_character == "monster" and ch.monster_slug:
-            meta, _ = get_markdown_detail(monsters_dir, ch.monster_slug)
-            if meta:
-                portrait_path = meta.get("portrait_path")
-                ac = meta.get("ac") if meta.get("ac") is not None else meta.get("ca")
+            meta, tipo = fichas.criatura(system, ch.monster_slug)[0], "criatura"
         elif ch.type_character == "player" and ch.monster_slug and players_dir:
-            meta, _ = get_markdown_detail(players_dir, ch.monster_slug)
-            if meta:
-                portrait_path = meta.get("portrait_path")
-                ac = meta.get("ac") if meta.get("ac") is not None else meta.get("ca")
+            meta, tipo = fichas.jugador(system, ch.monster_slug), "pj"
+        if meta:
+            portrait_path = meta.get("portrait_path")
+            defensa = fichas.papel(system, tipo, "defensa", "ca")
+            ac = meta.get("ac") if meta.get("ac") is not None else meta.get(defensa)
 
         characters_list.append({
             "id": ch.id,
@@ -201,12 +197,12 @@ def api_get_character_sheet(char_id: int):
         return jsonify({"success": True, "sheet": None})
 
     system = get_system(get_active_system_id())
-    res = system["resources"]
-    dir_path = res["monsters"] if ch.type_character == "monster" else res.get("players")
-    if not dir_path:
+    if ch.type_character == "monster":
+        metadata, html = fichas.criatura(system, ch.monster_slug)
+    elif system["resources"].get("players"):
+        metadata, html = fichas.detalle(system["resources"]["players"], ch.monster_slug, system["sheets"]["pj"])
+    else:
         return jsonify({"success": True, "sheet": None})
-
-    metadata, html = get_markdown_detail(dir_path, ch.monster_slug)
     if not metadata:
         return jsonify({"success": True, "sheet": None})
 
@@ -222,21 +218,20 @@ def api_xp_summary():
     modal añadiendo de aquí — independiente de quién esté en la iniciativa.
     """
     system = get_system(get_active_system_id())
-    res = system["resources"]
-    monsters_dir = res["monsters"]
-    players_dir = res.get("players")
+    players_dir = system["resources"].get("players")
+    px_criatura = fichas.papel(system, "criatura", "px", "px")
 
     monsters = []
-    for meta in load_markdown_content(monsters_dir):
-        px = parse_px(meta.get("px"))
+    for meta in fichas.criaturas(system):
+        px = parse_px(meta.get(px_criatura, meta.get("px")))
         monsters.append({
             "slug": meta.get("slug"), "name": meta.get("nombre"),
-            "px": px, "px_raw": meta.get("px"),
+            "px": px, "px_raw": meta.get(px_criatura, meta.get("px")),
         })
 
     players = []
     if players_dir:
-        for meta in load_markdown_content(players_dir):
+        for meta in fichas.jugadores(system):
             clase = meta.get("clase")
             players.append({
                 "slug": meta.get("slug"), "name": meta.get("nombre"),
@@ -272,22 +267,19 @@ def api_xp_award():
     if not players_dir:
         return jsonify({"success": False, "error": "Este sistema no tiene jugadores"}), 400
 
+    clave_px = fichas.papel(system, "pj", "px", "experiencia")
     resultados = []
     for slug, amount in awards:
-        filepath = os.path.join(players_dir, f"{slug}.md")
-        if not os.path.exists(filepath):
+        filepath = fichas.ruta_de(players_dir, slug)
+        if filepath is None or not filepath.exists():
             continue
-        with open(filepath, "r", encoding="utf-8") as f:
-            post = frontmatter.load(f)
-        actual = 0
+        meta = fichas.jugador(system, slug) or {}
         try:
-            actual = int(post.get("experiencia") or 0)
+            actual = int(meta.get(clave_px) or 0)
         except (TypeError, ValueError):
             actual = 0
         nuevo = actual + amount
-        post["experiencia"] = nuevo
-        with open(filepath, "w", encoding="utf-8") as f:
-            f.write(frontmatter.dumps(post))
+        fichas.escribir(filepath, system["sheets"]["pj"], {clave_px: nuevo})
         resultados.append({"slug": slug, "experiencia_anterior": actual, "experiencia": nuevo})
 
     return jsonify({"success": True, "resultados": resultados})

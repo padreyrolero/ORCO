@@ -1,11 +1,9 @@
 import os
-import re
-import frontmatter
 
 from flask import Blueprint, current_app, jsonify, request
 
+from systems import fichas
 from systems.registry import get_system
-from utils.markdown_content import load_markdown_content
 from database.services.system_state_service import get_active_system_id
 
 bp = Blueprint("api_players", __name__, url_prefix="/api/players")
@@ -87,46 +85,24 @@ def _players_dir() -> str:
     return system["resources"].get("players", "")
 
 
+def _hoja() -> dict:
+    return get_system(get_active_system_id())["sheets"]["pj"]
+
+
 def _slug(nombre: str) -> str:
-    s = nombre.lower().strip()
-    s = re.sub(r"[áàä]", "a", s)
-    s = re.sub(r"[éèë]", "e", s)
-    s = re.sub(r"[íìï]", "i", s)
-    s = re.sub(r"[óòö]", "o", s)
-    s = re.sub(r"[úùü]", "u", s)
-    s = re.sub(r"[ñ]", "n", s)
-    s = re.sub(r"[^a-z0-9]+", "-", s)
-    return s.strip("-")
+    """El nombre del fichero de la ficha: el del personaje, legible (Thorin Escudo de Roble.md)."""
+    return fichas.nombre_fichero(nombre)
 
 
 def _save_player(players_dir: str, slug: str, data: dict) -> None:
-    os.makedirs(players_dir, exist_ok=True)
-    filepath = os.path.join(players_dir, f"{slug}.md")
-
-    # Preservar el cuerpo Markdown (ficha completa) si el fichero ya existe —
-    # este endpoint solo edita los campos planos del frontmatter, nunca debe
-    # pisar la ficha rica escrita a mano o desde /sheet.
-    is_new = not os.path.exists(filepath)
-    body = ""
-    metadata = {}
-    if not is_new:
-        with open(filepath, "r", encoding="utf-8") as f:
-            existing = frontmatter.load(f)
-        body = existing.content
-        # Conserva campos que no gestiona este formulario (p.ej. portrait_path,
-        # escrito por el endpoint de subida de imagen) en vez de perderlos.
-        metadata = dict(existing.metadata)
-
-    metadata.update(data)
-    post = frontmatter.Post(body, **metadata)
-    with open(filepath, "w", encoding="utf-8") as f:
-        f.write(frontmatter.dumps(post))
+    # Mezcla con lo que hubiera: solo cambian los campos que llegan; el texto libre de la ficha y las claves que este
+    # formulario no conoce (p. ej. portrait_path, que escribe la subida de imagen) se conservan.
+    fichas.escribir(fichas.ruta_de(players_dir, slug), _hoja(), data)
 
 
 @bp.get("")
 def api_get_players():
-    players_dir = _players_dir()
-    players = load_markdown_content(players_dir)
+    players = fichas.listar(_players_dir(), _hoja())
     return jsonify({"success": True, "players": players})
 
 
@@ -138,7 +114,10 @@ def api_create_player():
         return jsonify({"success": False, "error": "nombre requerido"}), 400
 
     players_dir = _players_dir()
-    slug = _slug(nombre)
+    try:
+        slug = _slug(nombre)
+    except fichas.FichaInvalida as e:
+        return jsonify({"success": False, "error": str(e)}), 400
 
     filepath = os.path.join(players_dir, f"{slug}.md")
     if os.path.exists(filepath):
@@ -152,9 +131,9 @@ def api_create_player():
 def api_update_player(slug: str):
     data = request.get_json(silent=True) or {}
     players_dir = _players_dir()
-    filepath = os.path.join(players_dir, f"{slug}.md")
+    filepath = fichas.ruta_de(players_dir, slug)
 
-    if not os.path.exists(filepath):
+    if filepath is None or not filepath.exists():
         return jsonify({"success": False, "error": "Jugador no encontrado"}), 404
 
     _save_player(players_dir, slug, data)
@@ -164,9 +143,9 @@ def api_update_player(slug: str):
 @bp.delete("/<slug>")
 def api_delete_player(slug: str):
     players_dir = _players_dir()
-    filepath = os.path.join(players_dir, f"{slug}.md")
+    filepath = fichas.ruta_de(players_dir, slug)
 
-    if not os.path.exists(filepath):
+    if filepath is None or not filepath.exists():
         return jsonify({"success": False, "error": "Jugador no encontrado"}), 404
 
     os.remove(filepath)

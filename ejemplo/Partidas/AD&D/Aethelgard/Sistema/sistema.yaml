@@ -34,13 +34,13 @@ fichas:
     - {clave: jugador, nombre: Jugador, tipo: texto}
     - {clave: raza, nombre: Raza, tipo: texto}
     - {clave: clase, nombre: Clase, tipo: texto}
-    - {clave: nivel, nombre: Nivel, tipo: numero}
+    - {clave: nivel, nombre: Nivel, tipo: numero, papel: nivel}
     - {clave: alineamiento, nombre: Alineamiento, tipo: lista, opciones: [Legal Bueno, Neutral Bueno, Caótico Bueno, Legal Neutral, Neutral Puro, Caótico Neutral, Legal Malvado, Neutral Malvado, Caótico Malvado]}
-    - {clave: hp_max, nombre: PG Máx, tipo: numero}
-    - {clave: ca, nombre: CA, tipo: numero}
+    - {clave: hp_max, nombre: PG Máx, tipo: numero, papel: vida_max}
+    - {clave: ca, nombre: CA, tipo: numero, papel: defensa}
     - {clave: armadura_ladron, nombre: Armadura (solo afecta a habilidades de ladrón), tipo: lista, opciones: [Sin armadura, Cuero acolchado o tachonado, Cota de mallas élfica]}
-    - {clave: thac0, nombre: GAC0, tipo: numero}
-    - {clave: experiencia, nombre: Experiencia (PX), tipo: numero}
+    - {clave: thac0, nombre: GAC0, tipo: numero, papel: ataque}
+    - {clave: experiencia, nombre: Experiencia (PX), tipo: numero, papel: px}
     - {clave: deidad, nombre: Deidad, tipo: texto}
     - {clave: altura, nombre: Altura, tipo: texto}
     - {clave: peso, nombre: Peso, tipo: texto}
@@ -94,3 +94,47 @@ fichas:
     - {clave: armas_combate, nombre: Armas de combate, tipo: tabla, filas_min: 5, columnas: [{clave: arma, nombre: Arma}, {clave: num_at, nombre: '#AT'}, {clave: aj_dano, nombre: Aj.daño}, {clave: gaco, nombre: GACO}, {clave: dano_pm_g, nombre: Daño PM/G}, {clave: alcance, nombre: Alcance}, {clave: peso, nombre: Peso}, {clave: talla, nombre: Talla}, {clave: tipo, nombre: Tipo}, {clave: velocidad, nombre: Velocidad}]}
     - {clave: equipo, nombre: Equipo, tipo: tabla, filas_min: 6, columnas: [{clave: objeto, nombre: Objeto}, {clave: localizacion, nombre: Localiz.}, {clave: peso, nombre: Peso}]}
     - {clave: servidores, nombre: Servidores / Animales compañeros, tipo: tabla, filas_min: 3, columnas: [{clave: nombre, nombre: Nombre}, {clave: ca, nombre: CA}, {clave: raza_categ, nombre: Raza/Categ.}, {clave: dg_niv, nombre: DG/Niv.}, {clave: num_at, nombre: '#AT'}, {clave: gaco, nombre: GACO}, {clave: dano_efectos, nombre: Daño/Efectos}, {clave: pg, nombre: pg}, {clave: habilidades, nombre: Habilidades}, {clave: antecedentes, nombre: Antecedentes}]}
+    carpeta: PJ
+  pnj:
+    nombre: Personaje no jugador
+    carpeta: PNJ
+    campos:
+    - {clave: nombre, nombre: Nombre, tipo: texto, obligatorio: true}
+    - {clave: ocupacion, nombre: Ocupación, tipo: texto}
+    - {clave: lugar, nombre: Dónde se le encuentra, tipo: texto}
+    - {clave: faccion, nombre: Facción, tipo: texto}
+    - {clave: actitud, nombre: Actitud con el grupo, tipo: lista, opciones: [Hostil, Desconfiado, Neutral, Amistoso, Leal]}
+    - {clave: raza, nombre: Raza, tipo: texto, grupo: Juego}
+    - {clave: clase, nombre: Clase, tipo: texto, grupo: Juego}
+    - {clave: nivel, nombre: Nivel / DG, tipo: texto, grupo: Juego, papel: nivel}
+    - {clave: alineamiento, nombre: Alineamiento, tipo: lista, grupo: Juego, opciones: [Legal Bueno, Neutral Bueno, Caótico Bueno, Legal Neutral, Neutral Puro, Caótico Neutral, Legal Malvado, Neutral Malvado, Caótico Malvado]}
+    - {clave: pg, nombre: PG, tipo: numero, grupo: Juego, papel: vida_max}
+    - {clave: pg_dado, nombre: Dado de PG, tipo: texto, grupo: Juego, papel: dado_vida}
+    - {clave: ca, nombre: CA, tipo: numero, grupo: Juego, papel: defensa}
+    - {clave: thac0, nombre: GAC0, tipo: numero, grupo: Juego, papel: ataque}
+    - {clave: ataques, nombre: Ataques, tipo: texto, grupo: Juego}
+    - {clave: moral, nombre: Moral, tipo: numero, grupo: Juego}
+    - {clave: aspecto, nombre: Aspecto, tipo: texto_largo, grupo: Rol}
+    - {clave: personalidad, nombre: Personalidad, tipo: texto_largo, grupo: Rol}
+    - {clave: quiere, nombre: Qué quiere, tipo: texto, grupo: Rol}
+    - {clave: equipo, nombre: Equipo, tipo: tabla, columnas: [{clave: objeto, nombre: Objeto}, {clave: notas, nombre: Notas}]}
+  criatura:
+    nombre: Criatura
+    carpeta: Bestiario
+    campos:
+    - {clave: nombre, nombre: Nombre, tipo: texto, obligatorio: true}
+    - {clave: categoria, nombre: Categoría, tipo: texto}
+    - {clave: dg, nombre: DG, tipo: texto, papel: nivel}
+    - {clave: pg_dado, nombre: Dado de PG, tipo: texto, papel: dado_vida}
+    - {clave: pg_medio, nombre: PG medios, tipo: numero, papel: vida_max}
+    - {clave: ca, nombre: CA, tipo: numero, papel: defensa}
+    - {clave: thac0, nombre: GAC0, tipo: numero, papel: ataque}
+    - {clave: ataques, nombre: Ataques, tipo: texto}
+    - {clave: daño, nombre: Daño, tipo: texto}
+    - {clave: movimiento, nombre: Movimiento, tipo: texto}
+    - {clave: moral, nombre: Moral, tipo: numero}
+    - {clave: salva_como, nombre: Salva como DG, tipo: numero}
+    - {clave: px, nombre: PX, tipo: numero, papel: px}
+    - {clave: alineamiento, nombre: Alineamiento, tipo: texto}
+    - {clave: aparicion, nombre: Nº aparición, tipo: texto}
+    - {clave: tamaño, nombre: Tamaño, tipo: texto}
