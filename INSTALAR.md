@@ -16,6 +16,17 @@ Se abre el navegador en `http://127.0.0.1:5001/intro` (un vídeo de presentació
 desactivar con «No volver a mostrar»; para verlo otra vez, `/intro?forzar=1`) y después pasa a `/master`. La pantalla de jugadores está en `/player/screen`; ábrela en
 la tele o en un segundo monitor.
 
+## Jugadores en el móvil
+
+Los jugadores entran desde su móvil por la **Wi-Fi** de la mesa, sin internet. Al arrancar, la consola enseña la dirección
+(`http://192.168.x.x:5001/view/ficha`), y la página **Jugadores** (en la barra, en la Mesa y en la pantalla de mundos) tiene los
+**códigos QR** de la ficha del jugador, la pantalla de la tele y el mapa de jugadores. **Proyectar en la pantalla** pone el QR
+en la tele para que lo escaneen todos.
+
+- Todos en la **misma Wi-Fi** que el ordenador; las redes de invitados suelen aislar los aparatos.
+- La primera vez, Windows y Mac preguntan si Python puede recibir conexiones: acepta. En Linux con `ufw`: `sudo ufw allow 5001/tcp`.
+- Con **Tailscale** también sale su dirección, para jugar desde fuera de casa.
+
 ## Mundos
 
 Tras la intro aparece la **pantalla de mundos**. Un mundo es una carpeta con su propio mapa, sus tablas de encuentros, su bestiario y

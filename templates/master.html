@@ -119,6 +119,7 @@
     <span class="status-indicator"></span>
     <span id="statusText">Listo</span>
     <a href="{{ biblioteca_url }}" target="_blank" class="change-system-link">📚 Biblioteca</a>
+    <a href="/jugadores" target="_blank" class="change-system-link" title="Códigos QR y dirección para que los jugadores entren desde el móvil">📱 Jugadores</a>
     <a href="/view" target="_blank" class="change-system-link">📱 Views</a>
     <a href="{{ url_for('mundos_pagina.pantalla') }}" class="change-system-link" title="Elegir o crear otro mundo">🌍 {{ mundo_activo.nombre if mundo_activo else 'Mundos' }}</a>
     <button type="button" data-presbicia-toggle class="change-system-link" title="Texto más grande, para leer mejor de lejos o con vista cansada" aria-pressed="false">🔍 Presbicia</button>

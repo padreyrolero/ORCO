@@ -39,6 +39,7 @@ from routes.campana import bp as campana_bp
 from routes.mapa import bp as mapa_bp
 from routes.mundos import bp as mundos_bp, pagina as mundos_pagina_bp
 from routes.orco import bp as orco_bp
+from routes.red import bp as red_bp
 
 
 def create_app():
@@ -80,6 +81,7 @@ def create_app():
     app.register_blueprint(mundos_bp)
     app.register_blueprint(mundos_pagina_bp)
     app.register_blueprint(orco_bp)
+    app.register_blueprint(red_bp)
 
     db.init_app(app)
 
@@ -107,7 +109,19 @@ def main():
 
     host = os.environ.get("HOST", "0.0.0.0")
     port = int(os.environ.get("PORT", "5001"))
-    print(f"🚀 Servidor RPG Master iniciado en http://0.0.0.0:{port}")
+    print(f"🚀 O.R.C.O. en marcha: en este ordenador, http://127.0.0.1:{port}/master")
+    if host in ("0.0.0.0", ""):
+        from utils.red_local import ips_locales
+        ips = ips_locales()
+        for d in ips:
+            donde = "desde fuera de casa (Tailscale)" if d["tipo"] == "tailscale" else "en la misma Wi-Fi"
+            print(f"📱 Jugadores {donde}: http://{d['ip']}:{port}/view/ficha")
+        if ips:
+            print(f"   Códigos QR para escanear: http://127.0.0.1:{port}/jugadores")
+        else:
+            print("📱 No encuentro ninguna red: conecta este ordenador a la Wi-Fi para que entren los jugadores.")
+    else:
+        print(f"ℹ️  Solo se escucha en {host} (HOST): los móviles de los jugadores no podrán entrar.")
     app.run(host=host, port=port, threaded=True)
 
 

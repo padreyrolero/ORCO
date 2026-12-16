@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>O.R.C.O. · Conectar jugadores</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; }
+    body { font-family: Georgia, "Times New Roman", serif; color: #f1e4bd; background: #0b0806;
+           background-image: linear-gradient(rgba(8, 6, 4, .82), rgba(8, 6, 4, .94)), url("{{ url_for('static', filename='intro/orco-intro-poster.jpg') }}");
+           background-size: cover; background-position: center; background-attachment: fixed; }
+    header { text-align: center; padding: clamp(1.2rem, 4vh, 2.4rem) 1rem 0; }
+    h1 { margin: 0; font-size: clamp(2rem, 6vw, 3.4rem); letter-spacing: .05em; text-shadow: 0 0 22px rgba(230, 120, 40, .4), 0 3px 12px #000; }
+    .sub { margin: .4rem auto 0; max-width: 640px; font-size: 1rem; line-height: 1.45; color: #d8c79a; }
+    main { max-width: 1150px; margin: 0 auto; padding: 1.2rem 1.2rem 3rem; }
+    .redes { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: .4rem 0 1.4rem; }
+    .redes button { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+    .redes button small { font-size: .72rem; letter-spacing: .1em; text-transform: uppercase; color: #d8a860; }
+    .redes button[aria-pressed=true] { border-color: #c33b24; background: rgba(195, 59, 36, .35); }
+    .rejilla { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 18px; }
+    .tarjeta { display: flex; flex-direction: column; align-items: center; gap: .55rem; padding: 1.1rem; text-align: center;
+               background: rgba(22, 15, 10, .86); border: 1px solid #6b4a2a; border-radius: 6px; box-shadow: 0 6px 22px rgba(0, 0, 0, .5); }
+    .tarjeta.principal { border-color: #c33b24; box-shadow: 0 0 0 1px #c33b24, 0 6px 22px rgba(0, 0, 0, .5); }
+    .tarjeta h2 { margin: 0; font-size: 1.35rem; }
+    .tarjeta p { margin: 0; font-size: .92rem; line-height: 1.4; color: #e0d2a8; }
+    .qr { width: min(240px, 70vw); aspect-ratio: 1; background: #fff; border-radius: 6px; padding: 0; display: block; }
+    .tarjeta.principal .qr { width: min(280px, 78vw); }
+    .url { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .9rem; color: #ffb08a; overflow-wrap: anywhere; user-select: all; }
+    .acciones { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: auto; padding-top: .3rem; }
+    button, a.boton { font: inherit; font-size: .92rem; cursor: pointer; border-radius: 4px; padding: 8px 14px; border: 1px solid rgba(241, 228, 189, .35);
+                      background: rgba(0, 0, 0, .35); color: #f1e4bd; text-decoration: none; }
+    button:hover, a.boton:hover { background: rgba(195, 59, 36, .55); }
+    button.fuerte { background: #c33b24; border-color: #c33b24; color: #fff; font-weight: 700; }
+    button.fuerte:hover { background: #d9482e; }
+    .aviso { max-width: 720px; margin: 0 auto 1.4rem; padding: .9rem 1.1rem; border: 1px solid #c33b24; border-radius: 6px; background: rgba(60, 14, 8, .6);
+             line-height: 1.45; text-align: left; }
+    .aviso code, .ayuda code { font-family: ui-monospace, Menlo, Consolas, monospace; color: #ffb08a; }
+    .ayuda { max-width: 760px; margin: 2rem auto 0; padding: 1rem 1.2rem; border: 1px solid #4a3320; border-radius: 6px; background: rgba(0, 0, 0, .3);
+             font-size: .92rem; line-height: 1.5; color: #e0d2a8; }
+    .ayuda h3 { margin: 0 0 .4rem; font-size: 1rem; letter-spacing: .08em; text-transform: uppercase; color: #d8c79a; font-weight: 400; }
+    .ayuda ul { margin: 0; padding-left: 1.2rem; }
+    nav.volver { display: flex; justify-content: center; gap: 10px; margin-top: 1.4rem; }
+    #estado { min-height: 1.3em; text-align: center; color: #9fd39a; margin-top: .8rem; font-size: .92rem; }
+  </style>
+</head>
+<body>
+<header>
+  <h1>Conectar jugadores</h1>
+  <p class="sub">Con el móvil en la <b>misma Wi-Fi</b> que este ordenador, cada jugador escanea su código con la cámara. No hace falta internet.</p>
+</header>
+<main>
+  {% if not ips %}
+  <div class="aviso"><b>No encuentro ninguna red.</b> Conecta este ordenador a la Wi-Fi de la mesa (vale la de un móvil compartiendo datos)
+    y pulsa <b>Buscar de nuevo</b>. Los jugadores tienen que estar en esa misma red.</div>
+  {% elif not qr %}
+  <div class="aviso"><b>Falta la librería de los códigos QR.</b> Cierra O.R.C.O. y vuelve a abrirlo con <code>run.sh</code> (o <code>run.bat</code>)
+    teniendo internet, o ejecuta <code>install.sh</code>. Mientras tanto, los jugadores pueden escribir la dirección de cada tarjeta.</div>
+  {% endif %}
+
+  {% if ips|length > 1 %}
+  <div class="redes" role="group" aria-label="Red por la que entran los jugadores">
+    {% for d in ips %}
+    <button type="button" data-ip="{{ d.ip }}" aria-pressed="{{ 'true' if loop.first else 'false' }}">
+      <small>{{ 'Tailscale · fuera de casa' if d.tipo == 'tailscale' else 'Red local' }}</small>{{ d.ip }}
+    </button>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {% if ips %}
+  <div class="rejilla">
+    {% for clave, d in destinos.items() %}
+    <section class="tarjeta{{ ' principal' if loop.first else '' }}" data-destino="{{ clave }}">
+      <h2>{{ d.nombre }}</h2>
+      <p>{{ d.para }}</p>
+      {% if qr %}<img class="qr" alt="Código QR de {{ d.nombre }}" src="{{ url_for('red.qr_svg', destino=clave, ip=ips[0].ip) }}">{% endif %}
+      <div class="url">http://{{ ips[0].ip }}:{{ puerto }}<wbr>{{ d.ruta }}</div>
+      <div class="acciones">
+        {% if clave != 'pantalla' and qr %}<button type="button" class="fuerte" data-proyectar title="Muestra este código en la pantalla de la mesa para que lo escaneen todos">Proyectar en la pantalla</button>{% endif %}
+        <button type="button" data-copiar>Copiar dirección</button>
+      </div>
+    </section>
+    {% endfor %}
+  </div>
+  {% endif %}
+  <div id="estado" role="status"></div>
+
+  <div class="ayuda">
+    <h3>Si un móvil no entra</h3>
+    <ul>
+      <li>Que esté en la <b>misma Wi-Fi</b> que este ordenador, sin datos móviles de por medio. Las redes de <b>invitados</b> suelen aislar los aparatos entre sí: usa la principal.</li>
+      <li><b>Cortafuegos:</b> la primera vez, Windows y Mac preguntan si Python puede recibir conexiones; acepta (en Windows, «redes privadas»).
+        En Linux con <code>ufw</code>: <code>sudo ufw allow {{ puerto }}/tcp</code>.</li>
+      <li>Si este ordenador cambia de red, pulsa <b>Buscar de nuevo</b>: la dirección cambia con ella.</li>
+      <li>Para jugar desde fuera de casa, instala <b>Tailscale</b> en este ordenador y en los móviles: su dirección aparecerá arriba.</li>
+    </ul>
+  </div>
+
+  <nav class="volver">
+    <a class="boton" href="/master">Volver a la Mesa</a>
+    <a class="boton" href="{{ url_for('mundos_pagina.pantalla') }}">Mundos</a>
+    <button type="button" onclick="location.reload()">Buscar de nuevo</button>
+  </nav>
+</main>
+<script>
+(() => {
+  const puerto = {{ puerto|tojson }}, destinos = {{ destinos|tojson }};
+  let ip = {{ (ips[0].ip if ips else '')|tojson }};
+  const estado = texto => { const e = document.getElementById("estado"); e.textContent = texto; clearTimeout(estado.t); estado.t = setTimeout(() => e.textContent = "", 4000); };
+  const qr = clave => `{{ url_for('red.qr_svg') }}?destino=${clave}&ip=${encodeURIComponent(ip)}`;
+  const url = clave => `http://${ip}:${puerto}${destinos[clave].ruta}`;
+
+  function pintar() {
+    document.querySelectorAll(".tarjeta").forEach(t => {
+      const clave = t.dataset.destino, img = t.querySelector(".qr");
+      if (img) img.src = qr(clave);
+      const u = t.querySelector(".url"); u.replaceChildren(url(clave).replace(destinos[clave].ruta, ""), document.createElement("wbr"), destinos[clave].ruta);
+    });
+  }
+  document.querySelectorAll(".redes button").forEach(b => b.onclick = () => {
+    ip = b.dataset.ip;
+    document.querySelectorAll(".redes button").forEach(o => o.setAttribute("aria-pressed", String(o === b)));
+    pintar();
+  });
+  document.querySelectorAll("[data-copiar]").forEach(b => b.onclick = async () => {
+    const texto = url(b.closest(".tarjeta").dataset.destino);
+    try { await navigator.clipboard.writeText(texto); estado("Dirección copiada"); }
+    catch { estado(texto); }                                  // sin https el portapapeles puede no estar: se enseña para copiarla a mano
+  });
+  document.querySelectorAll("[data-proyectar]").forEach(b => b.onclick = async () => {
+    const clave = b.closest(".tarjeta").dataset.destino;
+    try {
+      const r = await fetch("/api/screen/show-image", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url: qr(clave) }) });
+      if (!r.ok) throw new Error(r.status);
+      estado(`«${destinos[clave].nombre}» en la pantalla de la mesa`);
+    } catch { estado("No se pudo proyectar"); }
+  });
+})();
+</script>
+</body>
+</html>

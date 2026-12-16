@@ -6,6 +6,7 @@
     <a href="/campana"{% if orco_activo == "campana" %} aria-current="page"{% endif %}><i data-i="scroll-text"></i>Campaña</a>
     <a href="/mapa/"{% if orco_activo == "mapa" %} aria-current="page"{% endif %}><i data-i="map"></i>Mapa</a>
     <a href="/player/screen" target="_blank" rel="noopener"><i data-i="monitor"></i>Pantalla</a>
+    <a href="/jugadores"{% if orco_activo == "jugadores" %} aria-current="page"{% endif %} title="Códigos QR para que los jugadores entren desde el móvil"><i data-i="users"></i>Jugadores</a>
   </nav>
   <div class="hueco"></div>
   <div class="estado"><span>Tema</span><select class="orco-tema" aria-label="Tema" title="Tema de O.R.C.O."><option value="claro">Claro</option><option value="oscuro">Oscuro</option><option value="auto">Automático</option><option value="tomo">Tomo antiguo (AD&amp;D)</option></select></div>
