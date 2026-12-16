@@ -18,7 +18,12 @@ from pathlib import Path
 
 import yaml
 
-SISTEMAS = {"adnd2e": "AD&D 2.ª edición"}          # sistemas de juego disponibles; el mundo guarda el suyo
+try:                                                 # los sistemas de juego (biblioteca y copia de cada mundo) son de O.R.C.O.
+    from systems import cargador as _sistemas
+except ImportError:                                  # Hexmapa arrancado suelto: solo AD&D 2e, sin copia en el mundo
+    _sistemas = None
+
+SISTEMAS = {"adnd2e": "AD&D 2.ª edición"}          # sin O.R.C.O.; con él, los de la biblioteca (sistemas())
 SISTEMA_DEFECTO = "adnd2e"
 PROFUNDIDAD = 3                                      # hasta cuántos niveles de carpetas por debajo de la madre se buscan mundos
 IGNORADAS = {".obsidian", ".trash", ".git", "__pycache__", "node_modules"}
@@ -39,6 +44,33 @@ def _frontmatter(ruta: Path) -> dict:
     return datos if isinstance(datos, dict) else {}
 
 
+def sistemas(raiz: Path | None = None) -> dict:
+    """{id: nombre} de los sistemas de la biblioteca (los del usuario en <madre>/Sistemas y los de serie)."""
+    if _sistemas is None:
+        return dict(SISTEMAS)
+    return {sid: s["short_name"] for sid, s in _sistemas.biblioteca(raiz).items()} or dict(SISTEMAS)
+
+
+def asegurar_sistema(mundo: dict, raiz: Path | None = None) -> None:
+    """Que el mundo tenga su copia del sistema en Sistema/ (la primera vez se copia de la biblioteca)."""
+    if _sistemas is None or not mundo:
+        return
+    try:
+        if _sistemas.asegurar_copia(mundo["ruta"], mundo["sistema"], raiz) is None:
+            print(f"O.R.C.O.: no hay en la biblioteca un sistema «{mundo['sistema']}» para copiar en {mundo['ruta']}")
+    except OSError as e:
+        print(f"O.R.C.O.: no se pudo copiar el sistema en {mundo['ruta']}: {e}")
+
+
+def nombre_sistema(mundo: dict, raiz: Path | None = None) -> str:
+    """El nombre del sistema con el que juega el mundo: el de su copia, si la tiene."""
+    if _sistemas is not None:
+        propio = _sistemas.del_mundo(mundo["ruta"])
+        if propio:
+            return propio["short_name"]
+    return sistemas(raiz).get(mundo["sistema"], mundo["sistema"])
+
+
 def _datos_de(carpeta: Path):
     """El JSON del mapa del mundo: el que lleva el nombre de la carpeta si hay varios."""
     candidatos = sorted((carpeta / "Mapas").glob("*-hex.json")) if (carpeta / "Mapas").is_dir() else []
@@ -53,7 +85,7 @@ def _como_mundo(raiz: Path, carpeta: Path) -> dict | None:
     if datos is None:
         return None
     fm = _frontmatter(carpeta / "MUNDO.md")
-    sistema = fm.get("sistema") if fm.get("sistema") in SISTEMAS else SISTEMA_DEFECTO
+    sistema = fm.get("sistema") if fm.get("sistema") in sistemas(raiz) else SISTEMA_DEFECTO
     return {"id": carpeta.relative_to(raiz).as_posix(), "nombre": str(fm.get("nombre") or carpeta.name),
             "sistema": sistema, "descripcion": str(fm.get("descripcion") or ""), "ruta": carpeta, "datos": datos}
 
@@ -219,7 +251,7 @@ def nombre_de_carpeta(nombre: str) -> str:
 def crear(raiz: Path, nombre: str, sistema: str = SISTEMA_DEFECTO, descripcion: str = "") -> dict:
     """Crea la carpeta del mundo con su estructura, su MUNDO.md y un proyecto de mapa vacío. El primer mapa lo añade quien llama."""
     raiz = Path(raiz)
-    if sistema not in SISTEMAS:
+    if sistema not in sistemas(raiz):
         raise ValueError("sistema desconocido")
     carpeta = raiz / nombre_de_carpeta(nombre)
     if carpeta.exists():
@@ -233,4 +265,6 @@ def crear(raiz: Path, nombre: str, sistema: str = SISTEMA_DEFECTO, descripcion: 
     (carpeta / "Calendario.json").write_text(json.dumps(CALENDARIO_GREGORIANO, ensure_ascii=False, indent=1), encoding="utf-8")
     (carpeta / "Mapas" / f"{carpeta.name}-hex.json").write_text(
         json.dumps({"formato": "hexmapa/2", "siguiente_uid": 0, "mapas": [], "grupos": []}, separators=(",", ":")), encoding="utf-8")
-    return _como_mundo(raiz, carpeta)
+    mundo = _como_mundo(raiz, carpeta)
+    asegurar_sistema(mundo, raiz)                    # su copia del sistema, desde el primer momento
+    return mundo

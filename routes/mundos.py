@@ -32,7 +32,7 @@ def _n_mapas(datos) -> int:
 
 
 def _vista(m: dict) -> dict:
-    return {"id": m["id"], "nombre": m["nombre"], "sistema": m["sistema"], "sistema_nombre": mundos.SISTEMAS.get(m["sistema"], m["sistema"]),
+    return {"id": m["id"], "nombre": m["nombre"], "sistema": m["sistema"], "sistema_nombre": mundos.nombre_sistema(m, hexmapa.PARTIDAS),
             "descripcion": m["descripcion"], "mapas": _n_mapas(m["datos"]), "campanas": len(mundos.campanas_de(hexmapa.PARTIDAS, m)),
             "modificado": m["datos"].stat().st_mtime if m["datos"].exists() else None}
 
@@ -46,7 +46,7 @@ def _activar(m: dict) -> None:
 @bp.get("")
 def listar():
     return jsonify({"activo": hexmapa.MUNDO["id"] if hexmapa.MUNDO else None, "raiz": str(hexmapa.PARTIDAS),
-                    "sistemas": mundos.SISTEMAS, "terrenos": hexmapa.TERRENOS, "mundos": [_vista(m) for m in mundos.listar(hexmapa.PARTIDAS)]})
+                    "sistemas": mundos.sistemas(hexmapa.PARTIDAS), "terrenos": hexmapa.TERRENOS, "mundos": [_vista(m) for m in mundos.listar(hexmapa.PARTIDAS)]})
 
 
 @bp.post("/activar")

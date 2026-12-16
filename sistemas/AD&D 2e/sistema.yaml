@@ -1,0 +1,96 @@
+# Sistema de juego de O.R.C.O. Se puede editar a mano o desde O.R.C.O.
+# «id» identifica el grimorio y las reglas de serie que usa (no lo cambies si no sabes para qué es).
+formato: 1
+id: adnd2e
+nombre: Advanced D&D 2ª Edición
+nombre_corto: AD&D 2e
+descripcion: La era dorada del rol. Reglas clásicas, bestiarios legendarios y mazmorreos sin cuartel.
+tema: orco
+icono: 📜
+cabecera: DUNGEON MASTER · AD&D 2ª Edición
+dados: [d4, d6, d8, d10, d12, d20, d100]
+iniciativa:
+  gana: menor
+  etiqueta: Ini
+etiquetas:
+  vida: PG
+  estres: Estrés
+estres: false
+pestanas:
+  criaturas: Bestiario
+  conjuros: Conjuros
+  reglas: Reglas
+tipos_personaje: [jugador, monstruo]
+asistente:
+  nombre: Gygax
+  icono: 📜
+  biblioteca: adnd2e
+fichas:
+  pj:
+    nombre: Personaje jugador
+    campos:
+    - {clave: nombre, nombre: Nombre, tipo: texto, obligatorio: true}
+    - {clave: campaña, nombre: Campaña, tipo: texto}
+    - {clave: jugador, nombre: Jugador, tipo: texto}
+    - {clave: raza, nombre: Raza, tipo: texto}
+    - {clave: clase, nombre: Clase, tipo: texto}
+    - {clave: nivel, nombre: Nivel, tipo: numero}
+    - {clave: alineamiento, nombre: Alineamiento, tipo: lista, opciones: [Legal Bueno, Neutral Bueno, Caótico Bueno, Legal Neutral, Neutral Puro, Caótico Neutral, Legal Malvado, Neutral Malvado, Caótico Malvado]}
+    - {clave: hp_max, nombre: PG Máx, tipo: numero}
+    - {clave: ca, nombre: CA, tipo: numero}
+    - {clave: armadura_ladron, nombre: Armadura (solo afecta a habilidades de ladrón), tipo: lista, opciones: [Sin armadura, Cuero acolchado o tachonado, Cota de mallas élfica]}
+    - {clave: thac0, nombre: GAC0, tipo: numero}
+    - {clave: experiencia, nombre: Experiencia (PX), tipo: numero}
+    - {clave: deidad, nombre: Deidad, tipo: texto}
+    - {clave: altura, nombre: Altura, tipo: texto}
+    - {clave: peso, nombre: Peso, tipo: texto}
+    - {clave: edad, nombre: Edad, tipo: texto}
+    - {clave: pais_origen, nombre: País origen, tipo: texto, grupo: Identidad}
+    - {clave: sexo, nombre: Sexo, tipo: lista, grupo: Identidad, opciones: [Masculino, Femenino, Otro]}
+    - {clave: categoria_social, nombre: Cat. Social, tipo: texto, grupo: Identidad}
+    - {clave: rango_nacimiento, nombre: Rango nacim., tipo: texto, grupo: Identidad}
+    - {clave: pelo, nombre: Pelo, tipo: texto, grupo: Identidad}
+    - {clave: ojos, nombre: Ojos, tipo: texto, grupo: Identidad}
+    - {clave: aspecto, nombre: Aspecto, tipo: texto, grupo: Identidad}
+    - {clave: honor, nombre: Honor, tipo: numero, grupo: Identidad}
+    - {clave: honor_base, nombre: Honor base, tipo: numero, grupo: Identidad}
+    - {clave: ajuste_reaccion, nombre: Ajuste reacción, tipo: numero, grupo: Identidad}
+    - {clave: familia, nombre: Familia, tipo: texto, grupo: Identidad}
+    - {clave: feudo_patron, nombre: Feudo/Patrón, tipo: texto, grupo: Identidad}
+    - {clave: raza_clan, nombre: Raza/Clan, tipo: texto, grupo: Identidad}
+    - {clave: status, nombre: Status, tipo: texto, grupo: Identidad}
+    - {clave: num_hermanos, nombre: Núm. hermanos, tipo: numero, grupo: Identidad}
+    - {clave: mov_indice_base, nombre: Índice base, tipo: numero, grupo: Movimiento}
+    - {clave: mov_ligero, nombre: Ligero, tipo: numero, grupo: Movimiento}
+    - {clave: mov_moderado, nombre: Moderado, tipo: numero, grupo: Movimiento}
+    - {clave: mov_fuerte, nombre: Fuerte, tipo: numero, grupo: Movimiento}
+    - {clave: mov_severo, nombre: Severo, tipo: numero, grupo: Movimiento}
+    - {clave: prov_agua_vino, nombre: Agua/vino, tipo: numero, grupo: Provisiones}
+    - {clave: prov_raciones, nombre: Raciones, tipo: numero, grupo: Provisiones}
+    - {clave: prov_comida, nombre: Comida, tipo: numero, grupo: Provisiones}
+    - {clave: fue, nombre: FUE, tipo: numero, grupo: Atributos}
+    - {clave: des, nombre: DES, tipo: numero, grupo: Atributos}
+    - {clave: con, nombre: CON, tipo: numero, grupo: Atributos}
+    - {clave: int, nombre: INT, tipo: numero, grupo: Atributos}
+    - {clave: sab, nombre: SAB, tipo: numero, grupo: Atributos}
+    - {clave: car, nombre: CAR, tipo: numero, grupo: Atributos}
+    - {clave: st_muerte, nombre: Muerte/Veneno, tipo: numero, grupo: Salvaciones}
+    - {clave: st_varita, nombre: Varita, tipo: numero, grupo: Salvaciones}
+    - {clave: st_petrificacion, nombre: Petri./Polimorfia, tipo: numero, grupo: Salvaciones}
+    - {clave: st_aliento, nombre: Aliento, tipo: numero, grupo: Salvaciones}
+    - {clave: st_conjuros, nombre: Conjuros, tipo: numero, grupo: Salvaciones}
+    - {clave: ataques, nombre: Ataques, tipo: texto_largo}
+    - {clave: pericias, nombre: Pericias (no armas), tipo: texto_largo}
+    - {clave: pericias_armas, nombre: Pericias en armas, tipo: texto_largo}
+    - {clave: idiomas, nombre: Idiomas, tipo: texto_largo}
+    - {clave: conjuros, nombre: Conjuros, tipo: texto_largo}
+    - {clave: ataques_especiales, nombre: Ataques especiales, tipo: texto_largo}
+    - {clave: habilidades_especiales, nombre: Habilidades especiales (adicionales), tipo: texto_largo}
+    - {clave: municion, nombre: Munición, tipo: texto_largo}
+    - {clave: tesoro_monedas, nombre: 'Tesoro: Monedas', tipo: texto_largo}
+    - {clave: tesoro_gemas, nombre: 'Tesoro: Gemas', tipo: texto_largo}
+    - {clave: tesoro_otros, nombre: 'Tesoro: Otros objetos valiosos', tipo: texto_largo}
+    - {clave: notas, nombre: Notas, tipo: texto_largo}
+    - {clave: armas_combate, nombre: Armas de combate, tipo: tabla, filas_min: 5, columnas: [{clave: arma, nombre: Arma}, {clave: num_at, nombre: '#AT'}, {clave: aj_dano, nombre: Aj.daño}, {clave: gaco, nombre: GACO}, {clave: dano_pm_g, nombre: Daño PM/G}, {clave: alcance, nombre: Alcance}, {clave: peso, nombre: Peso}, {clave: talla, nombre: Talla}, {clave: tipo, nombre: Tipo}, {clave: velocidad, nombre: Velocidad}]}
+    - {clave: equipo, nombre: Equipo, tipo: tabla, filas_min: 6, columnas: [{clave: objeto, nombre: Objeto}, {clave: localizacion, nombre: Localiz.}, {clave: peso, nombre: Peso}]}
+    - {clave: servidores, nombre: Servidores / Animales compañeros, tipo: tabla, filas_min: 3, columnas: [{clave: nombre, nombre: Nombre}, {clave: ca, nombre: CA}, {clave: raza_categ, nombre: Raza/Categ.}, {clave: dg_niv, nombre: DG/Niv.}, {clave: num_at, nombre: '#AT'}, {clave: gaco, nombre: GACO}, {clave: dano_efectos, nombre: Daño/Efectos}, {clave: pg, nombre: pg}, {clave: habilidades, nombre: Habilidades}, {clave: antecedentes, nombre: Antecedentes}]}

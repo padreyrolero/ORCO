@@ -81,6 +81,7 @@ def usar_mundo(m):
         if m is None:
             DATOS = FICHAS = ARTE = ENCUENTROS = DIARIO = None
             return
+        mundos.asegurar_sistema(m, PARTIDAS)          # cada mundo juega con su copia del sistema (Sistema/)
         base = m["ruta"]
         DATOS = m["datos"]
         FICHAS = DATOS.parent / "Fichas"

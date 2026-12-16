@@ -95,6 +95,7 @@ def main():
     sys.path.insert(0, str(RAIZ / "modulos/hexmapa"))
     import mundos
     (aeth / "Calendario.json").write_text(json.dumps(mundos.CALENDARIO_AETHELGARD, ensure_ascii=False, indent=1), encoding="utf-8")   # calendario del mundo de ejemplo
+    shutil.copytree(RAIZ / "sistemas/AD&D 2e", aeth / "Sistema")      # su copia del sistema de juego (cada mundo lleva la suya)
     (aeth / "MUNDO.md").write_text("---\nnombre: Aethelgard\nsistema: adnd2e\ndescripcion: Un continente de niebla, sal y fortines al borde de lo desconocido. Mundo de ejemplo de O.R.C.O.\n---\n\n# Aethelgard\n\nMundo de ejemplo: mapa del continente y de El Gris, tablas de encuentros por terreno y criaturas propias.\nCámbialo, bórralo o úsalo de plantilla para crear el tuyo.\n", encoding="utf-8")
     # Solo las criaturas originales de Aethelgard: las de manuales comerciales no se publican (ver tools/ejemplo_extra/Bestiario/LEEME.md).
     propias = json.loads((origen / "Bestiario/bestiario_es.json").read_text(encoding="utf-8"))

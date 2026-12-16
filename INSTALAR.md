@@ -43,6 +43,9 @@ sus campañas; todos viven dentro de la carpeta madre (`ORCO_CAMPANAS` en `.env`
   días, su mes real equivalente (el clima del d30 se tira por ese mes) y su estación; los días de la semana; y el cielo, con lunas (ciclo y
   fase) y soles. Hay plantillas del calendario común y del de Aethelgard. La fecha de cada campaña lleva día, mes y año; un mundo sin
   calendario usa el común.
+- **Sistema de juego:** cada mundo lleva su propia copia en `Sistema/sistema.yaml` (dados, iniciativa, nombres como PG o CA y los
+  campos de la ficha). Se crea sola, copiando el de la biblioteca: los de serie están en `sistemas/` y los tuyos puedes guardarlos
+  en `<tus mundos>/Sistemas/`. Cambiar la copia de un mundo no afecta a los demás; en la carpeta hay un `LEEME.md` con el formato.
 - El módulo Campaña (las notas) trabaja sobre la carpeta del mundo activo.
 - Para volver a la pantalla de mundos, pulsa el nombre del mundo (🌍) arriba en la Mesa, o el nombre junto a «Mapa».
 

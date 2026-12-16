@@ -1,0 +1,247 @@
+"""Sistemas de juego como datos: `sistema.yaml` en una carpeta, en la biblioteca o dentro de cada mundo.
+
+Dónde están:
+  - Biblioteca de serie: `sistemas/<Nombre>/` en O.R.C.O. (viene con el programa).
+  - Biblioteca del usuario: `<carpeta madre de mundos>/Sistemas/<Nombre>/` (las suyas; mandan sobre las de serie).
+  - Copia del mundo: `<mundo>/Sistema/`. Cada mundo juega con su copia: cambiarla no toca a ningún otro mundo.
+
+El fichero está en castellano y pensado para leerse; este módulo lo traduce al diccionario que usa el resto de la app
+(las mismas claves que tenía `systems/registry.py`), así que la Mesa, las fichas y el asistente no cambian.
+No depende de Flask.
+"""
+import copy
+import os
+import re
+import shutil
+from pathlib import Path
+
+import yaml
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+SERIE = BASE_DIR / "sistemas"                      # biblioteca de serie
+FICHERO = "sistema.yaml"
+CARPETA_MUNDO = "Sistema"
+FORMATO = 1
+
+# tipos de campo: en el fichero (castellano) ↔ en la app
+TIPOS = {"texto": "text", "numero": "number", "lista": "select", "texto_largo": "textarea", "tabla": "table"}
+TIPOS_INV = {v: k for k, v in TIPOS.items()}
+ATRIBUTOS = {"clave": "key", "nombre": "label", "tipo": "type", "opciones": "options", "grupo": "group",
+             "obligatorio": "required", "filas_min": "min_rows", "columnas": "columns"}
+ATRIBUTOS_INV = {v: k for k, v in ATRIBUTOS.items()}
+
+
+class SistemaInvalido(ValueError):
+    pass
+
+
+class _EnLinea(dict):
+    """Un campo o una columna: se escribe en una sola línea en el YAML ({clave: fue, nombre: FUE, tipo: numero})."""
+
+
+class _ListaEnLinea(list):
+    """Una lista corta (dados, opciones): en una sola línea ([d4, d6, d8])."""
+
+
+# ───────────────────────────────── traducción fichero ↔ app
+def _campo_a_app(c: dict, donde: str) -> dict:
+    if not isinstance(c, dict) or not c.get("clave"):
+        raise SistemaInvalido(f"{donde}: cada campo necesita «clave»")
+    tipo = c.get("tipo", "texto")
+    if tipo not in TIPOS:
+        raise SistemaInvalido(f"{donde}: el campo «{c['clave']}» tiene un tipo desconocido ({tipo}); valen: {', '.join(TIPOS)}")
+    campo = {}
+    for k, v in c.items():
+        if k == "tipo":
+            campo["type"] = TIPOS[v]
+        elif k == "columnas":
+            campo["columns"] = [{"key": str(col.get("clave")), "label": str(col.get("nombre") or col.get("clave"))} for col in v or []]
+        elif k in ATRIBUTOS:
+            campo[ATRIBUTOS[k]] = v
+    campo.setdefault("type", TIPOS[tipo])
+    campo.setdefault("label", str(c["clave"]))
+    return campo
+
+
+def _campo_a_fichero(c: dict) -> dict:
+    campo = _EnLinea()
+    for k, v in c.items():
+        if k == "type":
+            campo["tipo"] = TIPOS_INV[v]
+        elif k == "columns":
+            campo["columnas"] = [_EnLinea(clave=col["key"], nombre=col["label"]) for col in v]
+        elif k == "options":
+            campo["opciones"] = _ListaEnLinea(v)
+        elif k in ATRIBUTOS_INV:
+            campo[ATRIBUTOS_INV[k]] = v
+    return campo
+
+
+def a_app(datos: dict, origen: str = "") -> dict:
+    """Del sistema.yaml al diccionario de la app. Lanza SistemaInvalido con un mensaje legible si algo no cuadra."""
+    if not isinstance(datos, dict):
+        raise SistemaInvalido(f"{origen}: el fichero no es un sistema")
+    sid = str(datos.get("id") or "").strip()
+    if not re.fullmatch(r"[a-z0-9_]{1,40}", sid):
+        raise SistemaInvalido(f"{origen}: «id» tiene que ser corto, en minúsculas y sin espacios (por ejemplo adnd2e)")
+    fichas = datos.get("fichas") or {}
+    pj = fichas.get("pj") or {}
+    campos = [_campo_a_app(c, f"{origen} (fichas.pj)") for c in pj.get("campos") or []]
+    claves = [c["key"] for c in campos]
+    if len(claves) != len(set(claves)):
+        repetidas = sorted({k for k in claves if claves.count(k) > 1})
+        raise SistemaInvalido(f"{origen}: hay campos repetidos en la ficha de PJ: {', '.join(repetidas)}")
+    ini, et, asis, pest = (datos.get(k) or {} for k in ("iniciativa", "etiquetas", "asistente", "pestanas"))
+    nombre = str(datos.get("nombre") or sid)
+    recursos = BASE_DIR / "resources" / sid                     # el grimorio (reglas, conjuros…) sigue yendo por sistema
+    sistema = {
+        "id": sid,
+        "name": nombre,
+        "short_name": str(datos.get("nombre_corto") or nombre),
+        "description": str(datos.get("descripcion") or ""),
+        "theme": str(datos.get("tema") or "orco"),
+        "icon": str(datos.get("icono") or "🎲"),
+        "header_title": str(datos.get("cabecera") or nombre),
+        "initiative_ascending": ini.get("gana", "mayor") == "menor",
+        "initiative_label": str(ini.get("etiqueta") or "Ini"),
+        "hp_label": str(et.get("vida") or "PG"),
+        "has_stress": bool(datos.get("estres", False)),
+        "stress_label": str(et.get("estres") or "Estrés"),
+        "tab_labels": {"monsters": str(pest.get("criaturas") or "Bestiario"), "spells": str(pest.get("conjuros") or "Conjuros"),
+                       "rules": str(pest.get("reglas") or "Reglas")},
+        "character_types": list(datos.get("tipos_personaje") or ["jugador", "monstruo"]),
+        "rag_pdf_filter": str(asis.get("biblioteca") or sid),
+        "assistant_name": str(asis.get("nombre") or "Asistente"),
+        "assistant_icon": str(asis.get("icono") or "🤖"),
+        "player_fields": campos,
+        "resources": {k: str(recursos / k) for k in ("monsters", "spells", "rules", "players")},
+        "dice": list(datos.get("dados") or []),
+        "sistema_nombre": nombre,
+    }
+    return sistema
+
+
+def a_fichero(sistema: dict) -> dict:
+    """Del diccionario de la app al sistema.yaml (para convertir los sistemas de antes y, más adelante, para el editor)."""
+    datos = {
+        "formato": FORMATO,
+        "id": sistema["id"],
+        "nombre": sistema["name"],
+        "nombre_corto": sistema.get("short_name", sistema["name"]),
+        "descripcion": sistema.get("description", ""),
+        "tema": sistema.get("theme", "orco"),
+        "icono": sistema.get("icon", "🎲"),
+        "cabecera": sistema.get("header_title", sistema["name"]),
+        "dados": _ListaEnLinea(sistema.get("dice") or ["d4", "d6", "d8", "d10", "d12", "d20", "d100"]),
+        "iniciativa": {"gana": "menor" if sistema.get("initiative_ascending") else "mayor",
+                       "etiqueta": sistema.get("initiative_label", "Ini")},
+        "etiquetas": {"vida": sistema.get("hp_label", "PG"), "estres": sistema.get("stress_label", "Estrés")},
+        "estres": bool(sistema.get("has_stress", False)),
+        "pestanas": {"criaturas": sistema["tab_labels"]["monsters"], "conjuros": sistema["tab_labels"]["spells"],
+                     "reglas": sistema["tab_labels"]["rules"]},
+        "tipos_personaje": _ListaEnLinea(sistema.get("character_types", ["jugador", "monstruo"])),
+        "asistente": {"nombre": sistema.get("assistant_name", "Asistente"), "icono": sistema.get("assistant_icon", "🤖"),
+                      "biblioteca": sistema.get("rag_pdf_filter", sistema["id"])},
+        "fichas": {"pj": {"nombre": "Personaje jugador", "campos": [_campo_a_fichero(c) for c in sistema.get("player_fields", [])]}},
+    }
+    return datos
+
+
+def volcar(datos: dict) -> str:
+    """YAML legible: en el orden de arriba, con acentos y sin anclas."""
+    class _Sin(yaml.SafeDumper):
+        def ignore_aliases(self, data):
+            return True
+    _Sin.add_representer(_EnLinea, lambda d, v: d.represent_mapping("tag:yaml.org,2002:map", v.items(), flow_style=True))
+    _Sin.add_representer(_ListaEnLinea, lambda d, v: d.represent_sequence("tag:yaml.org,2002:seq", v, flow_style=True))
+    cabecera = ("# Sistema de juego de O.R.C.O. Se puede editar a mano o desde O.R.C.O.\n"
+                "# «id» identifica el grimorio y las reglas de serie que usa (no lo cambies si no sabes para qué es).\n")
+    return cabecera + yaml.dump(datos, Dumper=_Sin, allow_unicode=True, sort_keys=False, width=1000)
+
+
+# ───────────────────────────────── lectura con caché por fecha
+_cache: dict[str, tuple[float, dict]] = {}
+_avisados: set = set()
+
+
+def _avisar(clave, texto: str) -> None:
+    """Un aviso por consola, una sola vez por fichero y versión (no en cada petición)."""
+    if clave not in _avisados:
+        _avisados.add(clave)
+        print(f"O.R.C.O.: {texto}", flush=True)
+
+
+def _version(carpeta: Path):
+    try:
+        return str(carpeta), (Path(carpeta) / FICHERO).stat().st_mtime
+    except OSError:
+        return str(carpeta), None
+
+
+def leer(carpeta: Path) -> dict:
+    """El sistema de una carpeta, ya traducido para la app (copia propia: se puede modificar sin tocar la caché)."""
+    ruta = Path(carpeta) / FICHERO
+    mtime = ruta.stat().st_mtime
+    guardado = _cache.get(str(ruta))
+    if not guardado or guardado[0] != mtime:
+        try:
+            datos = yaml.safe_load(ruta.read_text(encoding="utf-8"))
+        except yaml.YAMLError as e:
+            raise SistemaInvalido(f"{ruta}: el YAML no se puede leer ({e})")
+        sistema = a_app(datos, str(ruta))
+        guardado = (mtime, sistema)
+        _cache[str(ruta)] = guardado
+    return copy.deepcopy(guardado[1])
+
+
+# ───────────────────────────────── biblioteca y copia del mundo
+def carpetas_biblioteca(raiz_mundos: Path | None = None) -> list[Path]:
+    """Carpetas de sistemas: primero las del usuario (mandan), luego las de serie."""
+    bases = ([Path(raiz_mundos) / "Sistemas"] if raiz_mundos else []) + [SERIE]
+    carpetas = []
+    for base in bases:
+        if base.is_dir():
+            carpetas += sorted(p for p in base.iterdir() if (p / FICHERO).is_file())
+    return carpetas
+
+
+def biblioteca(raiz_mundos: Path | None = None) -> dict[str, dict]:
+    """{id: sistema} de la biblioteca. Un sistema que no se puede leer se salta (y se avisa por consola)."""
+    sistemas = {}
+    for carpeta in carpetas_biblioteca(raiz_mundos):
+        try:
+            s = leer(carpeta)
+        except (OSError, SistemaInvalido) as e:
+            _avisar(_version(carpeta), f"sistema no válido, se ignora: {e}")
+            continue
+        sistemas.setdefault(s["id"], s)
+    return sistemas
+
+
+def asegurar_copia(carpeta_mundo: Path, sistema_id: str, raiz_mundos: Path | None = None) -> Path | None:
+    """La carpeta Sistema/ del mundo; si no tiene, copia la de la biblioteca con ese id. None si no se puede."""
+    destino = Path(carpeta_mundo) / CARPETA_MUNDO
+    if (destino / FICHERO).is_file():
+        return destino
+    for carpeta in carpetas_biblioteca(raiz_mundos):
+        try:
+            if leer(carpeta)["id"] == sistema_id:
+                shutil.copytree(carpeta, destino, dirs_exist_ok=True)
+                for f in destino.rglob("*"):                      # mismos permisos que el resto del vault (WebDAV)
+                    os.chmod(f, 0o775 if f.is_dir() else 0o664)
+                return destino
+        except (OSError, SistemaInvalido):
+            continue
+    return None
+
+
+def del_mundo(carpeta_mundo: Path) -> dict | None:
+    """El sistema de la copia del mundo, o None si no tiene o no se puede leer."""
+    carpeta = Path(carpeta_mundo) / CARPETA_MUNDO
+    if not (carpeta / FICHERO).is_file():
+        return None
+    try:
+        return leer(carpeta)
+    except (OSError, SistemaInvalido) as e:
+        _avisar(_version(carpeta), f"el sistema del mundo no se puede leer, se usa el de la biblioteca: {e}")
+        return None
