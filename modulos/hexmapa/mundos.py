@@ -113,6 +113,100 @@ def campanas_de(raiz: Path, mundo: dict) -> list[Path]:
     return resultado
 
 
+# ───────────────────────────────── calendario del mundo (Calendario.json en su carpeta)
+MESES_GREGORIANO = [("Enero", 31), ("Febrero", 28), ("Marzo", 31), ("Abril", 30), ("Mayo", 31), ("Junio", 30),
+                    ("Julio", 31), ("Agosto", 31), ("Septiembre", 30), ("Octubre", 31), ("Noviembre", 30), ("Diciembre", 31)]
+CALENDARIO_GREGORIANO = {
+    "nombre": "Calendario común",
+    "meses": [{"nombre": n, "dias": d, "equiv": i + 1, "estacion": "", "etiqueta": ""} for i, (n, d) in enumerate(MESES_GREGORIANO)],
+    "semana": ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"],
+    "lunas": [{"nombre": "Luna", "ciclo": 29.53, "fase0": 0, "color": "#d9dde6"}],
+    "soles": [{"nombre": "Sol", "color": "#ffc94d"}],
+}
+_AETH_MESES = [("Despertar", "primavera temprana", 4, "del"), ("Cambio", "primavera tardía", 6, "del"), ("Siembra", "verano temprano", 7, "de la"),
+               ("Cosecha", "verano tardío", 9, "de la"), ("Ocaso", "otoño temprano", 10, "del"), ("Recuerdo", "otoño tardío", 12, "del"),
+               ("Umbral", "invierno temprano", 1, "del"), ("Sueño", "invierno tardío", 3, "del")]
+CALENDARIO_AETHELGARD = {
+    "nombre": "Calendario de Aethelgard",
+    "meses": [{"nombre": n, "dias": 30, "equiv": e, "estacion": s, "etiqueta": f"del Mes {a} {n}"} for n, s, e, a in _AETH_MESES],
+    "semana": ["Día del Guardián", "Día del Susurro", "Día de la Piedra Antigua", "Día del Eco", "Día del Umbral", "Día del Primer Recuerdo", "Día del Despertar"],
+    "lunas": [],
+    "soles": [{"nombre": "Sol", "color": "#ffc94d"}],
+}
+PLANTILLAS_CALENDARIO = {"gregoriano": CALENDARIO_GREGORIANO, "aethelgard": CALENDARIO_AETHELGARD}
+
+
+def _texto(v, largo, defecto=""):
+    return " ".join(str(v if v is not None else defecto).split())[:largo]
+
+
+def _color(v, defecto):
+    return v if isinstance(v, str) and re.fullmatch(r"#[0-9a-fA-F]{6}", v) else defecto
+
+
+def normalizar_calendario(c) -> dict:
+    """Valida y limpia un calendario; lanza ValueError si no se puede usar. Devuelve un dict nuevo."""
+    if not isinstance(c, dict):
+        raise ValueError("calendario no válido")
+    meses = c.get("meses")
+    if not isinstance(meses, list) or not 1 <= len(meses) <= 48:
+        raise ValueError("el calendario necesita entre 1 y 48 meses")
+    limpios = []
+    for m in meses:
+        if not isinstance(m, dict):
+            raise ValueError("cada mes tiene que ser un objeto con nombre y días")
+        nombre = _texto(m.get("nombre"), 40)
+        if not nombre:
+            raise ValueError("todos los meses necesitan nombre")
+        try:
+            dias, equiv = int(m.get("dias")), int(m.get("equiv") or 1)
+        except (TypeError, ValueError):
+            raise ValueError(f"el mes «{nombre}» tiene días o equivalencia no numéricos")
+        if not 1 <= dias <= 1000:
+            raise ValueError(f"el mes «{nombre}» debe tener entre 1 y 1000 días")
+        limpios.append({"nombre": nombre, "dias": dias, "equiv": min(12, max(1, equiv)),
+                        "estacion": _texto(m.get("estacion"), 40), "etiqueta": _texto(m.get("etiqueta"), 60)})
+    semana = c.get("semana") or []
+    if not isinstance(semana, list):
+        raise ValueError("la semana tiene que ser una lista de nombres")
+    semana = [_texto(d, 40) for d in semana]
+    if not 1 <= len(semana) <= 20 or not all(semana):
+        raise ValueError("la semana necesita entre 1 y 20 días, todos con nombre")
+    lunas = []
+    for l in (c.get("lunas") or [])[:8]:
+        if not isinstance(l, dict):
+            raise ValueError("cada luna tiene que ser un objeto con nombre y ciclo")
+        try:
+            ciclo, fase0 = float(l.get("ciclo")), float(l.get("fase0") or 0)
+        except (TypeError, ValueError):
+            raise ValueError("una luna tiene ciclo o fase no numéricos")
+        if not 1 <= ciclo <= 10000:
+            raise ValueError("el ciclo de una luna debe estar entre 1 y 10000 días")
+        lunas.append({"nombre": _texto(l.get("nombre"), 40, "Luna") or "Luna", "ciclo": round(ciclo, 3), "fase0": round(fase0 % ciclo, 3),
+                      "color": _color(l.get("color"), "#d9dde6")})
+    soles = [{"nombre": _texto(s.get("nombre"), 40, "Sol") or "Sol", "color": _color(s.get("color"), "#ffc94d")} for s in (c.get("soles") or [])[:8] if isinstance(s, dict)]
+    return {"nombre": _texto(c.get("nombre"), 60) or "Calendario", "meses": limpios, "semana": semana, "lunas": lunas, "soles": soles}
+
+
+def leer_calendario(mundo: dict | None) -> dict:
+    """El calendario del mundo (su Calendario.json); si no tiene o está roto, el común."""
+    if mundo:
+        try:
+            return normalizar_calendario(json.loads((mundo["ruta"] / "Calendario.json").read_text(encoding="utf-8")))
+        except (OSError, ValueError):
+            pass
+    return json.loads(json.dumps(CALENDARIO_GREGORIANO))
+
+
+def guardar_calendario(mundo: dict, c) -> dict:
+    limpio = normalizar_calendario(c)
+    destino = mundo["ruta"] / "Calendario.json"
+    tmp = destino.with_suffix(".tmp")
+    tmp.write_text(json.dumps(limpio, ensure_ascii=False, indent=1), encoding="utf-8")
+    tmp.replace(destino)
+    return limpio
+
+
 def nombre_de_carpeta(nombre: str) -> str:
     """Un nombre de mundo válido como carpeta (sin barras, dos puntos ni caracteres que rompan en Windows)."""
     limpio = re.sub(r'[\\/:*?"<>|\x00-\x1f]', " ", str(nombre or ""))
@@ -136,6 +230,7 @@ def crear(raiz: Path, nombre: str, sistema: str = SISTEMA_DEFECTO, descripcion: 
                               allow_unicode=True, sort_keys=False)
     (carpeta / "MUNDO.md").write_text(f"---\n{cabecera}---\n\n# {str(nombre).strip()}\n\nNotas del mundo.\n", encoding="utf-8")
     (carpeta / "Bestiario/bestiario_es.json").write_text("[]\n", encoding="utf-8")
+    (carpeta / "Calendario.json").write_text(json.dumps(CALENDARIO_GREGORIANO, ensure_ascii=False, indent=1), encoding="utf-8")
     (carpeta / "Mapas" / f"{carpeta.name}-hex.json").write_text(
         json.dumps({"formato": "hexmapa/2", "siguiente_uid": 0, "mapas": [], "grupos": []}, separators=(",", ":")), encoding="utf-8")
     return _como_mundo(raiz, carpeta)

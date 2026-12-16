@@ -315,6 +315,23 @@ body.jugadores #arte.hay{display:block}
 #arte.grande .marco{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
 #arte.grande .lienzoArte{width:min(100%, calc((100vh - var(--barra) - 32px - 40px) * var(--ar)))}
 @media (prefers-reduced-motion:reduce){ *{animation:none!important;transition:none!important} }
+.f label > span:has(#vDia){display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
+#vDia{width:68px}#vAnio{width:92px}#vMes{width:auto;flex:1;min-width:110px}
+#vCielo{display:flex;flex-wrap:wrap;gap:3px 14px;font-size:13px;color:var(--tenue);margin:0 0 8px}
+#vCielo i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;border:1px solid rgba(0,0,0,.4)}
+#dCal{width:min(1000px,96vw)}
+#dCal .cuerpo{max-height:64vh;overflow:auto;padding:2px 18px 12px}
+#dCal h3{font:700 13px/1 var(--f);letter-spacing:.08em;text-transform:uppercase;margin:18px 0 6px;display:flex;justify-content:space-between;align-items:baseline}
+#dCal h3 small{font-weight:400;text-transform:none;letter-spacing:0;color:var(--tenue)}
+#dCal .fila,#dCal .cab{display:grid;gap:6px;align-items:center;margin:4px 0}
+#dCal .cab{font-size:11px;color:var(--tenue);text-transform:uppercase;letter-spacing:.06em;margin-bottom:0}
+#dCal .fMes{grid-template-columns:1.2fr 70px 125px 1fr 1.2fr 30px 30px 30px}
+#dCal .fSem{grid-template-columns:1fr 30px 30px 30px}
+#dCal .fLuna{grid-template-columns:1fr 100px 110px 54px 30px 30px 30px}
+#dCal .fSol{grid-template-columns:1fr 54px 30px 30px 30px}
+#dCal .fila button,#dCal .anadir{padding:4px 0;cursor:pointer}
+#dCal .anadir{padding:5px 12px;margin-top:4px}
+#dCal input[type=color]{padding:0;height:30px}
 </style>
 </head>
 <body>
@@ -367,9 +384,10 @@ body.jugadores #arte.hay{display:block}
     <label class="chk"><input type="checkbox" id="vBarato"> Medir por la ruta más barata (sigue caminos y senderos, rodea el agua)</label>
   </div>
   <div class="f">
-    <label>Fecha <span>día <input type="number" id="vDia" min="1" max="30"> mes <select id="vMes"></select></span></label>
+    <label>Fecha <span>día <input type="number" id="vDia" min="1" max="30"> mes <select id="vMes"></select> año <input type="number" id="vAnio" min="1" max="999999"></span></label>
+    <div id="vCielo"></div>
     <label>Zona climática <select id="vClima"></select></label>
-    <div class="botones"><button id="vTirar"><i data-i="dices"></i>Clima del día</button><button id="vSiguiente"><i data-i="arrow-big-up"></i>Día siguiente</button></div>
+    <div class="botones"><button id="vTirar"><i data-i="dices"></i>Clima del día</button><button id="vSiguiente"><i data-i="arrow-big-up"></i>Día siguiente</button><button id="vCal" title="Meses, días de la semana, lunas y soles de este mundo">Calendario…</button></div>
     <div id="vTiempo"></div>
   </div>
   <div class="f">
@@ -476,6 +494,27 @@ body.jugadores #arte.hay{display:block}
     <label class="chk"><input type="checkbox" id="nNiebla"> Todo bajo la niebla (para destapar en partida)</label>
   </div>
   <div class="pie"><span id="nAviso"></span><button id="nCancelar">Cancelar</button><button id="nCrear" class="fuerte">Crear mapa</button></div>
+</dialog>
+<dialog id="dCal">
+  <h2>Calendario de este mundo</h2>
+  <p class="nota">Cada mundo tiene el suyo. Los meses llevan sus días y el mes real equivalente (el clima del d30 se tira por ese mes); la semana, sus días; y el cielo, sus lunas (con ciclo y fase) y sus soles. Las fechas ya guardadas se ajustan si salen del calendario nuevo.</p>
+  <div class="opc">
+    <label style="flex:1;min-width:240px">Nombre del calendario <input id="cNombre" maxlength="60"></label>
+    <label>Empezar desde una plantilla <select id="cPlantilla"><option value="">Elegir…</option><option value="gregoriano">Común (12 meses, 7 días)</option><option value="aethelgard">Aethelgard (8 meses de 30 días)</option></select></label>
+  </div>
+  <div class="cuerpo">
+    <h3>Meses <small id="cAnio"></small></h3>
+    <div class="cab fMes"><span>Mes</span><span>Días</span><span>Mes real (clima)</span><span>Estación</span><span>En la fecha</span></div>
+    <div id="cMeses"></div><button type="button" class="anadir" id="cAddMes">＋ Mes</button>
+    <h3>Días de la semana</h3>
+    <div id="cSemana"></div><button type="button" class="anadir" id="cAddDia">＋ Día</button>
+    <h3>Lunas</h3>
+    <div class="cab fLuna"><span>Luna</span><span>Ciclo (días)</span><span>Fase al empezar</span><span>Color</span></div>
+    <div id="cLunas"></div><button type="button" class="anadir" id="cAddLuna">＋ Luna</button>
+    <h3>Soles</h3>
+    <div id="cSoles"></div><button type="button" class="anadir" id="cAddSol">＋ Sol</button>
+  </div>
+  <div class="pie"><span id="cAviso"></span><button id="cCancelar">Cancelar</button><button id="cGuardar" class="fuerte">Guardar calendario</button></div>
 </dialog>
 <dialog id="dPoblar">
   <h2>Poblar región</h2>
@@ -831,18 +870,23 @@ const CONDICIONES = {                                        // [nombre, multipl
   lluvia_torrencial: ["Lluvia torrencial", 3, 0], nieve: ["Nieve", 2, 0], ventisca: ["Ventisca", 4, 0], niebla: ["Niebla densa", 1, 1],
   barro: ["Barro", 2, 0], vendaval: ["Vendaval", 1, 2], frio: ["Frío extremo", 1, 1], calor: ["Calor extremo", 1, 1], tormenta_arena: ["Tormenta de arena", 3, 0] };
 const CLIMAS_D30 = { tropical: "Tropical", subtropical: "Subtropical", temperate: "Templado", subarctic: "Subártico", arctic: "Ártico" };
-// calendario de Aethelgard (Ecos del amanecer/Calendario.md): 8 meses de 30 días y semana de 7; el clima del d30 va por su mes equivalente
-const MESES_AETH = [["Despertar", "primavera temprana", 4, "del"], ["Cambio", "primavera tardía", 6, "del"], ["Siembra", "verano temprano", 7, "de la"], ["Cosecha", "verano tardío", 9, "de la"],
-  ["Ocaso", "otoño temprano", 10, "del"], ["Recuerdo", "otoño tardío", 12, "del"], ["Umbral", "invierno temprano", 1, "del"], ["Sueño", "invierno tardío", 3, "del"]];
-const DIAS_AETH = ["del Guardián", "del Susurro", "de la Piedra Antigua", "del Eco", "del Umbral", "del Primer Recuerdo", "del Despertar"];
-const fechaTexto = V => { const m = MESES_AETH[(V.mes - 1) % 8]; return `Día ${DIAS_AETH[((V.mes - 1) * 30 + V.dia - 1) % 7]}, ${V.dia} del Mes ${m[3]} ${m[0]}`; };
+// calendario del mundo activo (Calendario.json, se edita en «Calendario…»): meses con sus días, semana, lunas y soles
+let CAL = null;
+const diasAnio = () => CAL.meses.reduce((a, m) => a + m.dias, 0);
+const diaAbs = V => ((V.anio || 1) - 1) * diasAnio() + CAL.meses.slice(0, V.mes - 1).reduce((a, m) => a + m.dias, 0) + V.dia - 1;   // días desde el 1.º del año 1
+const mesDe = V => CAL.meses[(V.mes - 1) % CAL.meses.length];
+const fechaTexto = V => { const m = mesDe(V); return `${CAL.semana[diaAbs(V) % CAL.semana.length]}, ${V.dia} ${m.etiqueta || "de " + m.nombre}${V.anio > 1 ? ", año " + V.anio : ""}`; };
+const FASES = [["🌑", "luna nueva"], ["🌒", "creciente"], ["🌓", "cuarto creciente"], ["🌔", "gibosa creciente"], ["🌕", "luna llena"], ["🌖", "gibosa menguante"], ["🌗", "cuarto menguante"], ["🌘", "menguante"]];
+const faseLuna = (l, V) => { const f = (((diaAbs(V) + l.fase0) % l.ciclo) + l.ciclo) % l.ciclo / l.ciclo; return FASES[Math.floor(f * 8 + 0.5) % 8]; };
+const cielo = V => [...CAL.lunas.map(l => { const [e, n] = faseLuna(l, V); return { color: l.color, texto: `${e} ${l.nombre}: ${n}` }; }),
+                    ...CAL.soles.map(s => ({ color: s.color, texto: `☀ ${s.nombre}` }))];
 let CAMPS = [];                                              // campañas: CAMPANA.md con hexmapa_grupos, hexmapa_dia, hexmapa_mes, hexmapa_clima
 const campanaDe = g => g && CAMPS.find(c => c.grupos.includes(g.id));
 const viaje = () => {                                       // fecha y clima de la campaña del grupo (o comunes); velocidad, del grupo elegido
-  const v = { mr: 12, forzada: false, dia: 1, mes: 1, clima: "temperate", condicion: "normal", tiempo: null, ...(P && P.viaje) }, g = P && P.grupo, c = campanaDe(g);
+  const v = { mr: 12, forzada: false, dia: 1, mes: 1, anio: 1, clima: "temperate", condicion: "normal", tiempo: null, ...(P && P.viaje) }, g = P && P.grupo, c = campanaDe(g);
   if (g) { v.mr = g.mr ?? v.mr; v.forzada = g.forzada ?? v.forzada; }
-  if (c) { v.dia = c.dia ?? v.dia; v.mes = c.mes ?? v.mes; v.clima = c.clima ?? v.clima; v.campana = c; }
-  v.mes = Math.min(8, Math.max(1, v.mes));
+  if (c) { v.dia = c.dia ?? v.dia; v.mes = c.mes ?? v.mes; v.anio = c.anio ?? 1; v.clima = c.clima ?? v.clima; v.campana = c; }
+  v.mes = Math.min(CAL.meses.length, Math.max(1, v.mes)); v.dia = Math.min(CAL.meses[v.mes - 1].dias, Math.max(1, v.dia)); v.anio = Math.max(1, v.anio || 1);
   return v;
 };
 async function guardarFecha(cambios) {                       // fecha y zona climática: a la campaña si la hay; si no, al viaje común
@@ -2051,11 +2095,13 @@ for (const [id, c] of [["capaDesc", "desc"], ["capaExp", "exp"], ["capaCtx", "ct
   CTX = null; contarCapas(); if (c === "ctx") verTodo(); else redibujar();
 };
 // ───────────────────────────────── panel de viaje y clima del día
-$("vMes").innerHTML = MESES_AETH.map(([n, e], i) => `<option value="${i + 1}">${n} (${e})</option>`).join("");
 $("vClima").innerHTML = Object.entries(CLIMAS_D30).map(([k, v]) => `<option value="${k}">${v}</option>`).join("");
 $("vCond").innerHTML = Object.entries(CONDICIONES).map(([k, [n, m, a]]) => `<option value="${k}">${n}${m > 1 ? " ×" + m : ""}${a ? " +" + a : ""}</option>`).join("");
 function pintarViaje() {
   const V = viaje(), tz = V.tiempo;
+  $("vMes").innerHTML = CAL.meses.map((m, i) => `<option value="${i + 1}">${esc(m.nombre)}${m.estacion ? " (" + esc(m.estacion) + ")" : ""}</option>`).join("");
+  $("vDia").max = CAL.meses[V.mes - 1].dias;
+  $("vCielo").innerHTML = cielo(V).map(c => `<span><i style="background:${esc(c.color)}"></i>${esc(c.texto)}</span>`).join("");
   $("vGrupo").innerHTML = (P.grupos || []).map(g => `<option value="${g.id}">${esc(g.nombre)}</option>`).join("") || '<option value="">(sin grupo en el mapa)</option>';
   $("vGrupo").value = P.grupo ? P.grupo.id : ""; $("vGrupo").style.borderLeft = P.grupo ? `6px solid ${P.grupo.color}` : "";
   const cg = campanaDe(P.grupo);
@@ -2063,11 +2109,11 @@ function pintarViaje() {
   $("vCampana").value = cg ? cg.ruta : ""; $("vCampana").disabled = !P.grupo;
   const pg = P.grupo && mapaDe(P.grupo.mapa);
   $("vGrupoInfo").textContent = P.grupo ? `En ${pg ? pg.titulo + " · hex " + nombreHex(P.grupo.c, P.grupo.r) : "?"}. Medir, el clima y «Tirar el día» usan este grupo.${cg ? ` Fecha, clima y diario: los de «${cg.nombre}» (su CAMPANA.md).` : " Sin campaña: fecha común y diario general."} ${fechaTexto(V)}.` : "Pon un grupo con el botón derecho → «El grupo está aquí».";
-  $("vMr").value = V.mr; $("vForzada").checked = V.forzada; $("vDia").value = V.dia; $("vMes").value = V.mes; $("vClima").value = V.clima; $("vCond").value = V.condicion;
+  $("vMr").value = V.mr; $("vForzada").checked = V.forzada; $("vDia").value = V.dia; $("vMes").value = V.mes; $("vAnio").value = V.anio; $("vClima").value = V.clima; $("vCond").value = V.condicion;
   $("vTiempo").innerHTML = tz ? `<dl><dt>Fecha</dt><dd>${esc(tz.fecha)} · ${esc(tz.terreno)}</dd>${tz.lineas.map(([e, v]) => `<dt>${esc(e)}</dt><dd>${esc(v)}</dd>`).join("")}</dl>`
     : '<p class="vacio">Sin tirar todavía. «Clima del día» usa las tablas WTHR y PREC del d30 con el terreno donde está el grupo.</p>';
   const temp = tz && tz.lineas.find(l => l[0].startsWith("Temperatura"));
-  $("viajeChip").textContent = `${V.dia} de ${MESES_AETH[V.mes - 1][0]}${temp ? " · " + temp[1].split(" ")[0] + " °C" : ""}${V.condicion !== "normal" ? " · " + CONDICIONES[V.condicion][0].toLowerCase() : ""}`;
+  $("viajeChip").textContent = `${V.dia} de ${mesDe(V).nombre}${temp ? " · " + temp[1].split(" ")[0] + " °C" : ""}${V.condicion !== "normal" ? " · " + CONDICIONES[V.condicion][0].toLowerCase() : ""}`;
 }
 async function guardarViaje(cambios) {
   try { await operacion({ mapa: M.uid, op: "viaje", valor: { ...viaje(), ...cambios } }); pintarViaje(); redibujarVista(); }
@@ -2090,11 +2136,11 @@ async function tirarClima(cambios = {}) {
   try { await appD30(); } catch (e) { return estado("No se pudo cargar la app d30: " + e.message, true); }
   const g = P.grupo, mg = g && mapaDe(g.mapa), tH = mg ? mg.terreno[g.r][g.c] : sel ? M.terreno[sel[1]][sel[0]] : null, td = terrenoD30(tH);
   const w = D30W, q = s => w.document.querySelector(s);
-  q("#clima").value = V.clima; q("#terreno").value = td; q("#mes").value = String(MESES_AETH[V.mes - 1][2]);
+  q("#clima").value = V.clima; q("#terreno").value = td; q("#mes").value = String(mesDe(V).equiv);
   w.eval("generarClima()"); const f = w.eval("ficha");
   const lineas = f.lineas.map(l => [l.e, String(l.v)]);
   const nomT = { hills: "colinas", mountains: "montañas", forest: "bosque", plains: "llanuras", swamp: "pantano", desert: "desierto", coast: "costa" }[td];
-  if (cambios.dia !== undefined && campanaDe(P.grupo)) { await guardarFecha({ dia: cambios.dia, mes: cambios.mes }); delete cambios.dia; delete cambios.mes; }
+  if (cambios.dia !== undefined && campanaDe(P.grupo)) { await guardarFecha({ dia: cambios.dia, mes: cambios.mes, anio: cambios.anio }); delete cambios.dia; delete cambios.mes; delete cambios.anio; }
   await guardarViaje({ ...cambios, condicion: condicionDe(lineas), tiempo: { fecha: fechaTexto(V), terreno: `${CLIMAS_D30[V.clima].toLowerCase()}, ${nomT}${g ? "" : " (sin grupo en el mapa)"}`, lineas } });
   estado(`Clima tirado: ${fechaTexto(V)}`);
 }
@@ -2112,13 +2158,14 @@ $("vRenombrar").onclick = () => {
   grupoDatos({ nombre: nombre.trim(), ...(color ? { color } : {}) });
 };
 $("vDia").onchange = () => guardarFecha({ dia: Number($("vDia").value) || 1 });
-$("vMes").onchange = () => guardarFecha({ mes: Number($("vMes").value) });
+$("vMes").onchange = () => { const mes = Number($("vMes").value); guardarFecha({ mes, dia: Math.min(viaje().dia, CAL.meses[mes - 1].dias) }); };
+$("vAnio").onchange = () => guardarFecha({ anio: Math.max(1, Number($("vAnio").value) || 1) });
 $("vClima").onchange = () => guardarFecha({ clima: $("vClima").value });
 $("vCampana").onchange = async () => {                       // el grupo activo entra en la campaña elegida (y sale de la anterior)
   const g = P.grupo, ruta = $("vCampana").value, antes = campanaDe(g); if (!g) return;
   try {
     if (ruta) { const c = CAMPS.find(x => x.ruta === ruta), V = viaje();
-      await operacion({ mapa: M.uid, op: "campana", valor: { ruta, grupos: [...new Set([...c.grupos, g.id])], ...(c.dia ? {} : { dia: V.dia, mes: V.mes, clima: V.clima }) } }); }
+      await operacion({ mapa: M.uid, op: "campana", valor: { ruta, grupos: [...new Set([...c.grupos, g.id])], ...(c.dia ? {} : { dia: V.dia, mes: V.mes, anio: V.anio, clima: V.clima }) } }); }
     else if (antes) await operacion({ mapa: M.uid, op: "campana", valor: { ruta: antes.ruta, grupos: antes.grupos.filter(x => x !== g.id) } });
     pintarViaje(); redibujarVista(); estado(ruta ? `«${g.nombre}» juega en ${CAMPS.find(x => x.ruta === ruta).nombre}` : `«${g.nombre}» sin campaña`);
   } catch (e) { estado("No se pudo cambiar la campaña: " + e.message, true); }
@@ -2127,7 +2174,75 @@ $("vCond").onchange = () => guardarViaje({ condicion: $("vCond").value });
 $("vTirar").onclick = () => tirarClima();
 $("vBarato").checked = medirBarato;
 $("vBarato").onchange = () => { medirBarato = $("vBarato").checked; try { localStorage.setItem("hexmapa.medirBarato", medirBarato ? "1" : "0"); } catch {} redibujarVista(); };
-$("vSiguiente").onclick = () => { const V = viaje(); let dia = V.dia + 1, mes = V.mes; if (dia > 30) { dia = 1; mes = mes % 8 + 1; } tirarClima({ dia, mes }); };
+$("vSiguiente").onclick = () => { const V = viaje(); let dia = V.dia + 1, mes = V.mes, anio = V.anio; if (dia > CAL.meses[mes - 1].dias) { dia = 1; if (++mes > CAL.meses.length) { mes = 1; anio++; } } tirarClima({ dia, mes, anio }); };
+// ───────────────────────────────── calendario del mundo: editor (meses, semana, lunas y soles)
+let CE = null, PLANTILLAS_CAL = {};                          // CE: la copia que se edita en el diálogo
+const MESES_REALES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+const copia = o => JSON.parse(JSON.stringify(o));
+function entrada(tipo, valor, alEscribir, extra = {}) { const e = Object.assign(document.createElement("input"), { type: tipo, value: valor ?? "", ...extra }); e.oninput = () => alEscribir(e.value); return e; }
+function botonFila(texto, titulo, alPulsar, apagado) { const b = Object.assign(document.createElement("button"), { type: "button", textContent: texto, title: titulo, disabled: !!apagado }); b.onclick = alPulsar; return b; }
+function filaEditable(clase, lista, i, repintar, celdas) {
+  const f = document.createElement("div"); f.className = "fila " + clase;
+  f.append(...celdas,
+    botonFila("↑", "Subir", () => { [lista[i - 1], lista[i]] = [lista[i], lista[i - 1]]; repintar(); }, i === 0),
+    botonFila("↓", "Bajar", () => { [lista[i + 1], lista[i]] = [lista[i], lista[i + 1]]; repintar(); }, i === lista.length - 1),
+    botonFila("×", "Quitar", () => { lista.splice(i, 1); repintar(); }, lista.length <= (clase === "fSem" || clase === "fMes" ? 1 : 0)));
+  return f;
+}
+function pintarCalMeses() {
+  const caja = $("cMeses"); caja.replaceChildren();
+  CE.meses.forEach((m, i) => {
+    const mesReal = document.createElement("select");
+    mesReal.innerHTML = MESES_REALES.map((n, k) => `<option value="${k + 1}">${n}</option>`).join(""); mesReal.value = m.equiv;
+    mesReal.onchange = () => { m.equiv = Number(mesReal.value); };
+    caja.append(filaEditable("fMes", CE.meses, i, pintarCalMeses, [
+      entrada("text", m.nombre, v => { m.nombre = v; }, { maxLength: 40, placeholder: "Nombre del mes" }),
+      entrada("number", m.dias, v => { m.dias = Number(v) || 0; calcAnio(); }, { min: 1, max: 1000 }), mesReal,
+      entrada("text", m.estacion, v => { m.estacion = v; }, { maxLength: 40, placeholder: "p. ej. primavera temprana" }),
+      entrada("text", m.etiqueta, v => { m.etiqueta = v; }, { maxLength: 60, placeholder: "de " + (m.nombre || "…") })]));
+  });
+  calcAnio();
+}
+const calcAnio = () => { $("cAnio").textContent = `el año tiene ${CE.meses.reduce((a, m) => a + (Number(m.dias) || 0), 0)} días en ${CE.meses.length} meses`; };
+function pintarCalSemana() {
+  const caja = $("cSemana"); caja.replaceChildren();
+  CE.semana.forEach((d, i) => caja.append(filaEditable("fSem", CE.semana, i, pintarCalSemana,
+    [entrada("text", d, v => { CE.semana[i] = v; }, { maxLength: 40, placeholder: "Nombre del día" })])));
+}
+function pintarCalLunas() {
+  const caja = $("cLunas"); caja.replaceChildren();
+  if (!CE.lunas.length) caja.append(Object.assign(document.createElement("p"), { className: "vacio", textContent: "Sin lunas." }));
+  CE.lunas.forEach((l, i) => caja.append(filaEditable("fLuna", CE.lunas, i, pintarCalLunas, [
+    entrada("text", l.nombre, v => { l.nombre = v; }, { maxLength: 40, placeholder: "Nombre" }),
+    entrada("number", l.ciclo, v => { l.ciclo = Number(v) || 0; }, { min: 1, max: 10000, step: "any", title: "Días que tarda en completar sus fases" }),
+    entrada("number", l.fase0, v => { l.fase0 = Number(v) || 0; }, { min: 0, step: "any", title: "Día del ciclo en el día 1 del año 1 (0 = luna nueva)" }),
+    entrada("color", l.color, v => { l.color = v; })])));
+}
+function pintarCalSoles() {
+  const caja = $("cSoles"); caja.replaceChildren();
+  if (!CE.soles.length) caja.append(Object.assign(document.createElement("p"), { className: "vacio", textContent: "Sin soles." }));
+  CE.soles.forEach((s, i) => caja.append(filaEditable("fSol", CE.soles, i, pintarCalSoles, [
+    entrada("text", s.nombre, v => { s.nombre = v; }, { maxLength: 40, placeholder: "Nombre" }), entrada("color", s.color, v => { s.color = v; })])));
+}
+function pintarCalendario() { $("cNombre").value = CE.nombre; pintarCalMeses(); pintarCalSemana(); pintarCalLunas(); pintarCalSoles(); }
+async function abrirCalendario() {
+  try { PLANTILLAS_CAL = (await (await fetch("api/calendario")).json()).plantillas || {}; } catch { PLANTILLAS_CAL = {}; }
+  CE = copia(CAL); $("cAviso").textContent = ""; $("cPlantilla").value = ""; pintarCalendario(); $("dCal").showModal();
+}
+$("vCal").onclick = abrirCalendario;
+$("cNombre").oninput = () => { CE.nombre = $("cNombre").value; };
+$("cPlantilla").onchange = () => { const k = $("cPlantilla").value; if (k && PLANTILLAS_CAL[k]) { CE = copia(PLANTILLAS_CAL[k]); pintarCalendario(); } $("cPlantilla").value = ""; };
+$("cAddMes").onclick = () => { CE.meses.push({ nombre: "Mes " + (CE.meses.length + 1), dias: 30, equiv: 1, estacion: "", etiqueta: "" }); pintarCalMeses(); };
+$("cAddDia").onclick = () => { CE.semana.push("Día " + (CE.semana.length + 1)); pintarCalSemana(); };
+$("cAddLuna").onclick = () => { CE.lunas.push({ nombre: "Luna", ciclo: 30, fase0: 0, color: "#d9dde6" }); pintarCalLunas(); };
+$("cAddSol").onclick = () => { CE.soles.push({ nombre: "Sol", color: "#ffc94d" }); pintarCalSoles(); };
+$("cCancelar").onclick = () => $("dCal").close();
+$("cGuardar").onclick = async () => {
+  try {
+    const r = await post("api/calendario", { calendario: CE });
+    CAL = P.calendario = r.calendario; $("dCal").close(); pintarViaje(); estado("Calendario guardado");
+  } catch (e) { $("cAviso").textContent = e.message; }
+};
 // ───────────────────────────────── día de viaje: perderse y encuentros (Guía del DM 2.ª ed., tablas 56, 59, 81 y 82)
 const T56 = { llanura: [1, "x-x-x-"], matorral: [1, "x-xx-x"], bosque: [2, "xxxxxx"], desierto: [1, "x--x-x"], colinas: [2, "-x-x-x"],
   montañas: [3, "x--xx-"], pantano: [4, "xxxxxx"], selva: [3, "xxxxx-"], mar: [1, "-x--x-"] };
@@ -2172,6 +2287,7 @@ async function tirarDia() {
   const md = [`## ${fechaTexto(V)} — ${P.grupos.length > 1 ? g.nombre + " · " : ""}${lugar}`, `- **Terreno:** ${TERRENOS[t]?.[0] || t}${bruma ? " · bajo la niebla" : ""}`];
   if (V.tiempo && V.tiempo.fecha === fechaTexto(V)) md.push(`- **Clima:** ${V.tiempo.lineas.map(([e, v]) => `${e.toLowerCase()}: ${v}`).join("; ")}`);
   md.push(`- **Condiciones:** ${cond}${V.forzada ? " · **marcha forzada**: al final del día, salvación o +1 nivel de agotamiento ([[Reglas de Aethelgard]])" : ""}`);
+  const ci = cielo(V); if (ci.length) md.push(`- **Cielo:** ${ci.map(c => c.texto).join("; ")}`);
   if ($("vCamino").checked) md.push("- **Perderse:** siguen camino, río o sendero claro: no hay tirada.");
   else {
     const [base, nom] = perder81(t), mods = [["navegante o guía", -30, $("vGuia").checked], ["punto de referencia", -15, $("vRef").checked], ["sendero poco claro", -10, $("vSendero").checked],
@@ -2289,7 +2405,7 @@ function abrirMapa(uid) {
 async function cargar(mantenerVista) {
   const r = await fetch("api/proyecto"); P = await r.json();
   if (r.status === 409) throw new Error("no hay ningún mundo activo: crea o elige uno desde la pantalla de mundos");
-  version = P.version; elegirGrupo();
+  CAL = P.calendario; version = P.version; elegirGrupo();
   if (P.mundo) {                                            // el nombre del mundo activo, en vez de uno fijo
     document.title = (JUGADORES ? "Jugadores" : "Mapa") + " · " + P.mundo.nombre;
     const sp = document.querySelector(".marca span");

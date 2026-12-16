@@ -118,6 +118,12 @@ def crear_mundo(nombre: str, sistema: str, descripcion: str, mapa: dict):
     return m
 
 
+def limites_fecha():
+    """(nº de meses, máximo de días de un mes) del calendario del mundo activo: lo que puede valer una fecha."""
+    cal = mundos.leer_calendario(MUNDO)
+    return len(cal["meses"]), max(m["dias"] for m in cal["meses"])
+
+
 def etiqueta_mundo():
     return re.sub(r"[^\w-]+", "-", (MUNDO or {}).get("nombre", "mundo").lower()).strip("-") or "mundo"
 
@@ -387,13 +393,16 @@ def aplicar(cambio: dict):
         return None
     if op == "viaje":                                          # velocidad del grupo, fecha, clima y condiciones del día
         v, actual = cambio["valor"], estado["datos"].get("viaje", {})
+        max_mes, max_dia = limites_fecha()
         nuevo = {"mr": max(1, min(60, int(v.get("mr", actual.get("mr", 12))))),
                  "forzada": bool(v.get("forzada", actual.get("forzada", False))),
-                 "dia": max(1, min(31, int(v.get("dia", actual.get("dia", 1))))),
-                 "mes": max(1, min(12, int(v.get("mes", actual.get("mes", 1))))),
+                 "dia": max(1, min(max_dia, int(v.get("dia", actual.get("dia", 1))))),
+                 "mes": max(1, min(max_mes, int(v.get("mes", actual.get("mes", 1))))),
+                 "anio": max(1, min(999999, int(v.get("anio", actual.get("anio", 1))))),
                  "clima": v.get("clima", actual.get("clima", "temperate")),
                  "condicion": v.get("condicion", actual.get("condicion", "normal")),
                  "tiempo": v.get("tiempo", actual.get("tiempo"))}
+        nuevo["dia"] = min(nuevo["dia"], mundos.leer_calendario(MUNDO)["meses"][nuevo["mes"] - 1]["dias"])   # no más días de los que tiene ese mes
         if nuevo["clima"] not in CLIMAS or nuevo["condicion"] not in CONDICIONES:
             raise ValueError("clima o condición no válidos")
         t = nuevo["tiempo"]
@@ -420,10 +429,15 @@ def aplicar(cambio: dict):
             for otra in campanas():                            # un grupo solo está en una campaña
                 if otra["ruta"] != v["ruta"] and set(otra["grupos"]) & set(cambios["grupos"]):
                     escribir_campana(otra["ruta"], {"grupos": [g for g in otra["grupos"] if g not in cambios["grupos"]]})
+        max_mes, max_dia = limites_fecha()
         if "dia" in v:
-            cambios["dia"] = max(1, min(30, int(v["dia"])))
+            cambios["dia"] = max(1, min(max_dia, int(v["dia"])))
         if "mes" in v:
-            cambios["mes"] = max(1, min(8, int(v["mes"])))
+            cambios["mes"] = max(1, min(max_mes, int(v["mes"])))
+        if "anio" in v:
+            cambios["anio"] = max(1, min(999999, int(v["anio"])))
+        if "dia" in cambios and "mes" in cambios:
+            cambios["dia"] = min(cambios["dia"], mundos.leer_calendario(MUNDO)["meses"][cambios["mes"] - 1]["dias"])
         if "clima" in v:
             if v["clima"] not in CLIMAS:
                 raise ValueError("clima no válido")
@@ -634,7 +648,7 @@ def campanas():
         out.append({"ruta": str(ruta.relative_to(PARTIDAS)), "nombre": ruta.parent.name, "obsidian": obsidian(ruta),
                     "diario": obsidian(ruta.parent / "Diario de viaje.md"),
                     "grupos": [str(g) for g in (fm.get("hexmapa_grupos") or [])], "dia": fm.get("hexmapa_dia"),
-                    "mes": fm.get("hexmapa_mes"), "clima": fm.get("hexmapa_clima")})
+                    "mes": fm.get("hexmapa_mes"), "anio": fm.get("hexmapa_anio"), "clima": fm.get("hexmapa_clima")})
     return out
 
 
@@ -700,7 +714,7 @@ def crear_campana(nombre: str, grupo: str = "", descripcion: str = ""):
             ids_grupo = [f"g{n}"]
             guardar()
     cabecera = yaml.safe_dump({"tipo": "campaña", "mundo": MUNDO["nombre"], "hexmapa_grupos": ids_grupo, "hexmapa_dia": 1,
-                               "hexmapa_mes": 1, "hexmapa_clima": "temperate"}, allow_unicode=True, sort_keys=False)
+                               "hexmapa_mes": 1, "hexmapa_anio": 1, "hexmapa_clima": "temperate"}, allow_unicode=True, sort_keys=False)
     cuerpo = f"---\n{cabecera}---\n\n# {nombre}\n\n{descripcion.strip()}\n\n## Premisa\n\n## Grupo\n\n## Sesiones\n- [ ] \n"
     carpeta.mkdir(parents=True)
     destino = carpeta / "CAMPANA.md"
@@ -750,9 +764,11 @@ class App(BaseHTTPRequestHandler):
             with cerrojo:
                 self.al_dia()
                 return self.responder(200, {"version": version(), "app": VERSION, **estado["datos"],
-                                            "mundo": {k: MUNDO[k] for k in ("id", "nombre", "sistema")},
+                                            "mundo": {k: MUNDO[k] for k in ("id", "nombre", "sistema")}, "calendario": mundos.leer_calendario(MUNDO),
                                             "fichas": resumen_fichas(),
                                             "arte": {"url": "arte.png", **ARTE_REJILLA} if MOSTRAR_ARTE and ARTE.is_file() else None})
+        if ruta == "/api/calendario":
+            return self.responder(200, {"calendario": mundos.leer_calendario(MUNDO), "plantillas": mundos.PLANTILLAS_CALENDARIO})
         if ruta == "/api/version":
             return self.responder(200, {"version": max(int(DATOS.stat().st_mtime * 1000), mtime_fichas())})
         if ruta == "/api/ficha":
@@ -785,6 +801,16 @@ class App(BaseHTTPRequestHandler):
         ruta = self.path.split("?")[0]
         if estado["datos"] is None:
             return self.responder(409, {"error": "no hay ningún mundo activo", "sinMundo": True})
+        if ruta == "/api/calendario":
+            largo = int(self.headers.get("Content-Length") or 0)
+            if not 0 < largo <= 200_000:
+                return self.responder(400, {"error": "cuerpo vacío o demasiado grande"})
+            try:
+                with cerrojo:
+                    guardado = mundos.guardar_calendario(MUNDO, json.loads(self.rfile.read(largo)).get("calendario"))
+            except (ValueError, KeyError, TypeError, AttributeError) as e:
+                return self.responder(400, {"error": str(e)})
+            return self.responder(200, {"calendario": guardado})
         if ruta == "/api/diario":
             largo = int(self.headers.get("Content-Length") or 0)
             if not 0 < largo <= 200_000:

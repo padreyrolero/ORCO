@@ -1,0 +1,77 @@
+{
+ "nombre": "Calendario de Aethelgard",
+ "meses": [
+  {
+   "nombre": "Despertar",
+   "dias": 30,
+   "equiv": 4,
+   "estacion": "primavera temprana",
+   "etiqueta": "del Mes del Despertar"
+  },
+  {
+   "nombre": "Cambio",
+   "dias": 30,
+   "equiv": 6,
+   "estacion": "primavera tardía",
+   "etiqueta": "del Mes del Cambio"
+  },
+  {
+   "nombre": "Siembra",
+   "dias": 30,
+   "equiv": 7,
+   "estacion": "verano temprano",
+   "etiqueta": "del Mes de la Siembra"
+  },
+  {
+   "nombre": "Cosecha",
+   "dias": 30,
+   "equiv": 9,
+   "estacion": "verano tardío",
+   "etiqueta": "del Mes de la Cosecha"
+  },
+  {
+   "nombre": "Ocaso",
+   "dias": 30,
+   "equiv": 10,
+   "estacion": "otoño temprano",
+   "etiqueta": "del Mes del Ocaso"
+  },
+  {
+   "nombre": "Recuerdo",
+   "dias": 30,
+   "equiv": 12,
+   "estacion": "otoño tardío",
+   "etiqueta": "del Mes del Recuerdo"
+  },
+  {
+   "nombre": "Umbral",
+   "dias": 30,
+   "equiv": 1,
+   "estacion": "invierno temprano",
+   "etiqueta": "del Mes del Umbral"
+  },
+  {
+   "nombre": "Sueño",
+   "dias": 30,
+   "equiv": 3,
+   "estacion": "invierno tardío",
+   "etiqueta": "del Mes del Sueño"
+  }
+ ],
+ "semana": [
+  "Día del Guardián",
+  "Día del Susurro",
+  "Día de la Piedra Antigua",
+  "Día del Eco",
+  "Día del Umbral",
+  "Día del Primer Recuerdo",
+  "Día del Despertar"
+ ],
+ "lunas": [],
+ "soles": [
+  {
+   "nombre": "Sol",
+   "color": "#ffc94d"
+  }
+ ]
+}

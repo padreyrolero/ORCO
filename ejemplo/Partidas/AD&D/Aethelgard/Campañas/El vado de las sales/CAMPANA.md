@@ -5,6 +5,7 @@ hexmapa_grupos:
 - g1
 hexmapa_dia: 1
 hexmapa_mes: 1
+hexmapa_anio: 1
 hexmapa_clima: temperate
 ---
 

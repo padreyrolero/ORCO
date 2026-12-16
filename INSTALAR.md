@@ -28,6 +28,10 @@ sus campañas; todos viven dentro de la carpeta madre (`ORCO_CAMPANAS` en `.env`
 - **Campañas:** el botón **Campañas** de cada tarjeta lista las campañas del mundo (con sus grupos y su fecha) y crea otras. Varias
   campañas pueden compartir mundo: cada una lleva su propio grupo en el mapa, su fecha y su diario. Una campaña es un `CAMPANA.md`; es de un
   mundo si está dentro de su carpeta (normalmente en `Campañas/`) o si declara `mundo: Nombre` en su cabecera, aunque esté en otro sitio.
+- **Calendario:** cada mundo tiene el suyo en `Calendario.json`. Se edita en el Mapa, panel **Viaje** → **Calendario…**: meses con sus
+  días, su mes real equivalente (el clima del d30 se tira por ese mes) y su estación; los días de la semana; y el cielo, con lunas (ciclo y
+  fase) y soles. Hay plantillas del calendario común y del de Aethelgard. La fecha de cada campaña lleva día, mes y año; un mundo sin
+  calendario usa el común.
 - El módulo Campaña (las notas) trabaja sobre la carpeta del mundo activo.
 - Para volver a la pantalla de mundos, pulsa el nombre del mundo (🌍) arriba en la Mesa, o el nombre junto a «Mapa».
 
