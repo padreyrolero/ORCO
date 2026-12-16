@@ -265,13 +265,14 @@ def criaturas(system: dict) -> list[dict]:
 
 
 def criatura(system: dict, slug: str) -> tuple[dict | None, str | None]:
-    """(meta, html) de una criatura: primero la del mundo, si no la del grimorio."""
+    """(meta, html) de una criatura (o un PNJ) del mundo; si no, del grimorio."""
     from utils.markdown_content import get_markdown_detail
-    carpeta = system.get("world_dirs", {}).get("criatura")
-    if carpeta:
-        meta, html = detalle(carpeta, slug, system["sheets"]["criatura"])
-        if meta:
-            return meta, html
+    for tipo in ("criatura", "pnj"):                              # los PNJ del mundo también entran en combate
+        carpeta = system.get("world_dirs", {}).get(tipo)
+        if carpeta:
+            meta, html = detalle(carpeta, slug, system["sheets"][tipo])
+            if meta:
+                return meta, html
     grimorio = system["resources"]["monsters"]
     if ruta_de(grimorio, slug) is None:
         return None, None

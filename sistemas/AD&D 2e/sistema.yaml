@@ -114,9 +114,18 @@ fichas:
     - {clave: thac0, nombre: GAC0, tipo: numero, grupo: Juego, papel: ataque}
     - {clave: ataques, nombre: Ataques, tipo: texto, grupo: Juego}
     - {clave: moral, nombre: Moral, tipo: numero, grupo: Juego}
+    - {clave: fue, nombre: FUE, tipo: numero, grupo: Características}
+    - {clave: des, nombre: DES, tipo: numero, grupo: Características}
+    - {clave: con, nombre: CON, tipo: numero, grupo: Características}
+    - {clave: int, nombre: INT, tipo: numero, grupo: Características}
+    - {clave: sab, nombre: SAB, tipo: numero, grupo: Características}
+    - {clave: car, nombre: CAR, tipo: numero, grupo: Características}
     - {clave: aspecto, nombre: Aspecto, tipo: texto_largo, grupo: Rol}
     - {clave: personalidad, nombre: Personalidad, tipo: texto_largo, grupo: Rol}
     - {clave: quiere, nombre: Qué quiere, tipo: texto, grupo: Rol}
+    - {clave: genero, nombre: Género, tipo: texto, grupo: Rol}
+    - {clave: rasgos, nombre: Rasgos, tipo: texto, grupo: Rol}
+    - {clave: notas, nombre: Notas, tipo: texto_largo}
     - {clave: equipo, nombre: Equipo, tipo: tabla, columnas: [{clave: objeto, nombre: Objeto}, {clave: notas, nombre: Notas}]}
   criatura:
     nombre: Criatura

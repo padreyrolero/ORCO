@@ -21,10 +21,15 @@ def _entry_to_dict(e):
     }
 
 
+# Con un mundo activo, los PNJ guardados son fichas .md en su carpeta PNJ/ (ids «pnj:<nombre>»); sin mundo, la base de datos.
+
 @bp.route("", methods=["GET"])
 def list_roster():
     sistema = request.args.get("sistema", "adnd2e")
     grimoire = svc.list_grimoire_pnjs(sistema)
+    mundo = svc.mundo_pnj()
+    if mundo:
+        return jsonify(grimoire + svc.listar_mundo(*mundo))
     entries = svc.list_roster(sistema)
     return jsonify(grimoire + [_entry_to_dict(e) for e in entries])
 
@@ -37,6 +42,10 @@ def get_roster_entry(entry_id):
         if not entry:
             return jsonify({"error": "no encontrado"}), 404
         return jsonify(entry)
+    if entry_id.startswith("pnj:"):
+        mundo = svc.mundo_pnj()
+        entry = svc.obtener_mundo(*mundo, entry_id[4:]) if mundo else None
+        return jsonify(entry) if entry else (jsonify({"error": "no encontrado"}), 404)
 
     try:
         entry = svc.get_roster_entry(int(entry_id))
@@ -60,6 +69,16 @@ def add_roster_entry():
     except (TypeError, ValueError):
         dg = 1
 
+    mundo = svc.mundo_pnj()
+    if mundo:
+        try:
+            entry = svc.guardar_mundo(*mundo, nombre, categoria, dg, data.get("genero", "aleatorio"), data.get("stats") or {},
+                                      data.get("equipo") or [], data.get("rasgos") or [], data.get("descripcion") or "",
+                                      data.get("notas") or "")
+        except ValueError as e:
+            return jsonify({"error": str(e)}), 400
+        return jsonify(entry), 201
+
     entry = svc.add_roster_entry(
         nombre=nombre,
         categoria_nombre=categoria,
@@ -80,6 +99,10 @@ def update_roster_entry(entry_id):
     if entry_id.startswith("grimoire:"):
         return jsonify({"error": "Es un PNJ de campaña del grimorio — edítalo desde su ficha, no desde aquí"}), 400
     data = request.get_json(silent=True) or {}
+    if entry_id.startswith("pnj:"):
+        mundo = svc.mundo_pnj()
+        entry = svc.actualizar_mundo(*mundo, entry_id[4:], notas=data.get("notas"), descripcion=data.get("descripcion")) if mundo else None
+        return jsonify(entry) if entry else (jsonify({"error": "no encontrado"}), 404)
     try:
         entry = svc.update_roster_entry(int(entry_id), notas=data.get("notas"), descripcion=data.get("descripcion"))
     except ValueError:
@@ -93,6 +116,10 @@ def update_roster_entry(entry_id):
 def delete_roster_entry(entry_id):
     if entry_id.startswith("grimoire:"):
         return jsonify({"error": "Es un PNJ de campaña del grimorio — no se puede eliminar desde aquí"}), 400
+    if entry_id.startswith("pnj:"):
+        mundo = svc.mundo_pnj()
+        ok = svc.borrar_mundo(mundo[1], entry_id[4:]) if mundo else False
+        return jsonify({"ok": True}) if ok else (jsonify({"error": "no encontrado"}), 404)
     try:
         ok = svc.delete_roster_entry(int(entry_id))
     except ValueError:

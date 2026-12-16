@@ -50,6 +50,7 @@ sus campañas; todos viven dentro de la carpeta madre (`ORCO_CAMPANAS` en `.env`
   marca el sistema del mundo en el frontmatter y las tablas (armas, equipo…) en el cuerpo. Se editan en O.R.C.O. o en Obsidian. Un
   bestiario antiguo en `bestiario_es.json` se pasa solo a fichas la primera vez; para Foundry, el JSON se descarga en
   `/api/mundos/bestiario-foundry.json`.
+  Los PNJ que guardas desde el generador de la Mesa también son fichas, en `PNJ/`.
 - El módulo Campaña (las notas) trabaja sobre la carpeta del mundo activo.
 - Para volver a la pantalla de mundos, pulsa el nombre del mundo (🌍) arriba en la Mesa, o el nombre junto a «Mapa».
 
