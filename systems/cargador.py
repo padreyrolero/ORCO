@@ -252,7 +252,7 @@ def carpetas_biblioteca(raiz_mundos: Path | None = None) -> list[Path]:
     carpetas = []
     for base in bases:
         if base.is_dir():
-            carpetas += sorted(p for p in base.iterdir() if (p / FICHERO).is_file())
+            carpetas += sorted(p for p in base.iterdir() if not p.name.startswith(".") and (p / FICHERO).is_file())
     return carpetas
 
 
@@ -269,17 +269,52 @@ def biblioteca(raiz_mundos: Path | None = None) -> dict[str, dict]:
     return sistemas
 
 
-def asegurar_copia(carpeta_mundo: Path, sistema_id: str, raiz_mundos: Path | None = None) -> Path | None:
-    """La carpeta Sistema/ del mundo; si no tiene, copia la de la biblioteca con ese id. None si no se puede."""
+def entradas_biblioteca(raiz_mundos: Path | None = None) -> list[dict]:
+    """Los sistemas de la biblioteca, cada uno por su carpeta (dos pueden compartir id: un «AD&D 2e casero» sigue las reglas
+    de AD&D). «ref» los identifica: «serie:<carpeta>» o «tuya:<carpeta>»."""
+    lista = []
+    for carpeta in carpetas_biblioteca(raiz_mundos):
+        origen = "serie" if carpeta.parent == SERIE else "tuya"
+        try:
+            s = leer(carpeta)
+        except (OSError, SistemaInvalido) as e:
+            _avisar(_version(carpeta), f"sistema no válido, se ignora: {e}")
+            continue
+        lista.append({"ref": f"{origen}:{carpeta.name}", "origen": origen, "carpeta": carpeta.name, "id": s["id"],
+                      "nombre": s["name"], "nombre_corto": s["short_name"], "descripcion": s["description"],
+                      "tipos": {t: h["name"] for t, h in s["sheets"].items()}})
+    return lista
+
+
+def carpeta_de(ref: str, raiz_mundos: Path | None = None) -> Path | None:
+    """La carpeta de la biblioteca de una «ref» (serie:AD&D 2e, tuya:Mi sistema), o None si no existe."""
+    origen, _, nombre = str(ref or "").partition(":")
+    if not nombre or "/" in nombre or "\\" in nombre or nombre.startswith("."):
+        return None
+    base = SERIE if origen == "serie" else (Path(raiz_mundos) / "Sistemas" if raiz_mundos and origen == "tuya" else None)
+    carpeta = base / nombre if base else None
+    return carpeta if carpeta and (carpeta / FICHERO).is_file() else None
+
+
+def _copiar(origen: Path, destino: Path) -> None:
+    shutil.copytree(origen, destino, dirs_exist_ok=True)
+    for f in [destino, *destino.rglob("*")]:                       # mismos permisos que el resto del vault (WebDAV)
+        os.chmod(f, 0o775 if f.is_dir() else 0o664)
+
+
+def asegurar_copia(carpeta_mundo: Path, sistema_id: str, raiz_mundos: Path | None = None, origen: Path | None = None) -> Path | None:
+    """La carpeta Sistema/ del mundo; si no tiene, copia `origen` (una carpeta de la biblioteca) o, sin él, la primera de la
+    biblioteca con ese id. None si no se puede."""
     destino = Path(carpeta_mundo) / CARPETA_MUNDO
     if (destino / FICHERO).is_file():
+        return destino
+    if origen is not None:
+        _copiar(Path(origen), destino)
         return destino
     for carpeta in carpetas_biblioteca(raiz_mundos):
         try:
             if leer(carpeta)["id"] == sistema_id:
-                shutil.copytree(carpeta, destino, dirs_exist_ok=True)
-                for f in destino.rglob("*"):                      # mismos permisos que el resto del vault (WebDAV)
-                    os.chmod(f, 0o775 if f.is_dir() else 0o664)
+                _copiar(carpeta, destino)
                 return destino
         except (OSError, SistemaInvalido):
             continue

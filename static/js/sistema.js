@@ -83,6 +83,7 @@ function pintarIndice() {
   for (const [tipo, f] of Object.entries(S.fichas || {}))
     nav.append(boton("ficha:" + tipo, f.nombre || tipo, `${(f.campos || []).length} campos · ${f.carpeta || "?"}/`));
   nav.append(h("button", { class: "anadir", onclick: nuevoTipo }, ico("plus"), "Tipo de ficha"));
+  nav.append(h("div", { class: "grupo" }, "Compartir"), boton("biblioteca", "Biblioteca", "Guardar, traer, duplicar, .zip"));
   $("sisNombre").textContent = `${S.nombre || ""} · id ${S.id}`;
 }
 
@@ -245,9 +246,94 @@ async function quitarTipo(tipo) {
   delete S.fichas[tipo]; SECCION = "identidad"; cambio(true);
 }
 
+// ───────────────────────────────── biblioteca: guardar este sistema, traer otro, duplicar, quitar, exportar e importar
+let BIBLIO = null;
+async function api(url, cuerpo) {
+  const r = await fetch(url, cuerpo instanceof FormData ? { method: "POST", body: cuerpo }
+    : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cuerpo || {}) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw Object.assign(new Error(j.error || "No se pudo hacer."), { datos: j });
+  return j;
+}
+async function pintarBiblioteca(c) {
+  $("titulo").textContent = "Biblioteca";
+  c.append(h("p", { class: "intro" }, "Aquí se guardan sistemas para empezar otros mundos con ellos o pasárselos a otra persona. Los de serie vienen con O.R.C.O.; los tuyos son carpetas en tu carpeta de mundos. Un mundo siempre juega con su propia copia."));
+  const carga = h("p", { class: "nota" }, "Cargando…"); c.append(carga);
+  try { BIBLIO = await (await fetch("/api/sistema/biblioteca")).json(); } catch { carga.textContent = "No se pudo cargar la biblioteca."; return; }
+  carga.remove();
+  const importar = h("input", { type: "file", accept: ".zip,application/zip", hidden: true, onchange: e => importarZip(e.target.files[0]) });
+  c.append(h("h3", {}, "Este mundo"),
+    h("div", { class: "botonera" },
+      h("button", { class: "celda", onclick: guardarEnBiblioteca }, ico("save"), "Guardar en la biblioteca…"),
+      h("a", { class: "celda", href: "/api/sistema/exportar", download: "" }, ico("external-link"), "Exportar .zip"),
+      h("button", { class: "celda", onclick: () => importar.click() }, ico("plus"), "Importar .zip…"), importar),
+    h("p", { class: "nota" }, `Los tuyos se guardan en ${BIBLIO.carpeta}`),
+    h("h3", {}, `Sistemas · ${BIBLIO.sistemas.length}`));
+  const lista = h("div", { class: "biblio" });
+  for (const s of BIBLIO.sistemas) {
+    lista.append(h("div", { class: "biblio-fila" },
+      h("div", { class: "biblio-datos" },
+        h("b", {}, s.nombre), h("span", { class: "insignia" + (s.origen === "tuya" ? " tuya" : "") }, s.origen === "tuya" ? "Tuyo" : "De serie"),
+        h("small", {}, `${Object.values(s.tipos).join(" · ")} · reglas de serie: ${s.id}`),
+        s.descripcion ? h("small", {}, s.descripcion) : null),
+      h("div", { class: "biblio-acciones" },
+        h("button", { class: "celda", onclick: () => traer(s) }, "Usar en este mundo"),
+        h("button", { class: "celda", onclick: () => duplicar(s) }, "Duplicar…"),
+        h("a", { class: "celda", href: "/api/sistema/exportar?ref=" + encodeURIComponent(s.ref), download: "" }, "Exportar"),
+        s.origen === "tuya" ? h("button", { class: "celda peligro", onclick: () => quitarDeBiblioteca(s) }, "Quitar") : null)));
+  }
+  c.append(lista);
+  orcoPintarIconos(c);
+}
+async function guardarEnBiblioteca() {
+  if (limpio() !== ORIG && !(await confirmar("Cambios sin guardar", "Se guardará en la biblioteca la última versión guardada del sistema, sin los cambios que aún no has guardado.", "Seguir"))) return;
+  const nombre = prompt("Nombre con el que guardarlo en la biblioteca:", S.nombre_corto || S.nombre || "");
+  if (!nombre || !nombre.trim()) return;
+  try { await api("/api/sistema/biblioteca/guardar", { nombre }); }
+  catch (e) {
+    if (!e.datos?.existe || !(await confirmar("Ya existe", `Ya hay un sistema «${nombre}» en tu biblioteca. ¿Lo sustituyes por este?`, "Sustituir"))) { if (!e.datos?.existe) aviso(e.message, "mal"); return; }
+    try { await api("/api/sistema/biblioteca/guardar", { nombre, sobrescribir: true }); } catch (e2) { aviso(e2.message, "mal"); return; }
+  }
+  aviso(`Guardado en la biblioteca como «${nombre.trim()}».`, "bien"); pintar();
+}
+async function traer(s) {
+  if (limpio() !== ORIG && !(await confirmar("Cambios sin guardar", "Si usas otro sistema, los cambios que no has guardado se pierden.", "Seguir"))) return;
+  const otrasReglas = s.id !== S.id;
+  if (!(await confirmar("Usar en este mundo", `Este mundo pasará a jugar con una copia de «${s.nombre}». El sistema de ahora se guarda al lado, en una carpeta «Sistema (antes …)». Las fichas no se tocan: los campos que el sistema nuevo no tenga se conservan en ellas, aunque no se vean.` +
+      (otrasReglas ? ` Ojo: usa otras reglas de serie (${s.id} en vez de ${S.id}), así que la Mesa cambia de grimorio.` : ""), "Usar"))) return;
+  try { const j = await api("/api/sistema/biblioteca/traer", { ref: s.ref }); ORIG = ""; await cargar(); SECCION = "identidad"; pintar(); aviso(`Este mundo juega ahora con «${j.nombre}».`, "bien"); }
+  catch (e) { aviso(e.message, "mal"); }
+}
+async function duplicar(s) {
+  const nombre = prompt(`Nombre de la copia de «${s.nombre}»:`, `${s.nombre_corto || s.nombre} (copia)`);
+  if (!nombre || !nombre.trim()) return;
+  try { await api("/api/sistema/biblioteca/duplicar", { ref: s.ref, nombre }); aviso(`Duplicado como «${nombre.trim()}».`, "bien"); pintar(); }
+  catch (e) { aviso(e.message, "mal"); }
+}
+async function quitarDeBiblioteca(s) {
+  if (!(await confirmar("Quitar de la biblioteca", `«${s.nombre}» se borra de tu biblioteca. Los mundos que lo usan no se enteran: cada uno tiene su copia.`, "Quitar"))) return;
+  try { await api("/api/sistema/biblioteca/quitar", { ref: s.ref }); aviso(`«${s.nombre}» quitado de la biblioteca.`, "bien"); pintar(); }
+  catch (e) { aviso(e.message, "mal"); }
+}
+async function importarZip(fichero, nombre) {
+  if (!fichero) return;
+  const datos = new FormData(); datos.append("zip", fichero); if (nombre) datos.append("nombre", nombre);
+  try { const j = await api("/api/sistema/importar", datos); aviso(`Importado a la biblioteca como «${j.nombre}».`, "bien"); pintar(); }
+  catch (e) {
+    if (e.datos?.existe) { const otro = prompt(e.message + "\nOtro nombre:"); if (otro && otro.trim()) return importarZip(fichero, otro); return; }
+    aviso(e.message, "mal");
+  }
+}
+
 // ───────────────────────────────── vista previa de la ficha
 function pintarPrevia() {
   const p = $("previa"); p.replaceChildren();
+  if (SECCION === "biblioteca") {
+    p.append(h("p", { class: "nota" }, "«Usar en este mundo» sustituye la copia del mundo por la del sistema elegido; la de antes se guarda al lado."),
+      h("p", { class: "nota" }, "«Duplicar» sirve para hacer tu versión de uno de serie («AD&D 2e casero»): sigue las mismas reglas de serie, con tus campos y nombres."),
+      h("p", { class: "nota" }, "El .zip se pasa a otra persona, que lo importa en su biblioteca."));
+    return;
+  }
   if (!SECCION.startsWith("ficha:")) {
     p.append(h("p", { class: "nota" }, "Elige un tipo de ficha a la izquierda para ver aquí cómo queda."),
       h("p", { class: "nota" }, "El «papel» de un campo le dice a la Mesa qué es: la vida, la defensa, el dado que se tira para los PG… Así la iniciativa y los encuentros funcionan con cualquier sistema."));
@@ -281,6 +367,7 @@ function pintar() {
   else if (SECCION === "dados") pintarDados(c);
   else if (SECCION === "iniciativa") pintarIniciativa(c);
   else if (SECCION.startsWith("ficha:") && S.fichas[SECCION.slice(6)]) pintarFicha(c, SECCION.slice(6));
+  else if (SECCION === "biblioteca") pintarBiblioteca(c);
   else { SECCION = "identidad"; return pintar(); }
   actualizarEstado(); pintarPrevia();
 }

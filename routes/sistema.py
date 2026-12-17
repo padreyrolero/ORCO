@@ -6,15 +6,29 @@
                          valida con el cargador, guarda y lleva los cambios de nombre a las fichas del mundo.
                          409 si el fichero cambió desde que se abrió (alguien lo editó a mano).
 Quitar un campo nunca borra datos: las fichas lo conservan, O.R.C.O. solo deja de mostrarlo.
+
+Biblioteca (los de serie en sistemas/; los tuyos en <carpeta madre de mundos>/Sistemas/; «ref» = serie:<carpeta> o tuya:<carpeta>):
+  GET  /api/sistema/biblioteca             la lista
+  POST /api/sistema/biblioteca/guardar     {nombre, sobrescribir?}: el sistema del mundo pasa a tu biblioteca
+  POST /api/sistema/biblioteca/traer       {ref}: el mundo juega con una copia de ese (el de antes queda en «Sistema (antes …)»)
+  POST /api/sistema/biblioteca/duplicar    {ref, nombre}
+  POST /api/sistema/biblioteca/quitar      {ref}: solo los tuyos
+  GET  /api/sistema/exportar[?ref=]        .zip del sistema del mundo (o de uno de la biblioteca)
+  POST /api/sistema/importar               multipart: zip (y nombre, si ya hay uno igual)
 """
+import io
 import json
 import os
 import re
+import shutil
+import time
+import zipfile
 from pathlib import Path
 
 import yaml
-from flask import Blueprint, Response, jsonify, render_template, request
+from flask import Blueprint, Response, jsonify, render_template, request, send_file
 
+from database.services.system_state_service import set_active_system_id
 from modulos.hexmapa import servidor as hexmapa
 from systems import cargador, fichas
 
@@ -155,3 +169,183 @@ def guardar():
                 antes.rename(carpeta)
         tocadas += _renombrar_en_fichas(carpeta, hoja, cambios, tits)
     return jsonify({"ok": True, "version": _version(ruta), "fichas_cambiadas": tocadas, "uso": _uso(nuevo)})
+
+
+# ───────────────────────────────── biblioteca: guardar, traer, duplicar, quitar, exportar e importar
+# Los tuyos viven en <carpeta madre de mundos>/Sistemas/<nombre>/; los de serie (sistemas/ de O.R.C.O.) no se tocan.
+MAX_ZIP = 5 * 1024 * 1024                                  # un sistema son unos pocos KB: 5 MB sobra
+MAX_FICHEROS = 200
+
+
+def _mis_sistemas() -> Path:
+    return Path(hexmapa.PARTIDAS) / "Sistemas"
+
+
+def _nombre_carpeta(nombre: str) -> str:
+    return fichas.nombre_fichero(nombre)                   # mismas reglas que las fichas: legible, sin caracteres raros
+
+
+def _poner_nombre(carpeta: Path, nombre: str) -> None:
+    """Cambia el «nombre» dentro del sistema.yaml de una copia (para que la biblioteca no tenga dos con el mismo nombre)."""
+    ruta = carpeta / cargador.FICHERO
+    datos = yaml.safe_load(ruta.read_text(encoding="utf-8"))
+    datos["nombre"] = nombre
+    ruta.write_text(cargador.volcar(datos), encoding="utf-8")
+
+
+@bp.get("/api/sistema/biblioteca")
+def biblioteca():
+    return _json({"sistemas": cargador.entradas_biblioteca(hexmapa.PARTIDAS), "carpeta": str(_mis_sistemas())})
+
+
+@bp.post("/api/sistema/biblioteca/guardar")
+def guardar_en_biblioteca():
+    """El sistema del mundo pasa a la biblioteca con un nombre (si ya hay uno con ese nombre, hace falta «sobrescribir»)."""
+    ruta = _ruta()
+    if ruta is None:
+        return jsonify({"error": "No hay ningún mundo activo."}), 404
+    d = request.get_json(silent=True) or {}
+    try:
+        nombre = _nombre_carpeta(d.get("nombre") or "")
+    except fichas.FichaInvalida:
+        return jsonify({"error": "Ponle un nombre."}), 400
+    destino = _mis_sistemas() / nombre
+    if destino.exists() and not d.get("sobrescribir"):
+        return jsonify({"error": f"Ya hay un sistema «{nombre}» en tu biblioteca.", "existe": True}), 409
+    if destino.exists():
+        shutil.rmtree(destino)
+    cargador._copiar(ruta.parent, destino)
+    _poner_nombre(destino, nombre)
+    return jsonify({"ok": True, "ref": f"tuya:{nombre}"})
+
+
+@bp.post("/api/sistema/biblioteca/traer")
+def traer_de_biblioteca():
+    """El mundo pasa a jugar con una copia de un sistema de la biblioteca. El de antes se guarda al lado («Sistema (antes …)»)."""
+    m = hexmapa.MUNDO
+    if not m:
+        return jsonify({"error": "No hay ningún mundo activo."}), 404
+    origen = cargador.carpeta_de((request.get_json(silent=True) or {}).get("ref"), hexmapa.PARTIDAS)
+    if origen is None:
+        return jsonify({"error": "Ese sistema no está en la biblioteca."}), 404
+    try:
+        nuevo = cargador.leer(origen)
+    except cargador.SistemaInvalido as e:
+        return jsonify({"error": str(e)}), 400
+    actual = m["ruta"] / cargador.CARPETA_MUNDO
+    if actual.exists():
+        actual.rename(m["ruta"] / f"{cargador.CARPETA_MUNDO} (antes {time.strftime('%Y-%m-%d %H%M%S')})")
+    cargador._copiar(origen, actual)
+    if nuevo["id"] != m["sistema"]:                       # otras reglas de serie: el mundo y la Mesa pasan a ellas
+        mundo_md = m["ruta"] / "MUNDO.md"
+        texto = mundo_md.read_text(encoding="utf-8") if mundo_md.exists() else "---\n---\n"
+        texto = re.sub(r"^sistema:.*$", f"sistema: {nuevo['id']}", texto, count=1, flags=re.M) if re.search(r"^sistema:", texto, re.M) \
+            else texto.replace("---\n", f"---\nsistema: {nuevo['id']}\n", 1)
+        mundo_md.write_text(texto, encoding="utf-8")
+        m["sistema"] = nuevo["id"]
+        set_active_system_id(nuevo["id"])
+    return jsonify({"ok": True, "nombre": nuevo["name"]})
+
+
+@bp.post("/api/sistema/biblioteca/duplicar")
+def duplicar():
+    d = request.get_json(silent=True) or {}
+    origen = cargador.carpeta_de(d.get("ref"), hexmapa.PARTIDAS)
+    if origen is None:
+        return jsonify({"error": "Ese sistema no está en la biblioteca."}), 404
+    try:
+        nombre = _nombre_carpeta(d.get("nombre") or "")
+    except fichas.FichaInvalida:
+        return jsonify({"error": "Ponle un nombre."}), 400
+    destino = _mis_sistemas() / nombre
+    if destino.exists():
+        return jsonify({"error": f"Ya hay un sistema «{nombre}» en tu biblioteca."}), 409
+    cargador._copiar(origen, destino)
+    _poner_nombre(destino, nombre)
+    return jsonify({"ok": True, "ref": f"tuya:{nombre}"})
+
+
+@bp.post("/api/sistema/biblioteca/quitar")
+def quitar():
+    ref = (request.get_json(silent=True) or {}).get("ref", "")
+    if not str(ref).startswith("tuya:"):
+        return jsonify({"error": "Los sistemas de serie no se pueden quitar."}), 400
+    carpeta = cargador.carpeta_de(ref, hexmapa.PARTIDAS)
+    if carpeta is None or carpeta.parent != _mis_sistemas():
+        return jsonify({"error": "Ese sistema no está en tu biblioteca."}), 404
+    shutil.rmtree(carpeta)
+    return jsonify({"ok": True})
+
+
+@bp.get("/api/sistema/exportar")
+def exportar():
+    """Un .zip con la carpeta del sistema (el del mundo, o uno de la biblioteca con ?ref=), para pasárselo a otra persona."""
+    ref, ruta = request.args.get("ref"), None
+    if not ref:
+        ruta = _ruta()
+    carpeta = cargador.carpeta_de(ref, hexmapa.PARTIDAS) if ref else (ruta.parent if ruta else None)
+    if carpeta is None:
+        return jsonify({"error": "No hay ningún sistema que exportar."}), 404
+    nombre = cargador.leer(carpeta)["name"]
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+        for f in sorted(carpeta.rglob("*")):
+            if f.is_file() and not f.name.endswith(".tmp"):
+                z.write(f, f"{_nombre_carpeta(nombre)}/{f.relative_to(carpeta).as_posix()}")
+    buf.seek(0)
+    return send_file(buf, mimetype="application/zip", as_attachment=True, download_name=f"{_nombre_carpeta(nombre)} (sistema O.R.C.O.).zip")
+
+
+def _extraer(z: zipfile.ZipFile, nombres: list, base: str, tmp: Path) -> None:
+    """Saca del .zip lo que cuelga de `base` a `tmp`, comprobando antes todas las rutas (ninguna puede salir de su carpeta)."""
+    elegidos = []
+    for n in nombres:
+        if not n.startswith(base):
+            continue
+        rel = Path(n[len(base):])
+        if rel.is_absolute() or ".." in rel.parts or not rel.parts:
+            raise ValueError("el .zip trae rutas que salen de su carpeta")
+        if rel.suffix.lower() in (".yaml", ".md", ".png", ".jpg", ".jpeg", ".webp", ".svg"):   # solo lo que puede llevar un sistema
+            elegidos.append((n, rel))
+    for n, rel in elegidos:
+        (tmp / rel).parent.mkdir(parents=True, exist_ok=True)
+        (tmp / rel).write_bytes(z.read(n))
+
+
+@bp.post("/api/sistema/importar")
+def importar():
+    """Un .zip exportado de O.R.C.O. entra en tu biblioteca. Se comprueba que es un sistema válido antes de guardar nada."""
+    f = request.files.get("zip")
+    if not f:
+        return jsonify({"error": "Falta el fichero .zip."}), 400
+    datos = f.read(MAX_ZIP + 1)
+    if len(datos) > MAX_ZIP:
+        return jsonify({"error": "El fichero es demasiado grande para ser un sistema."}), 400
+    try:
+        z = zipfile.ZipFile(io.BytesIO(datos))
+        nombres = [n for n in z.namelist() if not n.endswith("/")]
+        if not nombres or len(nombres) > MAX_FICHEROS:
+            raise ValueError("el .zip no tiene la forma de un sistema")
+        yamls = [n for n in nombres if n.split("/")[-1] == cargador.FICHERO]
+        if len(yamls) != 1:
+            raise ValueError(f"el .zip tiene que llevar un {cargador.FICHERO} (y solo uno)")
+        base = yamls[0][: -len(cargador.FICHERO)]                  # «Nombre/» o «»
+        sistema = cargador.a_app(yaml.safe_load(z.read(yamls[0]).decode("utf-8")), "el sistema del .zip")
+        nombre = _nombre_carpeta(request.form.get("nombre") or sistema["name"])
+        destino = _mis_sistemas() / nombre
+        if destino.exists():
+            return jsonify({"error": f"Ya hay un sistema «{nombre}» en tu biblioteca: ponle otro nombre.", "existe": True}), 409
+        tmp = _mis_sistemas() / f".importando-{nombre}"
+        if tmp.exists():
+            shutil.rmtree(tmp)
+        try:
+            _extraer(z, nombres, base, tmp)
+            cargador._copiar(tmp, destino)
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)               # si algo falla a medias, no queda nada a medio importar
+        _poner_nombre(destino, nombre)
+    except (zipfile.BadZipFile, UnicodeDecodeError, yaml.YAMLError):
+        return jsonify({"error": "No es un .zip de sistema de O.R.C.O."}), 400
+    except (ValueError, cargador.SistemaInvalido) as e:
+        return jsonify({"error": f"No se puede importar: {e}"}), 400
+    return jsonify({"ok": True, "ref": f"tuya:{nombre}", "nombre": nombre})

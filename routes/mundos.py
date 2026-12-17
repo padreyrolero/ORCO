@@ -14,7 +14,7 @@ import json
 from flask import Blueprint, Response, jsonify, render_template, request
 
 from database.services.system_state_service import get_active_system_id, set_active_system_id
-from systems import bestiario
+from systems import bestiario, cargador
 from systems.registry import get_system
 from modulos.hexmapa import mundos, servidor as hexmapa
 
@@ -49,7 +49,7 @@ def _activar(m: dict) -> None:
 @bp.get("")
 def listar():
     return jsonify({"activo": hexmapa.MUNDO["id"] if hexmapa.MUNDO else None, "raiz": str(hexmapa.PARTIDAS),
-                    "sistemas": mundos.sistemas(hexmapa.PARTIDAS), "terrenos": hexmapa.TERRENOS, "mundos": [_vista(m) for m in mundos.listar(hexmapa.PARTIDAS)]})
+                    "sistemas": mundos.sistemas(hexmapa.PARTIDAS), "biblioteca": cargador.entradas_biblioteca(hexmapa.PARTIDAS), "terrenos": hexmapa.TERRENOS, "mundos": [_vista(m) for m in mundos.listar(hexmapa.PARTIDAS)]})
 
 
 @bp.get("/bestiario-foundry.json")
@@ -76,11 +76,17 @@ def activar():
 @bp.post("/nuevo")
 def nuevo():
     d = request.get_json(silent=True) or {}
+    sistema, origen = str(d.get("sistema") or mundos.SISTEMA_DEFECTO), None
+    if ":" in sistema:                                  # un sistema concreto de la biblioteca («serie:AD&D 2e», «tuya:Mi sistema»)
+        origen = cargador.carpeta_de(sistema, hexmapa.PARTIDAS)
+        if origen is None:
+            return jsonify({"error": "ese sistema no está en la biblioteca"}), 400
+        sistema = cargador.leer(origen)["id"]
     try:
-        m = hexmapa.crear_mundo(str(d.get("nombre", "")), str(d.get("sistema") or mundos.SISTEMA_DEFECTO), str(d.get("descripcion", "")),
+        m = hexmapa.crear_mundo(str(d.get("nombre", "")), sistema, str(d.get("descripcion", "")),
                                 {"ancho": d.get("ancho", 60), "alto": d.get("alto", 40), "millas": d.get("millas", 12),
                                  "terreno": d.get("terreno", "grassland"), "titulo": str(d.get("titulo", "")), "borde": bool(d.get("borde")),
-                                 "niebla": bool(d.get("niebla"))})
+                                 "niebla": bool(d.get("niebla"))}, origen)
     except (ValueError, KeyError, TypeError) as e:
         return jsonify({"error": str(e)}), 400
     _activar(m)

@@ -172,7 +172,9 @@
   async function cargar() {
     try {
       datos = await api("/api/mundos");
-      $("sistema").replaceChildren(...Object.entries(datos.sistemas).map(([k, v]) => el("option", { value: k, textContent: v })));
+      const bib = [...(datos.biblioteca || [])].sort((a, b) => (a.origen === "serie" ? 0 : 1) - (b.origen === "serie" ? 0 : 1));   // de serie primero (el elegido por defecto)
+      $("sistema").replaceChildren(...(bib.length ? bib.map(s => el("option", { value: s.ref, textContent: s.origen === "tuya" ? `${s.nombre} (tuyo)` : s.nombre }))
+        : Object.entries(datos.sistemas).map(([k, v]) => el("option", { value: k, textContent: v }))));
       $("terreno").replaceChildren(...Object.entries(datos.terrenos).sort((a, b) => a[1].localeCompare(b[1], "es"))
                                   .map(([k, v]) => el("option", { value: k, textContent: v, selected: k === "grassland" })));
       pintar();

@@ -51,12 +51,12 @@ def sistemas(raiz: Path | None = None) -> dict:
     return {sid: s["short_name"] for sid, s in _sistemas.biblioteca(raiz).items()} or dict(SISTEMAS)
 
 
-def asegurar_sistema(mundo: dict, raiz: Path | None = None) -> None:
-    """Que el mundo tenga su copia del sistema en Sistema/ (la primera vez se copia de la biblioteca)."""
+def asegurar_sistema(mundo: dict, raiz: Path | None = None, origen: Path | None = None) -> None:
+    """Que el mundo tenga su copia del sistema en Sistema/ (la primera vez se copia de la biblioteca: `origen` si se da)."""
     if _sistemas is None or not mundo:
         return
     try:
-        if _sistemas.asegurar_copia(mundo["ruta"], mundo["sistema"], raiz) is None:
+        if _sistemas.asegurar_copia(mundo["ruta"], mundo["sistema"], raiz, origen) is None:
             print(f"O.R.C.O.: no hay en la biblioteca un sistema «{mundo['sistema']}» para copiar en {mundo['ruta']}")
     except OSError as e:
         print(f"O.R.C.O.: no se pudo copiar el sistema en {mundo['ruta']}: {e}")
@@ -266,7 +266,7 @@ def nombre_de_carpeta(nombre: str) -> str:
     return limpio
 
 
-def crear(raiz: Path, nombre: str, sistema: str = SISTEMA_DEFECTO, descripcion: str = "") -> dict:
+def crear(raiz: Path, nombre: str, sistema: str = SISTEMA_DEFECTO, descripcion: str = "", origen: Path | None = None) -> dict:
     """Crea la carpeta del mundo con su estructura, su MUNDO.md y un proyecto de mapa vacío. El primer mapa lo añade quien llama."""
     raiz = Path(raiz)
     if sistema not in sistemas(raiz):
@@ -283,5 +283,5 @@ def crear(raiz: Path, nombre: str, sistema: str = SISTEMA_DEFECTO, descripcion: 
     (carpeta / "Mapas" / f"{carpeta.name}-hex.json").write_text(
         json.dumps({"formato": "hexmapa/2", "siguiente_uid": 0, "mapas": [], "grupos": []}, separators=(",", ":")), encoding="utf-8")
     mundo = _como_mundo(raiz, carpeta)
-    asegurar_sistema(mundo, raiz)                    # su copia del sistema, desde el primer momento
+    asegurar_sistema(mundo, raiz, origen)            # su copia del sistema (la elegida de la biblioteca), desde el primer momento
     return mundo

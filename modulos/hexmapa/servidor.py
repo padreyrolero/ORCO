@@ -105,14 +105,14 @@ def iniciar():
     usar_mundo(mundo_inicial())
 
 
-def crear_mundo(nombre: str, sistema: str, descripcion: str, mapa: dict):
+def crear_mundo(nombre: str, sistema: str, descripcion: str, mapa: dict, origen=None):
     """Crea un mundo nuevo con su primer mapa en blanco y lo deja activo. Valida todo antes de crear carpetas."""
     ancho, alto, millas = int(mapa["ancho"]), int(mapa["alto"]), float(mapa["millas"])
     if not (4 <= ancho <= 200 and 4 <= alto <= 200) or not 0.05 <= millas <= 500:
         raise ValueError("tamaño o escala del mapa fuera de rango")
     if mapa.get("terreno", "grassland") not in TERRENOS:
         raise ValueError("terreno desconocido")
-    m = mundos.crear(PARTIDAS, nombre, sistema, descripcion)
+    m = mundos.crear(PARTIDAS, nombre, sistema, descripcion, origen)
     usar_mundo(m)
     with cerrojo:
         nuevo_mapa({**mapa, "titulo": mapa.get("titulo") or nombre})
