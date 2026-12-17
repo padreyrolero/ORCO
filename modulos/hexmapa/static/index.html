@@ -5,6 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hexmapa</title>
 <script>
+// tema de O.R.C.O. (cookie orco_tema): claro, oscuro o automático; «tomo antiguo» no existe en el Mapa y va en claro
+(function () {
+  var t = (document.cookie.match(/(?:^|;\s*)orco_tema=([^;]+)/) || [, "claro"])[1];
+  document.documentElement.setAttribute("data-modo", t === "oscuro" || t === "auto" ? t : "claro");
+})();
+</script>
+<script>
 // si algo falla al arrancar (navegador viejo, error de código), se ve en pantalla en vez de una página en blanco
 window.addEventListener("error", function (e) {
   var d = document.getElementById("fallo") || document.createElement("div");
@@ -27,6 +34,25 @@ window.addEventListener("error", function (e) {
   --barra:46px; --rail:50px;
   color-scheme:light;
 }
+/* hoja de exploración de noche (mismas variables que orco.css): modo oscuro, o automático con el sistema en oscuro */
+html[data-modo="oscuro"]{
+  --papel:#15181B; --papel2:#1C2024; --hoja:#1F2327; --blanco:#262B30;
+  --tinta:#E4E8EA; --tenue:#9BA5AC; --form:#72AAB0; --regla:#3B4348; --regla2:#2C3237;
+  --rojo:#E2593F; --rojo2:#F07B61; --ok:#5DAA8B;
+  --sombra:0 8px 24px -6px rgba(0,0,0,.55), 0 2px 6px -2px rgba(0,0,0,.4);
+  color-scheme:dark;
+}
+@media (prefers-color-scheme:dark){html[data-modo="auto"]{
+  --papel:#15181B; --papel2:#1C2024; --hoja:#1F2327; --blanco:#262B30;
+  --tinta:#E4E8EA; --tenue:#9BA5AC; --form:#72AAB0; --regla:#3B4348; --regla2:#2C3237;
+  --rojo:#E2593F; --rojo2:#F07B61; --ok:#5DAA8B;
+  --sombra:0 8px 24px -6px rgba(0,0,0,.55), 0 2px 6px -2px rgba(0,0,0,.4);
+  color-scheme:dark;
+}}
+/* El lienzo pinta con su propia paleta de papel claro: de noche se le da la vuelta a la luminosidad conservando el tono
+   (papel → noche, tinta → clara, terrenos pálidos → tintes oscuros del mismo color, el bermellón sigue siendo bermellón). */
+html[data-modo="oscuro"] canvas{filter:invert(.93) hue-rotate(180deg) saturate(1.15)}
+@media (prefers-color-scheme:dark){html[data-modo="auto"] canvas{filter:invert(.93) hue-rotate(180deg) saturate(1.15)}}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html,body{margin:0;height:100%;background:var(--papel);color:var(--tinta);font:14px/1.4 var(--f);overflow:hidden;font-variant-numeric:tabular-nums}
@@ -50,7 +76,7 @@ header .celda > .lbl{font-size:10.5px}
 .marca b{font:800 15px/1 var(--f);font-stretch:118%;letter-spacing:.16em}
 .marca span{font:600 10.5px/1.15 var(--f);font-stretch:88%;letter-spacing:.12em;text-transform:uppercase;color:var(--form)}
 .marca svg{width:22px;height:22px}
-#selMapa{border:0;background:transparent;padding:0;margin-left:-2px;font-weight:600;font-size:14px;width:auto;field-sizing:content;max-width:260px;cursor:pointer;appearance:none;-webkit-appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--form) 50%),linear-gradient(135deg,var(--form) 50%,transparent 50%);background-position:right 2px top 55%,right -3px top 55%;background-size:5px 5px;background-repeat:no-repeat;padding-right:14px}
+#selMapa,#selTema{border:0;background:transparent;padding:0;margin-left:-2px;font-weight:600;font-size:14px;width:auto;field-sizing:content;max-width:260px;cursor:pointer;appearance:none;-webkit-appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--form) 50%),linear-gradient(135deg,var(--form) 50%,transparent 50%);background-position:right 2px top 55%,right -3px top 55%;background-size:5px 5px;background-repeat:no-repeat;padding-right:14px}
 #miga{display:flex;align-items:center;gap:2px;font-weight:600;white-space:nowrap;overflow:hidden}
 #miga button{padding:0 3px;color:var(--tenue)} #miga button:hover{color:var(--tinta);text-decoration:underline;text-underline-offset:3px}
 #miga b{padding:0 3px} #miga .sep{color:var(--regla);padding:0 1px}
@@ -352,6 +378,7 @@ body.jugadores #arte.hay{display:block}
   </div>
   <div class="celda"><label class="chk" for="verJug" title="Tecla J"><input type="checkbox" id="verJug"> Vista de jugadores</label>
     <button class="chip" id="centrarJug" title="La pantalla de jugadores pasa a mostrar el mapa o la región que ves tú, con el mismo encuadre"><i data-i="crosshair"></i><span>Centrar jugadores</span></button></div>
+  <div class="celda" id="temaC"><span class="lbl">Tema</span><select id="selTema" aria-label="Tema" title="Tema de O.R.C.O. (el mismo en todas las páginas)"><option value="claro">Claro</option><option value="oscuro">Oscuro</option><option value="auto">Automático</option></select></div>
   <div class="celda" id="estadoC"><span class="lbl">Vault</span><span id="estado">Cargando…</span></div>
 </header>
 <div id="paleta" role="listbox" aria-label="Paleta"></div>
@@ -2436,6 +2463,15 @@ if (location.pathname.startsWith("/mapa")) {               // dentro de O.R.C.O.
 if (JUGADORES) { document.body.classList.add("jugadores", "mesa"); $("verJug").checked = true; document.title = "Jugadores"; }
 if (document.fonts) document.fonts.ready.then(redibujar);   // la foto no debe quedarse con la letra de reserva
 ajustar(); cargar().catch(e => estado("No se pudo cargar el mapa: " + e.message, true));
+// ───────────────────────────────── tema: el mismo de O.R.C.O. (cookie orco_tema); si se cambia aquí, cambia en todas las páginas
+(() => {
+  const leer = () => (document.cookie.match(/(?:^|;\s*)orco_tema=([^;]+)/) || [, "claro"])[1];
+  const aplicar = t => { const m = t === "oscuro" || t === "auto" ? t : "claro"; document.documentElement.dataset.modo = m; $("selTema").value = m; };
+  aplicar(leer());
+  $("selTema").onchange = () => { document.cookie = `orco_tema=${$("selTema").value}; path=/; max-age=31536000; SameSite=Lax`; aplicar($("selTema").value); };
+  const repasar = () => { if (document.visibilityState === "visible") aplicar(leer()); };   // cambiado en otra pestaña
+  document.addEventListener("visibilitychange", repasar); addEventListener("focus", repasar);
+})();
 </script>
 </body>
 </html>
