@@ -64,6 +64,9 @@ def create_app():
     app.register_blueprint(api_whiteboard_bp)
     if api_assistant_bp is not None:
         app.register_blueprint(api_assistant_bp)
+    else:
+        from routes.api_assistant_apagado import bp as api_assistant_apagado_bp
+        app.register_blueprint(api_assistant_apagado_bp)
     app.register_blueprint(api_encounter_bp)
     app.register_blueprint(api_players_bp)
     app.register_blueprint(api_campaigns_bp)
