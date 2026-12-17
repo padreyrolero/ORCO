@@ -77,6 +77,9 @@ def activar():
 def nuevo():
     d = request.get_json(silent=True) or {}
     sistema, origen = str(d.get("sistema") or mundos.SISTEMA_DEFECTO), None
+    disenar = sistema.startswith("nuevo:")             # «Diseñar uno nuevo» a partir de esa base: copia con su nombre y al editor
+    if disenar:
+        sistema = sistema[len("nuevo:"):]
     if ":" in sistema:                                  # un sistema concreto de la biblioteca («serie:AD&D 2e», «tuya:Mi sistema»)
         origen = cargador.carpeta_de(sistema, hexmapa.PARTIDAS)
         if origen is None:
@@ -89,8 +92,10 @@ def nuevo():
                                  "niebla": bool(d.get("niebla"))}, origen)
     except (ValueError, KeyError, TypeError) as e:
         return jsonify({"error": str(e)}), 400
+    if disenar:
+        cargador.poner_nombre(m["ruta"] / cargador.CARPETA_MUNDO, f"Sistema de {m['nombre']}")
     _activar(m)
-    return jsonify({"ok": True, "activo": m["id"], "mundo": _vista(m)}), 201
+    return jsonify({"ok": True, "activo": m["id"], "mundo": _vista(m), "abrir": "/sistema" if disenar else "/mapa/"}), 201
 
 
 def _campanas() -> list[dict]:

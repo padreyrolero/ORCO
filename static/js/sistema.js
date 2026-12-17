@@ -5,6 +5,10 @@
 const $ = id => document.getElementById(id);
 const copia = o => JSON.parse(JSON.stringify(o));
 let S = null, ORIG = "", VERSION = null, USO = {}, PAPELES = {}, TIPOS = [], TEMAS = [], TIPOS_FICHA = {}, SECCION = "identidad";
+// Modo: «mundo» (la copia del mundo activo), «ref» (un sistema de la biblioteca; los de serie, solo lectura) o «biblioteca» (solo la lista)
+const MODO = document.body.dataset.editor || "mundo", REF = document.body.dataset.ref || "";
+let EDITABLE = true;
+const conRef = url => REF ? url + (url.includes("?") ? "&" : "?") + "ref=" + encodeURIComponent(REF) : url;
 
 const NOMBRE_TIPO = { texto: "Texto", numero: "Número", lista: "Lista de opciones", texto_largo: "Texto largo", tabla: "Tabla" };
 const PAPEL_CORTO = { vida_max: "Vida máx.", defensa: "Defensa", ataque: "Ataque", dado_vida: "Dado de vida", nivel: "Nivel / DG", px: "PX", iniciativa: "Iniciativa" };
@@ -66,6 +70,7 @@ function errores() {
   return lista;
 }
 function actualizarEstado() {
+  if (!S) { $("cambios").textContent = ""; return; }             // la biblioteca sola: no hay sistema abierto
   const sucio = limpio() !== ORIG, errs = errores();
   $("guardar").disabled = !sucio || errs.length > 0;
   $("cambios").textContent = errs.length ? errs[0] + (errs.length > 1 ? ` (y ${errs.length - 1} más)` : "") : sucio ? "Cambios sin guardar" : "Guardado";
@@ -78,13 +83,15 @@ function pintarIndice() {
   const nav = $("indice"); nav.replaceChildren();
   const boton = (clave, texto, detalle) => h("button", { "aria-current": SECCION === clave ? "true" : "false", onclick: () => { SECCION = clave; pintar(); } },
     h("span", {}, texto), detalle ? h("small", {}, detalle) : null);
+  if (MODO === "biblioteca") { nav.append(boton("biblioteca", "Sistemas", "Ver, editar, duplicar, .zip")); $("sisNombre").textContent = ""; return; }
   nav.append(boton("identidad", "Identidad"), boton("dados", "Dados", (S.dados || []).join(" ")), boton("iniciativa", "Iniciativa y nombres"));
   nav.append(h("div", { class: "grupo" }, "Tipos de ficha"));
   for (const [tipo, f] of Object.entries(S.fichas || {}))
     nav.append(boton("ficha:" + tipo, f.nombre || tipo, `${(f.campos || []).length} campos · ${f.carpeta || "?"}/`));
   nav.append(h("button", { class: "anadir", onclick: nuevoTipo }, ico("plus"), "Tipo de ficha"));
-  nav.append(h("div", { class: "grupo" }, "Compartir"), boton("biblioteca", "Biblioteca", "Guardar, traer, duplicar, .zip"));
-  $("sisNombre").textContent = `${S.nombre || ""} · id ${S.id}`;
+  if (MODO === "mundo") nav.append(h("div", { class: "grupo" }, "Compartir"), boton("biblioteca", "Biblioteca", "Guardar, traer, duplicar, .zip"));
+  else nav.append(h("a", { class: "anadir", href: "/sistemas" }, "← Todos los sistemas"));
+  $("sisNombre").textContent = `${S.nombre || ""} · reglas de serie: ${S.id}` + (EDITABLE ? "" : " · de serie, solo lectura");
 }
 
 // ───────────────────────────────── secciones
@@ -262,13 +269,13 @@ async function pintarBiblioteca(c) {
   try { BIBLIO = await (await fetch("/api/sistema/biblioteca")).json(); } catch { carga.textContent = "No se pudo cargar la biblioteca."; return; }
   carga.remove();
   const importar = h("input", { type: "file", accept: ".zip,application/zip", hidden: true, onchange: e => importarZip(e.target.files[0]) });
-  c.append(h("h3", {}, "Este mundo"),
+  if (MODO === "mundo") c.append(h("h3", {}, "Este mundo"),
     h("div", { class: "botonera" },
       h("button", { class: "celda", onclick: guardarEnBiblioteca }, ico("save"), "Guardar en la biblioteca…"),
       h("a", { class: "celda", href: "/api/sistema/exportar", download: "" }, ico("external-link"), "Exportar .zip"),
-      h("button", { class: "celda", onclick: () => importar.click() }, ico("plus"), "Importar .zip…"), importar),
-    h("p", { class: "nota" }, `Los tuyos se guardan en ${BIBLIO.carpeta}`),
-    h("h3", {}, `Sistemas · ${BIBLIO.sistemas.length}`));
+      h("button", { class: "celda", onclick: () => importar.click() }, ico("plus"), "Importar .zip…"), importar));
+  else c.append(h("div", { class: "botonera" }, h("button", { class: "celda", onclick: () => importar.click() }, ico("plus"), "Importar .zip…"), importar));
+  c.append(h("p", { class: "nota" }, `Los tuyos se guardan en ${BIBLIO.carpeta}`), h("h3", {}, `Sistemas · ${BIBLIO.sistemas.length}`));
   const lista = h("div", { class: "biblio" });
   for (const s of BIBLIO.sistemas) {
     lista.append(h("div", { class: "biblio-fila" },
@@ -277,7 +284,8 @@ async function pintarBiblioteca(c) {
         h("small", {}, `${Object.values(s.tipos).join(" · ")} · reglas de serie: ${s.id}`),
         s.descripcion ? h("small", {}, s.descripcion) : null),
       h("div", { class: "biblio-acciones" },
-        h("button", { class: "celda", onclick: () => traer(s) }, "Usar en este mundo"),
+        h("a", { class: "celda", href: "/sistema?ref=" + encodeURIComponent(s.ref) }, s.origen === "tuya" ? "Editar" : "Ver"),
+        MODO === "mundo" ? h("button", { class: "celda", onclick: () => traer(s) }, "Usar en este mundo") : null,
         h("button", { class: "celda", onclick: () => duplicar(s) }, "Duplicar…"),
         h("a", { class: "celda", href: "/api/sistema/exportar?ref=" + encodeURIComponent(s.ref), download: "" }, "Exportar"),
         s.origen === "tuya" ? h("button", { class: "celda peligro", onclick: () => quitarDeBiblioteca(s) }, "Quitar") : null)));
@@ -304,11 +312,14 @@ async function traer(s) {
   try { const j = await api("/api/sistema/biblioteca/traer", { ref: s.ref }); ORIG = ""; await cargar(); SECCION = "identidad"; pintar(); aviso(`Este mundo juega ahora con «${j.nombre}».`, "bien"); }
   catch (e) { aviso(e.message, "mal"); }
 }
-async function duplicar(s) {
+async function duplicar(s, abrir = false) {
   const nombre = prompt(`Nombre de la copia de «${s.nombre}»:`, `${s.nombre_corto || s.nombre} (copia)`);
   if (!nombre || !nombre.trim()) return;
-  try { await api("/api/sistema/biblioteca/duplicar", { ref: s.ref, nombre }); aviso(`Duplicado como «${nombre.trim()}».`, "bien"); pintar(); }
-  catch (e) { aviso(e.message, "mal"); }
+  try {
+    const j = await api("/api/sistema/biblioteca/duplicar", { ref: s.ref, nombre });
+    if (abrir) { location.href = "/sistema?ref=" + encodeURIComponent(j.ref); return; }
+    aviso(`Duplicado como «${nombre.trim()}».`, "bien"); pintar();
+  } catch (e) { aviso(e.message, "mal"); }
 }
 async function quitarDeBiblioteca(s) {
   if (!(await confirmar("Quitar de la biblioteca", `«${s.nombre}» se borra de tu biblioteca. Los mundos que lo usan no se enteran: cada uno tiene su copia.`, "Quitar"))) return;
@@ -369,16 +380,23 @@ function pintar() {
   else if (SECCION.startsWith("ficha:") && S.fichas[SECCION.slice(6)]) pintarFicha(c, SECCION.slice(6));
   else if (SECCION === "biblioteca") pintarBiblioteca(c);
   else { SECCION = "identidad"; return pintar(); }
+  c.inert = !EDITABLE && SECCION !== "biblioteca";          // un sistema de serie se ve, no se toca
   actualizarEstado(); pintarPrevia();
 }
 function aviso(texto, tipo = "") { const a = $("aviso"); a.textContent = texto; a.className = "aviso " + tipo; a.hidden = !texto; }
 
 async function cargar() {
-  const r = await fetch("/api/sistema"), j = await r.json();
+  if (MODO === "biblioteca") { SECCION = "biblioteca"; $("guardar").hidden = true; return pintar(); }
+  const r = await fetch(conRef("/api/sistema")), j = await r.json();
   if (!r.ok) { aviso(j.error || "No se pudo cargar el sistema.", "mal"); $("contenido").replaceChildren(); return; }
   ({ papeles: PAPELES, tipos: TIPOS, temas: TEMAS, tipos_ficha: TIPOS_FICHA, uso: USO, version: VERSION } = j);
+  EDITABLE = j.editable !== false;
   S = j.datos; S.fichas ||= {}; marcar(); ORIG = limpio();
-  try { const s = sessionStorage.getItem("orco.sistema.seccion"); if (s) SECCION = s; } catch {}
+  try { const s = sessionStorage.getItem("orco.sistema.seccion" + MODO); if (s && (MODO === "mundo" || s !== "biblioteca")) SECCION = s; } catch {}
+  if (!EDITABLE) { $("guardar").hidden = true;
+    const avisoSerie = h("div", {}, `«${S.nombre}» es un sistema de serie: se puede ver, pero no cambiar. `,
+      h("button", { class: "celda", onclick: () => duplicar({ ref: REF, nombre: S.nombre, nombre_corto: S.nombre_corto }, true) }, "Duplicar para editarlo…"));
+    const a = $("aviso"); a.replaceChildren(avisoSerie); a.className = "aviso"; a.hidden = false; }
   pintar();
 }
 
@@ -391,7 +409,7 @@ async function guardar() {
   }
   $("guardar").disabled = true; $("cambios").textContent = "Guardando…";
   const datos = sinMarcas(S);
-  const r = await fetch("/api/sistema", { method: "POST", headers: { "Content-Type": "application/json" },
+  const r = await fetch(conRef("/api/sistema"), { method: "POST", headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ datos, version: VERSION, renombres, titulos }) });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) { aviso(j.error || "No se pudo guardar.", "mal"); actualizarEstado(); return; }
@@ -413,6 +431,6 @@ $("guardar").addEventListener("click", guardar);
 document.addEventListener("keydown", e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") { e.preventDefault(); guardar(); } });
 window.addEventListener("beforeunload", e => { if (S && limpio() !== ORIG) { e.preventDefault(); e.returnValue = ""; } });
 const _pintar = pintar;
-pintar = function () { try { sessionStorage.setItem("orco.sistema.seccion", SECCION); } catch {} _pintar(); orcoPintarIconos(document.body); };
+pintar = function () { try { sessionStorage.setItem("orco.sistema.seccion" + MODO, SECCION); } catch {} _pintar(); orcoPintarIconos(document.body); };
 orcoPintarIconos(document.body);
 cargar();

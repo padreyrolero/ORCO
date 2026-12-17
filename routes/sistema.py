@@ -1,6 +1,8 @@
 """Editor del sistema de juego del mundo activo (su copia en <mundo>/Sistema/sistema.yaml).
 
-  GET  /sistema          la página del editor
+  GET  /sistema          la página del editor (del mundo activo; con ?ref=, de un sistema de la biblioteca)
+  GET  /sistemas         la biblioteca, sin entrar en ningún mundo (desde la pantalla de mundos)
+  Las rutas /api/sistema aceptan ?ref= para trabajar sobre un sistema de la biblioteca (los de serie, solo lectura).
   GET  /api/sistema      {datos (el YAML tal cual), version, mundo, uso: {tipo: {clave: nº de fichas}}, papeles, tipos, temas}
   POST /api/sistema      {datos, version, renombres: {tipo: {clave vieja: clave nueva}}, titulos: {tipo: {clave: [viejo, nuevo]}}}
                          valida con el cargador, guarda y lleva los cambios de nombre a las fichas del mundo.
@@ -38,11 +40,21 @@ TEMAS = sorted(p.stem for p in (Path(__file__).resolve().parent.parent / "static
 
 
 def _ruta() -> Path | None:
+    """El sistema.yaml del mundo activo (su copia en Sistema/)."""
     m = hexmapa.MUNDO
     if not m:
         return None
     carpeta = cargador.asegurar_copia(m["ruta"], m["sistema"], hexmapa.PARTIDAS)
     return carpeta / cargador.FICHERO if carpeta else None
+
+
+def _destino() -> tuple[Path | None, str | None]:
+    """Qué se edita: con ?ref= un sistema de la biblioteca (ref), sin él la copia del mundo activo (None)."""
+    ref = request.args.get("ref")
+    if ref:
+        carpeta = cargador.carpeta_de(ref, hexmapa.PARTIDAS)
+        return (carpeta / cargador.FICHERO if carpeta else None), ref
+    return _ruta(), None
 
 
 def _json(datos, codigo: int = 200) -> Response:
@@ -76,20 +88,28 @@ def _uso(sistema: dict) -> dict:
 
 @bp.get("/sistema")
 def pagina():
-    return render_template("sistema.html", mundo=hexmapa.MUNDO)
+    """El editor: del sistema del mundo activo o, con ?ref=, de uno de la biblioteca."""
+    return render_template("sistema.html", mundo=hexmapa.MUNDO, ref=request.args.get("ref") or "", modo="ref" if request.args.get("ref") else "mundo")
+
+
+@bp.get("/sistemas")
+def pagina_biblioteca():
+    """La biblioteca de sistemas, sin entrar en ningún mundo (se llega desde la pantalla de mundos)."""
+    return render_template("sistema.html", mundo=hexmapa.MUNDO, ref="", modo="biblioteca")
 
 
 @bp.get("/api/sistema")
 def leer():
-    ruta = _ruta()
+    ruta, ref = _destino()
     if ruta is None:
-        return jsonify({"error": "No hay ningún mundo activo: elige uno en Mundos."}), 404
+        return jsonify({"error": "Ese sistema no está en la biblioteca." if ref else "No hay ningún mundo activo: elige uno en Mundos."}), 404
     datos = yaml.safe_load(ruta.read_text(encoding="utf-8"))
     try:
         sistema = cargador.a_app(datos, str(ruta))
     except cargador.SistemaInvalido as e:
-        return jsonify({"error": f"El sistema del mundo tiene un error y no se puede editar aquí: {e}"}), 422
-    return _json({"datos": datos, "version": _version(ruta), "mundo": hexmapa.MUNDO["nombre"], "uso": _uso(sistema),
+        return jsonify({"error": f"El sistema tiene un error y no se puede editar aquí: {e}"}), 422
+    return _json({"datos": datos, "version": _version(ruta), "mundo": None if ref else hexmapa.MUNDO["nombre"], "ref": ref,
+                    "editable": not ref or ref.startswith("tuya:"), "uso": {} if ref else _uso(sistema),
                     "papeles": cargador.PAPELES, "tipos": list(cargador.TIPOS), "temas": TEMAS,
                     "tipos_ficha": {k: {"nombre": v[0], "carpeta": v[1]} for k, v in cargador.TIPOS_FICHA.items()}})
 
@@ -126,9 +146,11 @@ def _renombrar_en_fichas(carpeta: Path, hoja_nueva: dict, renombres: dict, titul
 
 @bp.post("/api/sistema")
 def guardar():
-    ruta = _ruta()
+    ruta, ref = _destino()
     if ruta is None:
-        return jsonify({"error": "No hay ningún mundo activo."}), 404
+        return jsonify({"error": "Ese sistema no está en la biblioteca." if ref else "No hay ningún mundo activo."}), 404
+    if ref and not ref.startswith("tuya:"):
+        return jsonify({"error": "Los sistemas de serie no se editan: duplícalo y edita tu copia."}), 403
     d = request.get_json(silent=True) or {}
     datos = d.get("datos")
     if d.get("version") is not None and abs(float(d["version"]) - _version(ruta)) > 1e-6:
@@ -158,7 +180,7 @@ def guardar():
     tmp.replace(ruta)
 
     tocadas = 0
-    for tipo, hoja in nuevo["sheets"].items():
+    for tipo, hoja in ({} if ref else nuevo["sheets"]).items():    # en la biblioteca no hay fichas que renombrar
         cambios = {k: v for k, v in (renombres.get(tipo) or {}).items() if k != v}
         tits = {k: v for k, v in (titulos.get(tipo) or {}).items() if isinstance(v, list) and len(v) == 2 and v[0] != v[1]}
         carpeta = hexmapa.MUNDO["ruta"] / hoja["folder"]
@@ -168,7 +190,7 @@ def guardar():
             if antes.is_dir() and not carpeta.exists():
                 antes.rename(carpeta)
         tocadas += _renombrar_en_fichas(carpeta, hoja, cambios, tits)
-    return jsonify({"ok": True, "version": _version(ruta), "fichas_cambiadas": tocadas, "uso": _uso(nuevo)})
+    return jsonify({"ok": True, "version": _version(ruta), "fichas_cambiadas": tocadas, "uso": {} if ref else _uso(nuevo)})
 
 
 # ───────────────────────────────── biblioteca: guardar, traer, duplicar, quitar, exportar e importar
@@ -185,12 +207,7 @@ def _nombre_carpeta(nombre: str) -> str:
     return fichas.nombre_fichero(nombre)                   # mismas reglas que las fichas: legible, sin caracteres raros
 
 
-def _poner_nombre(carpeta: Path, nombre: str) -> None:
-    """Cambia el «nombre» dentro del sistema.yaml de una copia (para que la biblioteca no tenga dos con el mismo nombre)."""
-    ruta = carpeta / cargador.FICHERO
-    datos = yaml.safe_load(ruta.read_text(encoding="utf-8"))
-    datos["nombre"] = nombre
-    ruta.write_text(cargador.volcar(datos), encoding="utf-8")
+_poner_nombre = cargador.poner_nombre
 
 
 @bp.get("/api/sistema/biblioteca")

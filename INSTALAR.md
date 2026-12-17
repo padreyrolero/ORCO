@@ -50,7 +50,9 @@ sus campañas; todos viven dentro de la carpeta madre (`ORCO_CAMPANAS` en `.env`
   renombra también en las fichas del mundo; si lo quitas, sus datos se quedan en las fichas.
   En **Sistema → Biblioteca** guardas el sistema del mundo para reutilizarlo, traes otro a este mundo, duplicas uno de serie para
   hacer tu versión (sigue sus mismas reglas) y lo exportas o importas en `.zip` para pasárselo a otra persona. Al crear un mundo
-  eliges con qué sistema de la biblioteca empieza.
+  eliges con qué sistema de la biblioteca empieza, o **Diseñar uno nuevo** a partir de una base («En blanco», «OSR mínimo», AD&D 2e
+  o uno tuyo): el mundo nace con su copia y se abre el editor. La biblioteca también está en la pantalla de mundos, en
+  **Sistemas de juego**: los tuyos se editan ahí directamente; los de serie se ven y se duplican.
 - **Fichas:** cada PJ, PNJ y criatura es **un `.md`** con su nombre (`PJ/Thorin.md`, `Bestiario/Lobo huargo.md`), con los campos que
   marca el sistema del mundo en el frontmatter y las tablas (armas, equipo…) en el cuerpo. Se editan en O.R.C.O. o en Obsidian. Un
   bestiario antiguo en `bestiario_es.json` se pasa solo a fichas la primera vez; para Foundry, el JSON se descarga en

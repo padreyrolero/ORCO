@@ -302,6 +302,15 @@ def _copiar(origen: Path, destino: Path) -> None:
         os.chmod(f, 0o775 if f.is_dir() else 0o664)
 
 
+def poner_nombre(carpeta: Path, nombre: str) -> None:
+    """Cambia el «nombre» (y el corto) dentro del sistema.yaml de una copia: la biblioteca no debe tener dos con el mismo nombre."""
+    ruta = Path(carpeta) / FICHERO
+    datos = yaml.safe_load(ruta.read_text(encoding="utf-8"))
+    datos["nombre"] = nombre
+    datos["nombre_corto"] = nombre[:30]
+    ruta.write_text(volcar(datos), encoding="utf-8")
+
+
 def asegurar_copia(carpeta_mundo: Path, sistema_id: str, raiz_mundos: Path | None = None, origen: Path | None = None) -> Path | None:
     """La carpeta Sistema/ del mundo; si no tiene, copia `origen` (una carpeta de la biblioteca) o, sin él, la primera de la
     biblioteca con ese id. None si no se puede."""

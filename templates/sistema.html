@@ -7,11 +7,12 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='css/orco.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/sistema.css') }}">
 </head>
-<body>
+<body data-editor="{{ modo }}" data-ref="{{ ref }}">
 {% set orco_activo = "sistema" %}{% include "layout/orco_barra.html" %}
 
 <aside id="secciones" aria-label="Partes del sistema">
-  <div class="cab"><span>Sistema de <b>{{ mundo.nombre if mundo else "—" }}</b></span></div>
+  {% if modo == "mundo" %}<div class="cab"><span>Sistema de <b>{{ mundo.nombre if mundo else "—" }}</b></span></div>
+  {% else %}<div class="cab"><span><b>Biblioteca</b> de sistemas</span><a class="volver" href="/mundos">Mundos</a></div>{% endif %}
   <p class="nota" id="sisNombre"></p>
   <nav id="indice"></nav>
 </aside>

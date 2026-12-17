@@ -1,0 +1,80 @@
+# Sistema de juego de O.R.C.O. Se puede editar a mano o desde O.R.C.O.
+# «id» identifica el grimorio y las reglas de serie que usa (no lo cambies si no sabes para qué es).
+formato: 1
+id: osr
+nombre: OSR mínimo
+nombre_corto: OSR
+descripcion: 'Lo justo para cualquier juego de la vieja escuela: seis características, PG, CA, dados de golpe y d20. Base para diseñar el tuyo.'
+tema: orco
+icono: 🎲
+cabecera: MÁSTER · OSR
+dados: [d4, d6, d8, d10, d12, d20, d100]
+iniciativa:
+  gana: mayor
+  etiqueta: Ini
+etiquetas:
+  vida: PG
+  estres: Estrés
+estres: false
+pestanas:
+  criaturas: Bestiario
+  conjuros: Conjuros
+  reglas: Reglas
+tipos_personaje: [jugador, monstruo]
+asistente:
+  nombre: Asistente
+  icono: 🤖
+  biblioteca: osr
+fichas:
+  pj:
+    nombre: Personaje jugador
+    carpeta: PJ
+    campos:
+    - {clave: nombre, nombre: Nombre, tipo: texto, obligatorio: true}
+    - {clave: jugador, nombre: Jugador, tipo: texto}
+    - {clave: clase, nombre: Clase, tipo: texto}
+    - {clave: nivel, nombre: Nivel, tipo: numero, papel: nivel}
+    - {clave: alineamiento, nombre: Alineamiento, tipo: lista, opciones: [Legal, Neutral, Caótico]}
+    - {clave: fue, nombre: FUE, tipo: numero, grupo: Características}
+    - {clave: des, nombre: DES, tipo: numero, grupo: Características}
+    - {clave: con, nombre: CON, tipo: numero, grupo: Características}
+    - {clave: int, nombre: INT, tipo: numero, grupo: Características}
+    - {clave: sab, nombre: SAB, tipo: numero, grupo: Características}
+    - {clave: car, nombre: CAR, tipo: numero, grupo: Características}
+    - {clave: pg_max, nombre: PG máx., tipo: numero, grupo: Combate, papel: vida_max}
+    - {clave: ca, nombre: CA, tipo: numero, grupo: Combate, papel: defensa}
+    - {clave: ataque, nombre: Ataque, tipo: numero, grupo: Combate, papel: ataque}
+    - {clave: movimiento, nombre: Movimiento, tipo: texto, grupo: Combate}
+    - {clave: px, nombre: PX, tipo: numero, papel: px}
+    - {clave: equipo, nombre: Equipo, tipo: tabla, columnas: [{clave: objeto, nombre: Objeto}, {clave: notas, nombre: Notas}]}
+    - {clave: notas, nombre: Notas, tipo: texto_largo}
+  pnj:
+    nombre: Personaje no jugador
+    carpeta: PNJ
+    campos:
+    - {clave: nombre, nombre: Nombre, tipo: texto, obligatorio: true}
+    - {clave: ocupacion, nombre: Ocupación, tipo: texto}
+    - {clave: lugar, nombre: Dónde se le encuentra, tipo: texto}
+    - {clave: actitud, nombre: Actitud con el grupo, tipo: lista, opciones: [Hostil, Desconfiado, Neutral, Amistoso, Leal]}
+    - {clave: quiere, nombre: Qué quiere, tipo: texto, grupo: Rol}
+    - {clave: nivel, nombre: Nivel / DG, tipo: texto, grupo: Juego, papel: nivel}
+    - {clave: pg, nombre: PG, tipo: numero, grupo: Juego, papel: vida_max}
+    - {clave: pg_dado, nombre: Dado de PG, tipo: texto, grupo: Juego, papel: dado_vida}
+    - {clave: ca, nombre: CA, tipo: numero, grupo: Juego, papel: defensa}
+    - {clave: ataques, nombre: Ataques, tipo: texto, grupo: Juego}
+    - {clave: moral, nombre: Moral, tipo: numero, grupo: Juego}
+    - {clave: notas, nombre: Notas, tipo: texto_largo}
+  criatura:
+    nombre: Criatura
+    carpeta: Bestiario
+    campos:
+    - {clave: nombre, nombre: Nombre, tipo: texto, obligatorio: true}
+    - {clave: dg, nombre: DG, tipo: texto, papel: nivel}
+    - {clave: pg_dado, nombre: Dado de PG, tipo: texto, papel: dado_vida}
+    - {clave: ca, nombre: CA, tipo: numero, papel: defensa}
+    - {clave: ataque, nombre: Ataque, tipo: numero, papel: ataque}
+    - {clave: ataques, nombre: Ataques y daño, tipo: texto}
+    - {clave: movimiento, nombre: Movimiento, tipo: texto}
+    - {clave: moral, nombre: Moral, tipo: numero}
+    - {clave: px, nombre: PX, tipo: numero, papel: px}
+    - {clave: aparicion, nombre: Nº aparición, tipo: texto}

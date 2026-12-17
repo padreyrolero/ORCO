@@ -69,7 +69,7 @@
 
   <main>
     <h2>Elige un mundo</h2>
-    <p class="ruta">Los mundos viven en <code id="raiz">…</code> · <a href="/jugadores" style="color:#ffb08a">Conectar jugadores (códigos QR)</a></p>
+    <p class="ruta">Los mundos viven en <code id="raiz">…</code> · <a href="/sistemas" style="color:#ffb08a">Sistemas de juego</a> · <a href="/jugadores" style="color:#ffb08a">Conectar jugadores (códigos QR)</a></p>
     <div id="rejilla" class="rejilla"></div>
   </main>
 
@@ -172,8 +172,14 @@
   async function cargar() {
     try {
       datos = await api("/api/mundos");
-      const bib = [...(datos.biblioteca || [])].sort((a, b) => (a.origen === "serie" ? 0 : 1) - (b.origen === "serie" ? 0 : 1));   // de serie primero (el elegido por defecto)
-      $("sistema").replaceChildren(...(bib.length ? bib.map(s => el("option", { value: s.ref, textContent: s.origen === "tuya" ? `${s.nombre} (tuyo)` : s.nombre }))
+      // de serie primero (AD&D 2e, el elegido por defecto); luego los tuyos. «Diseñar uno nuevo» copia la base y abre el editor.
+      const orden = s => (s.origen === "serie" ? 0 : 1) + (s.id === "adnd2e" ? -1 : 0) + (s.id === "blanco" ? .5 : 0);
+      const bib = [...(datos.biblioteca || [])].sort((a, b) => orden(a) - orden(b));
+      const nombre = s => s.origen === "tuya" ? `${s.nombre} (tuyo)` : s.nombre;
+      $("sistema").replaceChildren(...(bib.length ? [
+        el("optgroup", { label: "Usar uno de la biblioteca" }, bib.filter(s => s.id !== "blanco").map(s => el("option", { value: s.ref, textContent: nombre(s) }))),
+        el("optgroup", { label: "Diseñar uno nuevo a partir de…" }, [...bib].sort((a, b) => (a.id === "blanco" ? -1 : 0) - (b.id === "blanco" ? -1 : 0))
+          .map(s => el("option", { value: "nuevo:" + s.ref, textContent: s.id === "blanco" ? "En blanco" : nombre(s) })))]
         : Object.entries(datos.sistemas).map(([k, v]) => el("option", { value: k, textContent: v }))));
       $("terreno").replaceChildren(...Object.entries(datos.terrenos).sort((a, b) => a[1].localeCompare(b[1], "es"))
                                   .map(([k, v]) => el("option", { value: k, textContent: v, selected: k === "grassland" })));
@@ -220,10 +226,10 @@
     e.preventDefault();
     $("crear").disabled = true; $("error").textContent = "";
     try {
-      await api("/api/mundos/nuevo", { nombre: $("nombre").value, sistema: $("sistema").value, descripcion: $("descripcion").value,
+      const r = await api("/api/mundos/nuevo", { nombre: $("nombre").value, sistema: $("sistema").value, descripcion: $("descripcion").value,
         ancho: Number($("ancho").value), alto: Number($("alto").value), millas: Number($("millas").value), terreno: $("terreno").value,
         borde: $("borde").checked, niebla: $("niebla").checked });
-      location.href = "/mapa/";                                    // el mundo nuevo se estrena dibujando
+      location.href = r.abrir || "/mapa/";                         // se estrena dibujando, o diseñando su sistema
     } catch (err) { $("error").textContent = err.message; $("crear").disabled = false; }
   };
   cargar();

@@ -1,0 +1,43 @@
+# Sistema de juego de O.R.C.O. Se puede editar a mano o desde O.R.C.O.
+# «id» identifica el grimorio y las reglas de serie que usa (no lo cambies si no sabes para qué es).
+formato: 1
+id: blanco
+nombre: En blanco
+nombre_corto: En blanco
+descripcion: 'Sin nada más que el nombre en cada ficha: para construir un sistema desde cero.'
+tema: orco
+icono: 🎲
+cabecera: MÁSTER
+dados: [d4, d6, d8, d10, d12, d20, d100]
+iniciativa:
+  gana: mayor
+  etiqueta: Ini
+etiquetas:
+  vida: PG
+  estres: Estrés
+estres: false
+pestanas:
+  criaturas: Bestiario
+  conjuros: Conjuros
+  reglas: Reglas
+tipos_personaje: [jugador, monstruo]
+asistente:
+  nombre: Asistente
+  icono: 🤖
+  biblioteca: blanco
+fichas:
+  pj:
+    nombre: Personaje jugador
+    carpeta: PJ
+    campos:
+    - {clave: nombre, nombre: Nombre, tipo: texto, obligatorio: true}
+  pnj:
+    nombre: Personaje no jugador
+    carpeta: PNJ
+    campos:
+    - {clave: nombre, nombre: Nombre, tipo: texto, obligatorio: true}
+  criatura:
+    nombre: Criatura
+    carpeta: Bestiario
+    campos:
+    - {clave: nombre, nombre: Nombre, tipo: texto, obligatorio: true}
