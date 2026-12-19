@@ -2019,6 +2019,7 @@ const _PNJ_CAMPOS_BASICOS = [
   { key: 'nombre', label: 'Nombre' },
   { key: 'ca', label: 'CA' },
   { key: 'dg', label: 'DG' },
+  { key: 'pg_medio', label: 'PG' },
   { key: 'thac0', label: 'GAC0 / THAC0' },
   { key: 'ataques', label: 'Ataques' },
   { key: 'daño', label: 'Daño' },
@@ -2027,7 +2028,7 @@ const _PNJ_CAMPOS_BASICOS = [
 /**
  * Sustituye el contenido del modal por el editor de la ficha actual.
  * Para monstruos/PNJs: formulario rápido con los campos básicos de combate
- * (nombre, CA, DG, GAC0, ataques, daño) + un textarea solo para la
+ * (nombre, CA, DG, PG, GAC0, ataques, daño) + un textarea solo para la
  * descripción — el resto del frontmatter (movimiento, px, alineamiento,
  * tamaño, portrait_path...) se conserva intacto sin mostrarse aquí.
  * Para el resto de tipos (hechizo/regla/jugador): el textarea de markdown
@@ -2134,6 +2135,7 @@ function crearCriatura() {
           .find(c => (c.dataset.nombre || '').localeCompare(data.nombre, 'es', { sensitivity: 'base' }) > 0);
         lista.insertBefore(card, despues || null);
       }
+      grimoireMonsters.push({ slug: data.slug, nombre: data.nombre });
       return showContentDetail('monster', data.slug).then(() => editContentInline());
     })
     .catch(err => alert('No se pudo crear la criatura: ' + err));
@@ -2188,16 +2190,27 @@ function saveEditedContent() {
       delete container.dataset.prevHtml;
       showContentDetail(currentContentType, currentContentSlug);
 
-      const nombre = data.metadata && (data.metadata.nombre || data.metadata.title);
-      if (nombre) {
-        const card = document.querySelector(
-          `.tarjeta[data-ctype="${currentContentType}"][data-slug="${currentContentSlug}"]`
-        );
-        if (card) {
-          card.setAttribute('data-nombre', nombre);
-          const strong = card.querySelector('strong');
-          if (strong) strong.textContent = nombre;
-        }
+      const meta = data.metadata || {};
+      const nombre = meta.nombre || meta.title;
+      if (currentContentType === 'monster') {
+        const item = grimoireMonsters.find(m => m.slug === currentContentSlug);
+        if (item) Object.assign(item, meta);
+        else grimoireMonsters.push({ slug: currentContentSlug, ...meta });
+      }
+      const card = document.querySelector(
+        `.tarjeta[data-ctype="${currentContentType}"][data-slug="${currentContentSlug}"]`
+      );
+      if (card && nombre) {
+        card.setAttribute('data-nombre', nombre);
+        const strong = card.querySelector('strong');
+        if (strong) strong.textContent = nombre;
+      }
+      if (card && currentContentType === 'monster') {
+        const dg = String(meta.dg ?? '').trim();
+        const num = parseInt(dg, 10);
+        card.dataset.dg = Number.isNaN(num) ? '' : String(num);
+        const small = card.querySelector('small');
+        if (small) small.textContent = `DG: ${dg || '?'}${meta.tamaño ? ' · ' + meta.tamaño : ''}`;
       }
     })
     .catch(err => alert('Error al guardar: ' + err));
@@ -2246,9 +2259,12 @@ function addMonsterToInitiative() {
   else if (currentContentType === 'spell') itemData = grimoireSpells.find(s => s.slug === currentContentSlug);
   else if (currentContentType === 'rule') itemData = grimoireRules.find(r => r.slug === currentContentSlug);
 
+  // Una criatura creada después de abrir la Mesa no está en la lista cargada: vale la ficha abierta
+  if (!itemData && currentContentType === 'monster') itemData = { nombre: currentContentTitle || currentContentSlug };
   if (!itemData) return;
 
   const name = itemData.nombre;
+  const pg = parseInt(itemData.hp ?? itemData.pg_medio ?? itemData.pg, 10) || 10;
 
   fetch('/api/characters', {
     method: 'POST',
@@ -2256,8 +2272,8 @@ function addMonsterToInitiative() {
     body: JSON.stringify({
       name,
       initiative,
-      hp: itemData.hp || 10,
-      max_hp: itemData.hp || 10,
+      hp: pg,
+      max_hp: pg,
       type: currentContentType === 'monster' ? 'monster' : currentContentType,
       slug: currentContentSlug
     })

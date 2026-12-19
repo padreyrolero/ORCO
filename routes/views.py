@@ -445,7 +445,7 @@ def update_content(ctype, slug):
 # Campos básicos de combate editables desde el formulario rápido de PNJ —
 # el resto del frontmatter (movimiento, px, alineamiento, tamaño,
 # portrait_path, pnj_campana...) se conserva tal cual, sin tocarlo.
-_PNJ_CAMPOS_BASICOS = ["nombre", "ca", "dg", "thac0", "ataques", "daño"]
+_PNJ_CAMPOS_BASICOS = ["nombre", "ca", "dg", "pg_medio", "thac0", "ataques", "daño"]
 
 
 @bp.route("/api/content/<ctype>/<slug>/fields", methods=["GET"])

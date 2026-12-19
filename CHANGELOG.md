@@ -1,5 +1,17 @@
 # Changelog de O.R.C.O.
 
+## [2.22] — 2026-12-19 — Criaturas nuevas directas a la iniciativa
+
+### Corregido
+- Una criatura recién creada con «+ Nueva» **no se podía añadir a la iniciativa** hasta recargar la página, y su tarjeta seguía diciendo «sin datos todavía» aunque ya estuviera rellena. Ahora entra en la lista al crearla y la tarjeta se actualiza al guardar (DG y tamaño).
+- Al añadir una criatura a la iniciativa se le ponían siempre **10 PG**: ahora toma los PG de su ficha.
+
+### Añadido
+- Campo **PG** en el editor rápido de criaturas.
+
+### Ficheros modificados
+- `routes/views.py`, `static/js/master.js`, `version.py`, `CHANGELOG.md`
+
 ## [2.21] — 2026-12-19 — Crear criaturas en el bestiario y dirección de Tailscale con nombre
 
 ### Contexto
