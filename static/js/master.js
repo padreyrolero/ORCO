@@ -455,6 +455,10 @@ function setupEventListeners() {
     showContentDetail(card.dataset.ctype, card.dataset.slug);
   });
 
+  // 6b) Nueva criatura: se crea con su nombre y se abre ya en el editor
+  const btnNuevaCriatura = document.getElementById('btnNuevaCriatura');
+  if (btnNuevaCriatura) btnNuevaCriatura.addEventListener('click', crearCriatura);
+
   // 7) Special inputs
   const ytInput = document.getElementById('youtubeUrl');
   if (ytInput) ytInput.addEventListener('input', updateYoutubePreview);
@@ -784,7 +788,7 @@ function showContentDetail(type, slug) {
   currentContentType = type;
   currentContentSlug = slug;
 
-  fetch(`/content/${type}/${slug}`)
+  return fetch(`/content/${type}/${slug}`)
     .then(response => response.text())
     .then(html => {
       currentContentHtml = html;
@@ -2046,7 +2050,7 @@ function editContentInline() {
           <label style="display:flex;flex-direction:column;gap:2px;font-size:11px;color:var(--muted,#aaa);">
             ${escapeHtml(f.label)}
             <input type="text" name="${f.key}" value="${escapeHtml(String(data.campos[f.key] ?? ''))}"
-              style="background:var(--input-bg,#1a1a1a);border:1px solid var(--line,#333);color:var(--text,#ccc);padding:5px 8px;border-radius:3px;font-size:12px;">
+              style="background:var(--input-bg,var(--papel,#1a1a1a));border:1px solid var(--line,#333);color:var(--text,#ccc);padding:5px 8px;border-radius:3px;font-size:12px;">
           </label>
         `).join('');
 
@@ -2059,7 +2063,7 @@ function editContentInline() {
               Descripción (markdown)
               <textarea id="contentEditBody" spellcheck="false"
                 style="width:100%;min-height:320px;font-family:monospace;font-size:12px;
-                background:var(--input-bg,#1a1a1a);color:var(--text,#eee);border:1px solid var(--line,#444);
+                background:var(--input-bg,var(--papel,#1a1a1a));color:var(--text,#eee);border:1px solid var(--line,#444);
                 border-radius:4px;padding:10px;box-sizing:border-box;"></textarea>
             </label>
           </div>
@@ -2093,6 +2097,46 @@ function editContentInline() {
       document.getElementById('contentEditArea').value = data.content;
     })
     .catch(err => alert('Error al cargar la ficha para editar: ' + err));
+}
+
+/**
+ * Pide el nombre, crea la criatura (en el Bestiario del mundo activo o, sin mundo, en el grimorio),
+ * la añade a la lista en su sitio por orden alfabético y abre su ficha en modo edición.
+ * @returns {void}
+ */
+function crearCriatura() {
+  const nombre = (prompt('Nombre de la criatura nueva:') || '').trim();
+  if (!nombre) return;
+  fetch('/api/criaturas', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ nombre }),
+  })
+    .then(r => r.json())
+    .then(data => {
+      if (data.error) { alert(data.error); return; }
+      const lista = document.getElementById('grimoireList');
+      if (lista) {
+        lista.querySelector('.generator-empty')?.remove();
+        const card = document.createElement('div');
+        card.className = 'tarjeta';
+        card.dataset.ctype = 'monster';
+        card.dataset.slug = data.slug;
+        card.dataset.nombre = data.nombre;
+        card.dataset.campana = '';
+        card.dataset.dg = '';
+        const strong = document.createElement('strong');
+        strong.textContent = data.nombre;
+        const small = document.createElement('small');
+        small.textContent = 'Nueva · sin datos todavía';
+        card.append(strong, small);
+        const despues = [...lista.querySelectorAll('.tarjeta')]
+          .find(c => (c.dataset.nombre || '').localeCompare(data.nombre, 'es', { sensitivity: 'base' }) > 0);
+        lista.insertBefore(card, despues || null);
+      }
+      return showContentDetail('monster', data.slug).then(() => editContentInline());
+    })
+    .catch(err => alert('No se pudo crear la criatura: ' + err));
 }
 
 /** Descarta la edición en curso y restaura la vista de detalle previa. @returns {void} */

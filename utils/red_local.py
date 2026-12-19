@@ -2,9 +2,13 @@
 
 Solo biblioteca estándar y sin salir a internet: funciona también sin conexión, con la Wi-Fi de casa o la de un
 móvil compartiendo datos. Primero van las de la red local (192.168…, 10…, 172.16-31…); después, si hay, la de
-Tailscale (100.64-127…), que sirve para entrar desde fuera de casa.
+Tailscale (100.64-127…), que sirve para entrar desde fuera de casa. Para esa se ofrece su nombre de MagicDNS
+(equipo.tailnet.ts.net) en vez de la IP, si Tailscale lo da: es el que el jugador reconoce y no cambia.
 """
+import functools
 import ipaddress
+import json
+import os
 import platform
 import re
 import socket
@@ -80,6 +84,29 @@ def _por_ruta() -> list[str]:
     return ips
 
 
+# Dónde está la orden «tailscale» en cada sistema (en Mac va dentro de la aplicación si no se instaló la de terminal)
+TAILSCALE_CLI = ("tailscale", "/Applications/Tailscale.app/Contents/MacOS/Tailscale",
+                 os.path.join(os.environ.get("ProgramFiles", r"C:\Program Files"), "Tailscale", "tailscale.exe"))
+
+
+@functools.lru_cache(maxsize=1)
+def nombre_tailscale() -> str | None:
+    """El nombre MagicDNS de este equipo en Tailscale (p. ej. mi-portatil.tail1234.ts.net) o None si no lo hay."""
+    for orden in TAILSCALE_CLI:
+        try:
+            salida = subprocess.run([orden, "status", "--json"], capture_output=True, text=True, timeout=3)
+        except (OSError, subprocess.SubprocessError):
+            continue
+        try:
+            nombre = (json.loads(salida.stdout).get("Self") or {}).get("DNSName") or ""
+        except ValueError:
+            continue
+        nombre = nombre.rstrip(".")
+        if re.fullmatch(r"[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+", nombre):
+            return nombre
+    return None
+
+
 def ips_locales() -> list[dict]:
     """[{"ip": "192.168.1.20", "tipo": "local"}, …]: primero la de salida a la red, luego el resto; Tailscale al final."""
     interfaces = _desde_sistema()
@@ -96,4 +123,6 @@ def ips_locales() -> list[dict]:
         if tipo and ip not in vistas:
             vistas.add(ip)
             (locales if tipo == "local" else tailscale).append({"ip": ip, "tipo": tipo})
+    if tailscale and (nombre := nombre_tailscale()):              # una sola entrada de Tailscale, con su nombre
+        tailscale = [{"ip": nombre, "tipo": "tailscale", "ip_numerica": tailscale[0]["ip"]}]
     return locales + tailscale

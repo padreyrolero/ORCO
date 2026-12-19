@@ -519,6 +519,7 @@
     <div id="tabMonsters" class="tab-content active">
       <div class="grimoire-search-row">
         <input type="text" id="grimoireFilter" class="search-box" placeholder="Buscar..." data-filter="monster">
+        <button type="button" id="btnNuevaCriatura" class="btn-sm primary" style="white-space:nowrap;flex-shrink:0;" title="Crear una criatura nueva en el bestiario del mundo">+ Nueva</button>
         <button class="btn-import-rag" data-import-type="monster" title="Buscar en la biblioteca de PDFs e importar ficha">📥 Importar</button>
       </div>
       {% if system.rag_pdf_filter == 'adnd2e' %}
@@ -543,7 +544,7 @@
           {% endif %}
         </div>
         {% else %}
-        <p class="generator-empty">Aún no hay nada en el Bestiario. Añade fichas en Markdown en <code>resources/adnd2e/monsters/</code> (hay un formato de ejemplo en <code>contributing.md</code>).</p>
+        <p class="generator-empty">Aún no hay nada en el Bestiario. Pulsa <strong>+ Nueva</strong> para crear una criatura.</p>
         {% endfor %}
       </div>
     </div>

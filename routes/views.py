@@ -34,6 +34,27 @@ def _content_dir(system: dict, ctype: str) -> str | None:
     return None
 
 
+def _ruta_ficha(system: dict, ctype: str, slug: str) -> Path | None:
+    """La ruta del .md de una ficha. Las criaturas (y los PNJ que entran en combate) se buscan primero en el mundo
+    activo (Bestiario/, PNJ/) y después en el grimorio del sistema. None si el tipo no vale o el nombre intenta salir."""
+    if ctype == "monster":
+        for tipo in ("criatura", "pnj"):
+            carpeta = system.get("world_dirs", {}).get(tipo)
+            ruta = fichas.ruta_de(carpeta, slug) if carpeta else None
+            if ruta is not None and ruta.is_file():
+                return ruta
+    dir_path = _content_dir(system, ctype)
+    return fichas.ruta_de(dir_path, slug) if dir_path else None
+
+
+def _hoja_de(system: dict, ruta: Path) -> dict | None:
+    """El esquema de ficha del mundo al que pertenece la ruta (None si es del grimorio del sistema)."""
+    for tipo, carpeta in system.get("world_dirs", {}).items():
+        if Path(carpeta) == ruta.parent:
+            return system["sheets"][tipo]
+    return None
+
+
 def _criaturas(system: dict) -> list[dict]:
     return fichas.criaturas(system)
 
@@ -382,8 +403,8 @@ def get_content_raw(ctype, slug):
     if not dir_path:
         return jsonify({"error": "Tipo no válido"}), 400
 
-    filepath = Path(dir_path) / f"{slug}.md"
-    if not filepath.exists():
+    filepath = _ruta_ficha(system, ctype, slug)
+    if filepath is None or not filepath.exists():
         return jsonify({"error": "No encontrado"}), 404
 
     return jsonify({"content": filepath.read_text(encoding="utf-8"), "slug": slug})
@@ -397,9 +418,10 @@ def update_content(ctype, slug):
     if not dir_path:
         return jsonify({"error": "Tipo no válido"}), 400
 
-    filepath = Path(dir_path) / f"{slug}.md"
-    if not filepath.exists():
+    filepath = _ruta_ficha(system, ctype, slug)
+    if filepath is None or not filepath.exists():
         return jsonify({"error": "No encontrado"}), 404
+    dir_path = str(filepath.parent)
 
     data = request.get_json(silent=True) or {}
     content = (data.get("content") or "").strip()
@@ -435,8 +457,8 @@ def get_content_fields(ctype, slug):
     if not dir_path:
         return jsonify({"error": "Tipo no válido"}), 400
 
-    filepath = Path(dir_path) / f"{slug}.md"
-    if not filepath.exists():
+    filepath = _ruta_ficha(system, ctype, slug)
+    if filepath is None or not filepath.exists():
         return jsonify({"error": "No encontrado"}), 404
 
     import frontmatter as _fm
@@ -455,9 +477,10 @@ def update_content_fields(ctype, slug):
     if not dir_path:
         return jsonify({"error": "Tipo no válido"}), 400
 
-    filepath = Path(dir_path) / f"{slug}.md"
-    if not filepath.exists():
+    filepath = _ruta_ficha(system, ctype, slug)
+    if filepath is None or not filepath.exists():
         return jsonify({"error": "No encontrado"}), 404
+    dir_path = str(filepath.parent)
 
     data = request.get_json(silent=True) or {}
     campos = data.get("campos") or {}
@@ -466,13 +489,17 @@ def update_content_fields(ctype, slug):
         return jsonify({"error": "body requerido"}), 400
 
     import frontmatter as _fm
-    post = _fm.load(str(filepath))
-    for k in _PNJ_CAMPOS_BASICOS:
-        if k in campos:
-            post.metadata[k] = campos[k]
-    post.content = body
-
-    filepath.write_text(_fm.dumps(post), encoding="utf-8")
+    hoja = _hoja_de(system, filepath)
+    if hoja is not None:                                         # ficha del mundo: con su esquema (orden, sin vacíos, tablas)
+        fichas.escribir(filepath, hoja, {k: campos[k] for k in _PNJ_CAMPOS_BASICOS if k in campos}, cuerpo=body)
+        post = _fm.load(str(filepath))
+    else:
+        post = _fm.load(str(filepath))
+        for k in _PNJ_CAMPOS_BASICOS:
+            if k in campos:
+                post.metadata[k] = campos[k]
+        post.content = body
+        filepath.write_text(_fm.dumps(post), encoding="utf-8")
     _reindex_grimoire_file(ctype, slug, dir_path, system["id"])
 
     return jsonify({"ok": True, "slug": slug, "metadata": dict(post.metadata)})
@@ -486,14 +513,36 @@ def delete_content(ctype, slug):
     if not dir_path:
         return jsonify({"error": "Tipo no válido"}), 400
 
-    filepath = Path(dir_path) / f"{slug}.md"
-    if not filepath.exists():
+    filepath = _ruta_ficha(system, ctype, slug)
+    if filepath is None or not filepath.exists():
         return jsonify({"error": "No encontrado"}), 404
 
     filepath.unlink()
     _delete_from_grimoire_index(ctype, slug)
 
     return jsonify({"ok": True, "slug": slug})
+
+
+@bp.route("/api/criaturas", methods=["POST"])
+def create_criatura():
+    """Crea una criatura nueva con solo su nombre: en el Bestiario/ del mundo activo o, sin mundo, en el grimorio."""
+    system = _active_system()
+    nombre = ((request.get_json(silent=True) or {}).get("nombre") or "").strip()
+    if not nombre:
+        return jsonify({"error": "Ponle un nombre a la criatura"}), 400
+    carpeta = system.get("world_dirs", {}).get("criatura") or system["resources"]["monsters"]
+    try:
+        slug = fichas.nombre_fichero(nombre)
+    except fichas.FichaInvalida as e:
+        return jsonify({"error": str(e)}), 400
+    ruta = fichas.ruta_de(carpeta, slug)
+    if ruta is None:
+        return jsonify({"error": "Nombre no válido"}), 400
+    if ruta.exists():
+        return jsonify({"error": f"Ya hay una criatura que se llama «{nombre}»"}), 409
+    Path(carpeta).mkdir(parents=True, exist_ok=True)
+    fichas.escribir(ruta, system["sheets"]["criatura"], {"nombre": nombre}, cuerpo="")
+    return jsonify({"ok": True, "slug": slug, "nombre": nombre})
 
 
 VIDEO_PORTRAIT_EXTENSIONS = {".mp4", ".webm", ".mov"}
