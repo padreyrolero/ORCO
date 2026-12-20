@@ -74,3 +74,7 @@ footer a { color: var(--suave); }
 .grupo { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: end; padding-top: 10px; border-top: 1px dashed var(--linea); }
 .grupo:first-of-type { border-top: 0; padding-top: 0; }
 .ayuda { font-size: .8rem; color: var(--suave); align-self: center; }
+
+/* O.R.C.O. → «PNJ rápido»: solo el panel de personajes y la ficha generada */
+.solo-pnj header nav, .solo-pnj #v-generar > .panel:not(:first-child) { display: none; }
+.solo-pnj #ficha:has(> .vacio:only-child) { display: none; }

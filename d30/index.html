@@ -4,7 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>d30 en castellano (OGL)</title>
-<link rel="stylesheet" href="estilo.css">
+<link rel="stylesheet" href="estilo.css?v=2">
+<script>
+  /* ?solo=pnj (O.R.C.O., «PNJ rápido»): solo el generador de personajes, sin el resto de generadores ni las tablas */
+  if (new URLSearchParams(location.search).get("solo") === "pnj") document.documentElement.classList.add("solo-pnj");
+</script>
 </head>
 <body>
 <header>
@@ -148,7 +152,7 @@
 <script src="tablas-dm2.js"></script>
 <script src="datos-dm3.js"></script>
 <script src="tablas-dm3.js"></script>
-<script src="app.js"></script>
+<script src="app.js?v=2"></script>
 <script src="app-asentamientos.js"></script>
 <script src="app-mundo.js"></script>
 <script src="app-dm.js"></script>

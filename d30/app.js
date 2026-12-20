@@ -258,6 +258,8 @@ function generarOficio() {
 
 function pintarFicha() {
   if (!ficha) return;
+  // O.R.C.O. lee la ficha generada para guardarla como PNJ del mundo (PNJ rápido de la Mesa)
+  window.d30Ficha = { titulo: ficha.titulo, lineas: ficha.lineas.map((l) => ({ e: l.e, v: l.v })) };
   $("#ficha").innerHTML = `<h2>${esc(ficha.titulo)}</h2><dl>${ficha.lineas.map((l, i) => `
     <dt>${esc(l.e)}${l.fija ? "" : ` <button class="re" data-i="${i}" title="Volver a tirar esta línea">↻</button>`}</dt>
     <dd>${esc(l.v)}</dd>`).join("")}</dl>

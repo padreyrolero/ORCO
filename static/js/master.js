@@ -1321,6 +1321,83 @@ function pnjBorrarRosterEntry(entryId) {
 
 // ========== SUB-PESTAÑA "Jugadores → PNJs" (mismo roster, vista tipo ficha) ==========
 
+/** Un resumen corto del texto de la ficha para la tarjeta de la lista (la ficha entera se ve al abrirla). */
+function pnjResumen(html) {
+  const tmp = document.createElement('div');
+  tmp.innerHTML = html;
+  tmp.querySelectorAll('h1,h2,h3').forEach(h => h.remove());
+  const txt = (tmp.textContent || '').replace(/\s+/g, ' ').trim();
+  return txt.length > 140 ? txt.slice(0, 140) + '…' : txt;
+}
+
+/** Crea un PNJ en el mundo activo y lo abre en el editor. @param {string} nombre @param {object} [datos] @param {string} [cuerpo] */
+function pnjCrearEnMundo(nombre, datos, cuerpo) {
+  return fetch('/api/pnjs', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ nombre, datos: datos || {}, cuerpo: cuerpo || '' }),
+  })
+    .then(r => r.json())
+    .then(data => {
+      if (data.error) { alert(data.error); return null; }
+      jugadoresPnjCargarRoster();
+      return showContentDetail('monster', data.slug).then(() => { if (!datos) editContentInline(); return data; });
+    })
+    .catch(err => { alert('No se pudo crear el PNJ: ' + err); return null; });
+}
+
+/** «+ Nuevo»: un PNJ vacío con su nombre. */
+function pnjNuevo() {
+  const nombre = (prompt('Nombre del PNJ nuevo:') || '').trim();
+  if (nombre) pnjCrearEnMundo(nombre);
+}
+
+/** «🎲 PNJ rápido (d30)»: el generador de PNJ de las tablas d30 (con clase o con oficio) y guardar el resultado como PNJ. */
+function pnjD30Abrir() {
+  let caja = document.getElementById('pnjD30Caja');
+  if (!caja) {
+    caja = document.createElement('div');
+    caja.id = 'pnjD30Caja';
+    caja.className = 'pnj-d30-caja';
+    caja.innerHTML = `
+      <div class="pnj-d30-ventana" role="dialog" aria-label="PNJ rápido con las tablas d30">
+        <div class="pnj-d30-barra">
+          <strong>🎲 PNJ rápido (d30)</strong>
+          <span class="pnj-d30-ayuda">Pulsa «PNJ con clase» o «PNJ con oficio»; ↻ vuelve a tirar una línea.</span>
+          <button type="button" class="primary" id="pnjD30Guardar">💾 Guardar como PNJ del mundo</button>
+          <button type="button" id="pnjD30Cerrar" aria-label="Cerrar">✕</button>
+        </div>
+        <iframe id="pnjD30Frame" title="Generador de PNJ d30" src="/mapa/d30/index.html?solo=pnj#generar"></iframe>
+      </div>`;
+    document.body.appendChild(caja);
+    caja.addEventListener('click', e => { if (e.target === caja) caja.hidden = true; });
+    document.getElementById('pnjD30Cerrar').onclick = () => { caja.hidden = true; };
+    document.getElementById('pnjD30Guardar').onclick = pnjD30Guardar;
+  }
+  caja.hidden = false;
+}
+
+/** Pasa la ficha que muestra el generador d30 a una ficha de PNJ del mundo (campos que encajan + el resto en el texto). */
+function pnjD30Guardar() {
+  let f = null;
+  try { f = document.getElementById('pnjD30Frame').contentWindow.d30Ficha; } catch (e) { f = null; }
+  if (!f || !/^PNJ/.test(f.titulo || '')) { alert('Genera primero un PNJ con clase o con oficio.'); return; }
+  const nombre = (prompt(`Nombre para «${f.titulo.replace(/^PNJ:\s*/, '')}»:`) || '').trim();
+  if (!nombre) return;
+  const linea = e => (f.lineas.find(l => l.e === e) || {}).v || '';
+  const datos = {};
+  const dos = (txt) => String(txt).split(/,\s*/);
+  if (linea('Clase y raza')) { const [clase, raza] = dos(linea('Clase y raza')); datos.clase = clase; datos.raza = (raza || '').replace(/\s*\(.*$/, ''); }
+  if (linea('Raza y sexo')) { const [raza, sexo] = dos(linea('Raza y sexo')); datos.raza = raza; datos.genero = sexo; }
+  if (linea('Alineamiento y sexo')) { const [alin, sexo] = dos(linea('Alineamiento y sexo')); datos.alineamiento = alin; datos.genero = sexo; }
+  const nivel = linea('Nivel').match(/^\d+/); if (nivel) datos.nivel = nivel[0];
+  if (linea('Oficio')) datos.ocupacion = linea('Oficio');
+  if (linea('Talante')) datos.personalidad = linea('Talante');
+  const CAR = { FUE: 'fue', DES: 'des', CON: 'con', INT: 'int', SAB: 'sab', CAR: 'car' };
+  (linea('Características').match(/[A-Z]{3}\s+\d+/g) || []).forEach(p => { const [k, v] = p.split(/\s+/); if (CAR[k]) datos[CAR[k]] = v; });
+  const cuerpo = `## ${f.titulo}\n\n` + f.lineas.map(l => `- **${l.e}:** ${l.v}`).join('\n') + '\n\n*Generado con las tablas d30 (OGL).*';
+  pnjCrearEnMundo(nombre, datos, cuerpo).then(r => { if (r) document.getElementById('pnjD30Caja').hidden = true; });
+}
+
 /**
  * Carga el roster de PNJs guardados en la sub-pestaña "PNJs" de Jugadores,
  * con tarjetas al estilo de las de PJ (nombre, categoría, descripción,
@@ -1334,19 +1411,19 @@ function jugadoresPnjCargarRoster() {
     .then(r => r.json())
     .then(entradas => {
       if (!entradas.length) {
-        list.innerHTML = '<div style="text-align:center;color:var(--muted,#aaa);font-size:12px;padding:20px 0;">Sin PNJs guardados. Créalos desde Reglas → PNJ Rápido.</div>';
+        list.innerHTML = '<div style="text-align:center;color:var(--muted,#aaa);font-size:12px;padding:20px 0;">Sin PNJ en este mundo. Pulsa «+ Nuevo» o «🎲 PNJ rápido (d30)».</div>';
         return;
       }
       list.innerHTML = entradas.map(e => `
         <div class="tarjeta player-card" data-id="${e.id}">
-          <div style="display:flex;align-items:center;gap:8px;${e.source === 'grimoire' ? 'cursor:pointer;' : ''}"${e.source === 'grimoire' ? ` onclick="showContentDetail('monster', '${e.slug}')" title="Ver ficha"` : ''}>
+          <div style="display:flex;align-items:center;gap:8px;${e.slug ? 'cursor:pointer;' : ''}"${e.slug ? ` onclick="showContentDetail('monster', '${String(e.slug).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '&quot;')}')" title="Ver ficha"` : ''}>
             <div style="width:32px;height:32px;border-radius:50%;background:var(--line,#333);display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;">${e.source === 'grimoire' ? '📖' : '👤'}</div>
             <div style="flex:1;min-width:0;">
               <strong style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${e.nombre}</strong>
               <small style="color:var(--muted,#aaa);">${e.categoria} · ${e.dg} DG</small>
             </div>
           </div>
-          ${e.descripcion ? `<div style="font-size:11px;color:var(--muted,#aaa);margin:6px 0 0;">${e.descripcion}</div>` : ''}
+          ${e.descripcion ? `<div style="font-size:11px;color:var(--muted,#aaa);margin:6px 0 0;">${escapeHtml(pnjResumen(e.descripcion))}</div>` : ''}
           ${e.notas ? `<p style="font-size:11px;color:var(--muted,#aaa);margin:2px 0 0;"><em>${e.notas}</em></p>` : ''}
           <div style="display:flex;gap:4px;margin-top:6px;">
             <button class="btn-sm" style="font-size:10px;padding:2px 6px;flex:1;" onclick="pnjAnadirRosterAIniciativa('${e.id}')" title="Añadir a iniciativa">⚔️ Iniciativa</button>
@@ -2047,7 +2124,8 @@ function editContentInline() {
         const container = document.getElementById('monsterDetailContent');
         container.dataset.prevHtml = container.innerHTML;
 
-        const fieldsHtml = _PNJ_CAMPOS_BASICOS.map(f => `
+        const camposEditor = data.orden || _PNJ_CAMPOS_BASICOS;   // el servidor da los del esquema (criatura o PNJ del mundo)
+        const fieldsHtml = camposEditor.map(f => `
           <label style="display:flex;flex-direction:column;gap:2px;font-size:11px;color:var(--muted,#aaa);">
             ${escapeHtml(f.label)}
             <input type="text" name="${f.key}" value="${escapeHtml(String(data.campos[f.key] ?? ''))}"
@@ -2166,9 +2244,7 @@ function saveEditedContent() {
     const body = document.getElementById('contentEditBody');
     if (!form || !body) return;
     const campos = {};
-    _PNJ_CAMPOS_BASICOS.forEach(f => {
-      campos[f.key] = form.querySelector(`[name="${f.key}"]`).value;
-    });
+    form.querySelectorAll('input[name]').forEach(inp => { campos[inp.name] = inp.value; });
     url = `/api/content/monster/${currentContentSlug}/fields`;
     payload = { campos, body: body.value };
   } else {

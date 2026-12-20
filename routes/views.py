@@ -448,6 +448,23 @@ def update_content(ctype, slug):
 _PNJ_CAMPOS_BASICOS = ["nombre", "ca", "dg", "pg_medio", "thac0", "ataques", "daño"]
 
 
+def _campos_rapidos(system: dict, filepath: Path) -> list[tuple[str, str]]:
+    """(clave, etiqueta) del editor rápido. Con una ficha del mundo, sus campos de combate según su esquema (en un PNJ,
+    nivel y PG; en una criatura, DG y PG medios); en el grimorio, los de siempre."""
+    hoja = _hoja_de(system, filepath)
+    if hoja is None:
+        return [(k, k) for k in _PNJ_CAMPOS_BASICOS]
+    etiquetas = {f["key"]: f.get("label") or f["key"] for f in hoja.get("fields", []) if f.get("type") != "table"}
+    roles = hoja.get("roles") or {}
+    claves = ["nombre", roles.get("defensa"), roles.get("nivel"), roles.get("vida_max"), roles.get("ataque"), "ataques", "daño"]
+    vistas, salida = set(), []
+    for k in claves:
+        if k and k in etiquetas and k not in vistas:
+            vistas.add(k)
+            salida.append((k, etiquetas[k]))
+    return salida
+
+
 @bp.route("/api/content/<ctype>/<slug>/fields", methods=["GET"])
 def get_content_fields(ctype, slug):
     """Devuelve los campos básicos de combate + el cuerpo (markdown, sin
@@ -463,8 +480,9 @@ def get_content_fields(ctype, slug):
 
     import frontmatter as _fm
     post = _fm.load(str(filepath))
-    campos = {k: post.metadata.get(k, "") for k in _PNJ_CAMPOS_BASICOS}
-    return jsonify({"campos": campos, "body": post.content, "slug": slug})
+    orden = _campos_rapidos(system, filepath)
+    campos = {k: post.metadata.get(k, "") for k, _ in orden}
+    return jsonify({"campos": campos, "orden": [{"key": k, "label": l} for k, l in orden], "body": post.content, "slug": slug})
 
 
 @bp.route("/api/content/<ctype>/<slug>/fields", methods=["PUT"])
@@ -491,7 +509,7 @@ def update_content_fields(ctype, slug):
     import frontmatter as _fm
     hoja = _hoja_de(system, filepath)
     if hoja is not None:                                         # ficha del mundo: con su esquema (orden, sin vacíos, tablas)
-        fichas.escribir(filepath, hoja, {k: campos[k] for k in _PNJ_CAMPOS_BASICOS if k in campos}, cuerpo=body)
+        fichas.escribir(filepath, hoja, {k: campos[k] for k, _ in _campos_rapidos(system, filepath) if k in campos}, cuerpo=body)
         post = _fm.load(str(filepath))
     else:
         post = _fm.load(str(filepath))
@@ -542,6 +560,36 @@ def create_criatura():
         return jsonify({"error": f"Ya hay una criatura que se llama «{nombre}»"}), 409
     Path(carpeta).mkdir(parents=True, exist_ok=True)
     fichas.escribir(ruta, system["sheets"]["criatura"], {"nombre": nombre}, cuerpo="")
+    return jsonify({"ok": True, "slug": slug, "nombre": nombre})
+
+
+@bp.route("/api/pnjs", methods=["POST"])
+def create_pnj():
+    """Crea un PNJ en la carpeta PNJ/ del mundo activo: solo con su nombre («+ Nuevo») o con lo que traiga el generador
+    d30 (datos = campos de la ficha; cuerpo = el texto libre)."""
+    system = _active_system()
+    carpeta = system.get("world_dirs", {}).get("pnj")
+    if not carpeta:
+        return jsonify({"error": "Activa un mundo para crear PNJ"}), 400
+    data = request.get_json(silent=True) or {}
+    nombre = (data.get("nombre") or "").strip()
+    if not nombre:
+        return jsonify({"error": "Ponle un nombre al PNJ"}), 400
+    try:
+        slug = fichas.nombre_fichero(nombre)
+    except fichas.FichaInvalida as e:
+        return jsonify({"error": str(e)}), 400
+    ruta = fichas.ruta_de(carpeta, slug)
+    if ruta is None:
+        return jsonify({"error": "Nombre no válido"}), 400
+    if ruta.exists():
+        return jsonify({"error": f"Ya hay un PNJ que se llama «{nombre}»"}), 409
+    hoja = system["sheets"]["pnj"]
+    validas = {f["key"] for f in hoja.get("fields", []) if f.get("type") != "table"}
+    datos = {k: str(v).strip()[:2000] for k, v in (data.get("datos") or {}).items() if k in validas and str(v).strip()}
+    datos["nombre"] = nombre
+    Path(carpeta).mkdir(parents=True, exist_ok=True)
+    fichas.escribir(ruta, hoja, datos, cuerpo=str(data.get("cuerpo") or "")[:20000])
     return jsonify({"ok": True, "slug": slug, "nombre": nombre})
 
 

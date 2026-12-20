@@ -12,6 +12,8 @@ Segunda ronda de pruebas con varios mundos y móviles conectados a la vez.
 - **Ficha del móvil en dos pestañas:** «Ficha» (lo justo para jugar: PG, daño y curar, dados) y «Completa» (la ficha entera).
 - La ficha completa del móvil muestra **todos los campos del sistema del mundo**, con sus grupos y tablas, y tiradas pulsables (ataque, salvaciones, daño de las armas).
 - La imagen del turno activo se ve grande en la Mesa.
+- **PNJ en la Mesa:** botón **«+ Nuevo»** en Jugadores → PNJs, y los PNJ del mundo se abren con un clic para verlos o editarlos (el editor rápido usa los campos de PNJ: CA, nivel, PG, GAC0, ataques).
+- **🎲 PNJ rápido (d30):** el generador de personajes de las tablas d30 (con clase o con oficio, y ↻ para volver a tirar una línea) dentro de la Mesa; «Guardar como PNJ del mundo» pasa raza, clase, nivel, alineamiento, sexo, oficio, talante y características a la ficha y el resto al texto.
 
 ### Cambiado
 - **Cada mundo tiene su propia iniciativa** (personajes, turno y ronda) **y su propio chat y tiradas**; al volver a un mundo, recuperas su partida. Ya no se crea el personaje de demostración «Goruk el Feroz».
@@ -22,7 +24,7 @@ Segunda ronda de pruebas con varios mundos y móviles conectados a la vez.
 - En el móvil, el chat aparecía debajo de la ficha al hacer scroll, y la ficha se salía por la derecha en pantallas estrechas.
 
 ### Ficheros modificados
-- `app.py`, `database/models/character.py`, `database/models/game_state.py`, `database/models/peticion.py` (nuevo), `database/seed.py`, `database/services/character_service.py`, `database/services/game_state_service.py`, `database/services/mundo_actual.py` (nuevo), `routes/api_characters.py`, `routes/api_peticiones.py` (nuevo), `routes/api_players.py`, `routes/api_table.py`, `routes/red.py`, `routes/views.py`, `static/css/ficha_pixel.css`, `static/css/themes/orco-base.css`, `static/css/themes/orco.css`, `static/js/ficha_pixel.js`, `static/js/table_feed.js`, `templates/master.html`, `templates/views/ficha_tablet.html`, `utils/sheet_summary.py`, `version.py`, `CHANGELOG.md`
+- `d30/app.js`, `d30/estilo.css`, `d30/index.html`, `app.py`, `database/models/character.py`, `database/models/game_state.py`, `database/models/peticion.py` (nuevo), `database/seed.py`, `database/services/character_service.py`, `database/services/game_state_service.py`, `database/services/mundo_actual.py` (nuevo), `routes/api_characters.py`, `routes/api_peticiones.py` (nuevo), `routes/api_players.py`, `routes/api_table.py`, `routes/red.py`, `routes/views.py`, `static/css/ficha_pixel.css`, `static/css/themes/orco-base.css`, `static/css/themes/orco.css`, `static/js/ficha_pixel.js`, `static/js/table_feed.js`, `templates/master.html`, `templates/views/ficha_tablet.html`, `utils/sheet_summary.py`, `version.py`, `CHANGELOG.md`
 
 ## [2.22] — 2026-12-19 — Criaturas nuevas directas a la iniciativa
 
