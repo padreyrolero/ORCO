@@ -9,6 +9,7 @@ from systems.registry import get_system
 from utils.dice import DiceError, parse_and_roll
 from systems import fichas
 from utils.sheet_summary import summarize
+from database.services.mundo_actual import mundo_actual
 from utils.table_state import add_roll, drop_presence, get_presence, get_rolls, touch_presence
 
 bp = Blueprint("api_table", __name__, url_prefix="/api/table")
@@ -16,6 +17,11 @@ bp = Blueprint("api_table", __name__, url_prefix="/api/table")
 
 def _log_path():
     return os.path.join(os.path.dirname(current_app.config["SCREEN_COMMAND_FILE"]), "dice_log.jsonl")
+
+
+def _apuntar(r: dict) -> dict:
+    """Guarda una tirada o un mensaje en el registro de la mesa, con su mundo (cada mundo tiene su chat)."""
+    return add_roll(_log_path(), dict(r, mundo=mundo_actual()))
 
 
 def _clean(text, n):
@@ -50,7 +56,7 @@ def api_roll():
         "kind": "roll", "who": who, "char_id": char_id, "client": _clean(data.get("client_id"), 64), "label": _clean(data.get("label"), 60), "expr": res["expr"], "text": res["text"],
         "total": res["total"], "mod": res["mod"], "terms": res["terms"], "crit": res["crit"], "outcome": outcome, "target": target,
     }
-    return jsonify({"success": True, "roll": add_roll(_log_path(), roll)})
+    return jsonify({"success": True, "roll": _apuntar(roll)})
 
 
 @bp.post("/chat")
@@ -66,14 +72,30 @@ def api_chat():
         ch = get_character(int(char_id)) if str(char_id).lstrip("-").isdigit() else None
         who, char_id = (ch.name, ch.id) if ch else (who, None)
     msg = {"kind": "msg", "who": who, "char_id": char_id, "client": _clean(data.get("client_id"), 64), "text": text}
-    return jsonify({"success": True, "roll": add_roll(_log_path(), msg)})
+    para = data.get("para")                                     # mensaje secreto: «gm» (al máster) o el id de un personaje
+    if para == "gm" or (str(para).isdigit() and get_character(int(para))):
+        msg["secreto"] = True
+        msg["para"] = "gm" if para == "gm" else int(para)
+        if msg["para"] != "gm":
+            msg["para_nombre"] = get_character(int(para)).name
+    return jsonify({"success": True, "roll": _apuntar(msg)})
+
+
+def _lo_ve(r, gm: bool, yo):
+    """Los mensajes secretos solo los ven el máster, quien lo manda y su destinatario."""
+    if not r.get("secreto") or gm:
+        return True
+    return yo is not None and (r.get("char_id") == yo or r.get("para") == yo)
 
 
 @bp.get("/rolls")
 def api_rolls():
     since = request.args.get("since", type=int)
-    rolls = get_rolls(_log_path(), since=since, limit=request.args.get("limit", 15, type=int))
-    return jsonify({"success": True, "rolls": rolls, "last_id": rolls[-1]["id"] if rolls else (since or 0)})
+    todas = get_rolls(_log_path(), since=since, limit=request.args.get("limit", 15, type=int))
+    gm, yo = request.args.get("gm") == "1", request.args.get("yo", type=int)
+    mundo = mundo_actual()
+    rolls = [r for r in todas if r.get("mundo") == mundo and _lo_ve(r, gm, yo)]   # cada mundo, su chat (lo de antes, sin mundo, ya no sale)
+    return jsonify({"success": True, "rolls": rolls, "last_id": todas[-1]["id"] if todas else (since or 0)})
 
 
 @bp.post("/presence")
@@ -117,4 +139,5 @@ def api_sheet(char_id: int):
         meta = fichas.criatura(system, ch.monster_slug)[0] if is_monster else fichas.jugador(system, ch.monster_slug)
     if not meta:
         return jsonify({"success": True, "sheet": None, "system": system_id})
-    return jsonify({"success": True, "system": system_id, "sheet": summarize(system_id, meta, is_monster)})
+    hoja = None if is_monster else system.get("sheets", {}).get("pj")
+    return jsonify({"success": True, "system": system_id, "sheet": summarize(system_id, meta, is_monster, hoja=hoja)})

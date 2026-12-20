@@ -2,9 +2,13 @@
 {% block title %}Ficha{% endblock %}
 
 {% block head %}
+<script>
+  /* Claro / oscuro en cada móvil (lo elige el jugador; por defecto, el del sistema del móvil). Antes de pintar, sin parpadeo. */
+  try { document.documentElement.dataset.modo = localStorage.getItem('tpModo') || 'auto'; } catch (e) { document.documentElement.dataset.modo = 'auto'; }
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/ficha_pixel.css') }}?v=2">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/ficha_pixel.css') }}?v=8">
 <script>
   const CFG = {
     systemId: {{ system.id | tojson }},
@@ -22,6 +26,7 @@
     <span class="tp-system">{{ system.icon }} {{ system.short_name }}</span>
     <span class="tp-round"><small>RONDA</small> <b id="tp-round">1</b></span>
     <span class="tp-right">
+      <button class="tp-mode tp-luz" id="tp-luz" type="button" title="Claro, oscuro o como el móvil" aria-label="Cambiar entre claro y oscuro"></button>
       <button class="tp-mode" id="tp-mode" type="button" title="Modo máster (mostrar controles)">🎲</button>
       <span class="tp-dot" id="tp-dot" title="Sincronizado"></span>
     </span>
@@ -32,6 +37,7 @@
 
   <main>
     <section class="tp-view" id="tp-view-ficha"></section>
+    <section class="tp-view" id="tp-view-hoja" hidden></section>
     <section class="tp-view" id="tp-view-mesa" hidden></section>
     <section class="tp-view" id="tp-view-chat" hidden></section>
   </main>
@@ -39,6 +45,7 @@
 
 <nav class="tp-nav" id="tp-nav">
   <button type="button" data-tab="ficha" class="on">🧙<span>Ficha</span></button>
+  <button type="button" data-tab="hoja">📜<span>Completa</span></button>
   <button type="button" data-tab="mesa">⚔️<span>Mesa</span></button>
   <button type="button" data-tab="chat">💬<span>Chat</span><i class="tp-badge-n" id="tp-unread" hidden>0</i></button>
 </nav>
@@ -59,5 +66,5 @@
 </div>
 
 <script src="{{ url_for('static', filename='js/dice_anim.js') }}?v=1"></script>
-<script src="{{ url_for('static', filename='js/ficha_pixel.js') }}?v=3"></script>
+<script src="{{ url_for('static', filename='js/ficha_pixel.js') }}?v=9"></script>
 {% endblock %}

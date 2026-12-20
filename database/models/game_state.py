@@ -14,4 +14,5 @@ class GameState(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     current_turn = db.Column(db.Integer, default=0, nullable=False)
     round_number = db.Column(db.Integer, default=1, nullable=False)
+    mundo = db.Column(db.String(200), nullable=True, index=True)   # turno y ronda de la iniciativa de cada mundo
     last_updated = db.Column(db.DateTime, server_default=db.func.now(), onupdate=db.func.now(), nullable=False)

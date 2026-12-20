@@ -1,5 +1,6 @@
 from extensions import db
 from database.models.character import Character
+from database.services.mundo_actual import adoptar_huerfanos, mundo_actual
 
 # Iniciativa por tirada de Velocidad (Mothership). Se guarda en `initiative` como
 # tres niveles que el orden normal (mayor primero) ya ordena bien:
@@ -33,9 +34,11 @@ def get_active_characters(ascending: bool = False):
         list[Character]: A sorted list of active Character objects.
     """
     order = Character.initiative.asc() if ascending else Character.initiative.desc()
+    mundo = mundo_actual()
+    adoptar_huerfanos(mundo)
     return (
         Character.query
-        .filter_by(is_active=True)
+        .filter_by(is_active=True, mundo=mundo)
         .order_by(order, Character.name.asc())
         .all()
     )
@@ -75,6 +78,7 @@ def add_character(data: dict) -> Character:
             stress=int(data.get("stress", 0) or 0),
             max_stress=int(data.get("max_stress", 0) or 0),
             is_active=True,
+            mundo=mundo_actual(),
         )
         db.session.add(ch)
         db.session.commit()

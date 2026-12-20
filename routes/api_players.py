@@ -102,7 +102,11 @@ def _save_player(players_dir: str, slug: str, data: dict) -> None:
 
 @bp.get("")
 def api_get_players():
+    system = get_system(get_active_system_id())
     players = fichas.listar(_players_dir(), _hoja())
+    vida = fichas.papel(system, "pj", "vida_max", "hp_max")       # los PG máximos, se llame como se llame el campo
+    for p in players:
+        p["_vida_max"] = p.get(vida)
     return jsonify({"success": True, "players": players})
 
 

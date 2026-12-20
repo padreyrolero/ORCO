@@ -18,7 +18,7 @@ except ImportError:                                             # instalaciones 
 bp = Blueprint("red", __name__)
 
 DESTINOS = {
-    "ficha":    {"ruta": "/view/ficha",     "nombre": "Ficha del jugador", "para": "En el móvil de cada jugador: vida, dados, chat y turnos."},
+    "ficha":    {"ruta": "/view/ficha?elegir=1",     "nombre": "Ficha del jugador", "para": "En el móvil de cada jugador: vida, dados, chat y turnos."},
     "pantalla": {"ruta": "/player/screen",  "nombre": "Pantalla de la mesa", "para": "En la tele o el segundo monitor: lo que proyectas."},
     "mapa":     {"ruta": "/mapa/jugadores", "nombre": "Mapa de jugadores", "para": "El mapa con la niebla, para una tablet en la mesa."},
 }

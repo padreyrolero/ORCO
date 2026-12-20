@@ -3,6 +3,7 @@ from datetime import datetime, timezone
 from extensions import db
 from database.models.game_state import GameState
 from database.models.character import Character
+from database.services.mundo_actual import adoptar_huerfanos, mundo_actual
 
 
 def get_game_state() -> GameState:
@@ -18,9 +19,11 @@ def get_game_state() -> GameState:
         GameState: The current game state object with id=1, or a newly created
                    default game state if none existed in the database.
     """
-    state = GameState.query.get(1)
+    mundo = mundo_actual()
+    adoptar_huerfanos(mundo)
+    state = GameState.query.filter_by(mundo=mundo).order_by(GameState.id).first()
     if state is None:
-        state = GameState(id=1, current_turn=0, round_number=1)
+        state = GameState(current_turn=0, round_number=1, mundo=mundo)
         db.session.add(state)
         db.session.commit()
     
@@ -34,7 +37,7 @@ def count_active_characters() -> int:
     Returns:
         int: The total number of characters where 'is_active' is True.
     """
-    return Character.query.filter_by(is_active=True).count()
+    return Character.query.filter_by(is_active=True, mundo=mundo_actual()).count()
 
 
 def next_turn() -> bool:
@@ -102,7 +105,7 @@ def reset_game() -> None:
     resets the current turn to 0, and sets the round number to 1. All changes are committed
     to the database.
     """
-    Character.query.update({Character.is_active: False})
+    Character.query.filter_by(mundo=mundo_actual()).update({Character.is_active: False})
     state = get_game_state()
     state.current_turn = 0
     state.round_number = 1

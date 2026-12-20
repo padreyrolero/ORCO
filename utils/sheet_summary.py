@@ -132,8 +132,71 @@ def _monstruo(meta):
     ]
 
 
-def summarize(system_id, meta, is_monster=False):
+def _texto(v):
+    if v is None:
+        return ""
+    if isinstance(v, (list, tuple)):
+        return ", ".join(_texto(x) for x in v if _texto(x))
+    return str(v).strip()
+
+
+def desde_esquema(hoja, meta):
+    """La ficha completa a partir del esquema del sistema (sheets.pj del sistema del mundo): TODOS los campos, en su orden y
+    con sus grupos; los vacíos salen como «—». Las tiradas se deducen del esquema: el campo con papel «ataque» (d20), las
+    salvaciones (grupo «Salvaciones» o clave st_*: d20 ≥ valor) y, en las tablas, las columnas de daño (pulsar = tirar)."""
     meta = meta or {}
+    roles = (hoja or {}).get("roles") or {}
+    ataque = roles.get("ataque")
+    secciones, orden = {}, []
+
+    def sec(titulo):
+        if titulo not in secciones:
+            secciones[titulo] = []
+            orden.append(titulo)
+        return secciones[titulo]
+
+    for f in (hoja or {}).get("fields", []):
+        k, label, tipo = f.get("key"), f.get("label") or f.get("key"), f.get("type")
+        if not k or k == "nombre":
+            continue
+        if tipo == "table":
+            cols = f.get("columns") or []
+            filas = [r for r in (meta.get(k) or []) if isinstance(r, dict) and any(_texto(r.get(c.get("key"))) for c in cols)]
+            items = []
+            for r in filas:
+                primera = _texto(r.get(cols[0]["key"])) if cols else ""
+                resto = [(c, _texto(r.get(c.get("key")))) for c in cols[1:]]
+                valor = " · ".join(f"{c.get('label') or c.get('key')}: {v}" for c, v in resto if v)
+                dano = next((v for c, v in resto if v and _dado_dano(v) and ("dano" in str(c.get("key")) or "daño" in str(c.get("key")))), "")
+                it = _item(primera or "—", valor or "—", roll=_dado_dano(dano), title=f"Daño: {primera}" if dano else None)
+                it["wide"] = True
+                items.append(it)
+            if not items:
+                items = [{"label": "", "value": "", "wide": True}]
+            secciones.setdefault(label, items)
+            orden.append(label)
+            continue
+        valor = _texto(meta.get(k))
+        grupo = f.get("group") or ("Notas" if tipo == "textarea" else "Personaje")
+        roll = target = titulo = None
+        if k == ataque and _num(valor) is not None:
+            roll, titulo = "1d20", f"Tirada de ataque ({label})"
+        elif (grupo == "Salvaciones" or str(k).startswith("st_")) and _num(valor) is not None:
+            roll, target, titulo = "1d20", {"op": ">=", "value": _num(valor)}, f"Salvación: {label}"
+        it = _item(label, valor, roll=roll, target=target, title=titulo)
+        it["key"], it["type"] = k, tipo                          # el jugador puede pedir que se cambie (lo acepta el máster)
+        if f.get("options"):
+            it["options"] = [str(o) for o in f["options"]]
+        if tipo == "textarea":
+            it["wide"] = True
+        sec(grupo).append(it)
+    return [{"title": t, "items": secciones[t]} for t in orden if secciones.get(t)]
+
+
+def summarize(system_id, meta, is_monster=False, hoja=None):
+    meta = meta or {}
+    if hoja and not is_monster:                                  # PJ: la ficha completa sale del esquema del sistema del mundo
+        return {"title": _v(meta, "nombre", "title"), "sections": desde_esquema(hoja, meta)}
     if is_monster:
         secs = _monstruo(meta)
     elif system_id in ADND2E_FAMILY:

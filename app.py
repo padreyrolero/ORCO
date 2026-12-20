@@ -35,6 +35,7 @@ from routes.api_torch import bp as api_torch_bp
 from routes.api_youtube_links import bp as api_youtube_links_bp
 from routes.api_prepared_media import bp as api_prepared_media_bp
 from routes.api_table import bp as api_table_bp
+from routes.api_peticiones import bp as api_peticiones_bp
 from routes.campana import bp as campana_bp
 from routes.mapa import bp as mapa_bp
 from routes.mundos import bp as mundos_bp, pagina as mundos_pagina_bp
@@ -80,6 +81,7 @@ def create_app():
     app.register_blueprint(api_youtube_links_bp)
     app.register_blueprint(api_prepared_media_bp)
     app.register_blueprint(api_table_bp)
+    app.register_blueprint(api_peticiones_bp)
     app.register_blueprint(campana_bp)
     app.register_blueprint(mapa_bp)
     app.register_blueprint(mundos_bp)
@@ -120,7 +122,7 @@ def main():
         ips = ips_locales()
         for d in ips:
             donde = "desde fuera de casa (Tailscale)" if d["tipo"] == "tailscale" else "en la misma Wi-Fi"
-            print(f"📱 Jugadores {donde}: http://{d['ip']}:{port}/view/ficha")
+            print(f"📱 Jugadores {donde}: http://{d['ip']}:{port}/view/ficha?elegir=1")
         if ips:
             print(f"   Códigos QR para escanear: http://127.0.0.1:{port}/jugadores")
         else:

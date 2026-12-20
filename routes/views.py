@@ -583,10 +583,12 @@ def save_monster_portrait(slug):
         img_path.write_bytes(base64.b64decode(img_data))
         portrait_url = f"/static/img/monsters/{system_id}/{slug}.jpeg"
 
-    # Update portrait_path in the markdown frontmatter
-    res = system["resources"]
-    md_path = Path(res["monsters"]) / f"{slug}.md"
-    if md_path.exists():
+    # Update portrait_path in the markdown frontmatter (la ficha del mundo si la hay; si no, la del grimorio)
+    md_path = _ruta_ficha(system, "monster", slug)
+    hoja = _hoja_de(system, md_path) if md_path is not None and md_path.exists() else None
+    if hoja is not None:
+        fichas.escribir(md_path, hoja, {"portrait_path": portrait_url})
+    elif md_path is not None and md_path.exists():
         content = md_path.read_text(encoding="utf-8")
         if re.search(r"^portrait_path:", content, re.MULTILINE):
             content = re.sub(r"^portrait_path:.*$", f"portrait_path: {portrait_url}", content, flags=re.MULTILINE)

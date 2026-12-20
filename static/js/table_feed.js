@@ -28,6 +28,7 @@
   .tf-row .l{flex:1;color:#b89860;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .tf-row.crit .n{color:#ffd34d;text-shadow:0 0 8px #ffd34d}.tf-row.fum .n{color:#ff6b5a}
   .tf-ok{color:#6fd072}.tf-no{color:#e5584a}
+  .tf-row.secreto{background:rgba(207,154,53,.12);border-bottom-style:solid}.tf-row.secreto .w{color:#ffd34d}
   .tf-form{display:flex;gap:6px;margin-top:10px}
   .tf-form input{flex:1;min-width:0;padding:7px;color:#ecd9ab;background:#120b05;border:1px solid #6b4a26;border-radius:5px;font-size:14px}
   .tf-form button{padding:7px 12px;background:#cf9a35;color:#1c1208;border:0;border-radius:5px;font-weight:700;cursor:pointer}
@@ -47,6 +48,13 @@
   @keyframes tf-in{from{transform:translateX(60px) scale(.9);opacity:0}to{transform:none;opacity:1}}
   @keyframes tf-out{to{transform:translateX(60px);opacity:0}}
   @keyframes tf-flash{0%,100%{background:#241a0d}30%{background:#7a4a10}}
+  .tf-pets{position:fixed;z-index:9001;top:84px;right:14px;display:flex;flex-direction:column;gap:8px;width:min(330px,92vw);font-family:'IM Fell English',Georgia,serif}
+  .tf-pet{padding:10px 12px;background:#1c1208;color:#ecd9ab;border:2px solid #cf9a35;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.6);animation:tf-in .3s ease-out}
+  .tf-pet-t{font-size:11px;letter-spacing:1px;text-transform:uppercase;color:#cf9a35}
+  .tf-pet-q{font-size:16px;margin:4px 0 8px;white-space:pre-wrap;word-break:break-word}
+  .tf-pet-b{display:flex;gap:8px}
+  .tf-pet-b button{flex:1;padding:7px;border:0;border-radius:5px;font-weight:700;cursor:pointer}
+  .tf-pet-b .si{background:#6fd072;color:#0d2a0f}.tf-pet-b .no{background:#e5584a;color:#fff}
   `;
   const style = document.createElement('style');
   style.textContent = css;
@@ -85,7 +93,7 @@
     const players = present.filter(p => p.role !== 'gm');
     const pill = `<div class="tf-pill" id="tf-pill" title="Tiradas y jugadores conectados"><span>🎲 Mesa</span><span class="tf-dot"></span><b>${players.length}</b></div>`;
     const rows = feed.slice(0, 8).map(r => r.kind === 'msg' ? `
-      <div class="tf-row"><span class="w">${esc(r.who)}</span><span class="l" style="white-space:normal">💬 ${esc(r.text)}</span></div>` : `
+      <div class="tf-row ${r.secreto ? 'secreto' : ''}"><span class="w">${r.secreto ? '🔒 ' : ''}${esc(r.who)}${r.secreto ? ' → ' + esc(r.para === 'gm' ? 'Máster' : (r.para_nombre || '')) : ''}</span><span class="l" style="white-space:normal">💬 ${esc(r.text)}</span></div>` : `
       <div class="tf-row ${r.crit === 'max' ? 'crit' : r.crit === 'min' ? 'fum' : ''}">
         <span class="w">${esc(r.who)}</span><span class="l">${esc(r.label || r.expr)}</span>
         <span class="n">${r.total}</span>${r.outcome === 'success' ? '<span class="tf-ok">✓</span>' : r.outcome === 'failure' ? '<span class="tf-no">✗</span>' : ''}
@@ -93,12 +101,17 @@
     const who = present.length ? present.map(p => `<span class="tf-chip ${p.role === 'gm' ? 'gm' : ''}">${p.role === 'gm' ? '🎲 ' : '● '}${esc(p.name)}</span>`).join('')
       : '<span class="tf-empty">Nadie conectado.</span>';
     const keep = (document.getElementById('tf-expr') || {}).value;
+    const paraAntes = (document.getElementById('tf-para') || {}).value || '';
+    const destinos = present.filter(p => p.role !== 'gm' && p.char_id != null)
+      .filter((p, i, a) => a.findIndex(q => q.char_id === p.char_id) === i);
+    const para = `<select id="tf-para" title="Para quién" style="max-width:40%;padding:6px;color:#ecd9ab;background:#120b05;border:1px solid #6b4a26;border-radius:5px">
+      <option value="">Todos</option>${destinos.map(p => `<option value="${p.char_id}" ${String(p.char_id) === paraAntes ? 'selected' : ''}>🔒 ${esc(p.name)}</option>`).join('')}</select>`;
     wrap.innerHTML = `
       <div class="tf-panel" id="tf-panel" ${open ? '' : 'hidden'}>
         <div class="tf-h">Conectados</div><div class="tf-who">${who}</div>
         <div class="tf-h">Últimas tiradas</div>${rows}
         <div class="tf-form"><input id="tf-expr" value="${esc(keep || '1d20')}" placeholder="1d20+3" maxlength="40"><button id="tf-go" type="button">Tirar</button></div>
-        <div class="tf-form"><input id="tf-msg" placeholder="Mensaje al chat…" maxlength="300"><button id="tf-say" type="button">Enviar</button></div>
+        <div class="tf-form">${para}<input id="tf-msg" placeholder="Mensaje al chat…" maxlength="300"><button id="tf-say" type="button">Enviar</button></div>
         <div class="tf-err" id="tf-err"></div>
       </div>${pill}`;
     document.getElementById('tf-pill').onclick = () => { open = !open; renderMaster(); };
@@ -115,7 +128,8 @@
     const say = async () => {
       const inp = document.getElementById('tf-msg'); const text = inp.value.trim(); if (!text) return;
       try {
-        const res = await fetch('/api/table/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text, who: 'Máster', client_id: 'master' }) });
+        const para = (document.getElementById('tf-para') || {}).value || null;
+        const res = await fetch('/api/table/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text, who: 'Máster', client_id: 'master', para }) });
         const data = await res.json();
         if (data.success) { inp.value = ''; feed.unshift(data.roll); lastId = Math.max(lastId || 0, data.roll.id); renderMaster(); }
       } catch (e) { document.getElementById('tf-err').textContent = 'Sin conexión.'; }
@@ -128,7 +142,8 @@
   /* ---------- Datos ---------- */
   async function pollRolls() {
     try {
-      const url = lastId == null ? '/api/table/rolls?limit=8' : `/api/table/rolls?since=${lastId}`;
+      const quien = MODE === 'master' ? '&gm=1' : '';     // la pantalla de jugadores nunca recibe los secretos
+      const url = (lastId == null ? '/api/table/rolls?limit=8' : `/api/table/rolls?since=${lastId}`) + quien;
       const d = await (await fetch(url, { cache: 'no-store' })).json();
       const rolls = (d.rolls || []).slice().sort((a, b) => a.id - b.id);
       const first = lastId == null;
@@ -151,7 +166,40 @@
     } catch (e) { /* idem */ }
   }
 
-  if (MODE === 'master') renderMaster();
+  /* ---------- Peticiones de los jugadores (curarse, cambiar la ficha): el máster acepta o rechaza ---------- */
+  const pets = document.createElement('div');
+  pets.className = 'tf-pets';
+  pets.setAttribute('aria-live', 'polite');
+  let petsSig = '';
+  const petTexto = p => p.tipo === 'cura' ? `quiere curarse ${p.nuevo} PG (tiene ${p.antes})`
+    : `quiere cambiar «${p.etiqueta}»:\n${p.antes || '—'} → ${p.nuevo || '—'}`;
+  async function pollPeticiones() {
+    try {
+      const d = await (await fetch('/api/peticiones?estado=pendiente', { cache: 'no-store' })).json();
+      const lista = (d.peticiones || []).slice().reverse();
+      const sig = JSON.stringify(lista.map(p => p.id));
+      if (sig === petsSig) return;
+      petsSig = sig;
+      pets.innerHTML = lista.map(p => `
+        <div class="tf-pet" data-pet="${p.id}">
+          <div class="tf-pet-t">Petición de ${esc(p.quien)}</div>
+          <div class="tf-pet-q">${esc(p.quien)} ${esc(petTexto(p))}</div>
+          <div class="tf-pet-b"><button type="button" class="si" data-ok="${p.id}">Aceptar</button><button type="button" class="no" data-no="${p.id}">Rechazar</button></div>
+        </div>`).join('');
+      pets.querySelectorAll('[data-ok],[data-no]').forEach(b => b.onclick = async () => {
+        const id = b.dataset.ok || b.dataset.no;
+        b.closest('.tf-pet').querySelectorAll('button').forEach(x => { x.disabled = true; });
+        try {
+          const r = await (await fetch(`/api/peticiones/${id}/${b.dataset.ok ? 'aceptar' : 'rechazar'}`, { method: 'POST' })).json();
+          if (!r.success && r.error) alert(r.error);
+        } catch (e) { /* se reintenta al refrescar */ }
+        petsSig = ''; pollPeticiones();
+        if (b.dataset.ok && typeof window.loadGameState === 'function') window.loadGameState();
+      });
+    } catch (e) { /* sin red */ }
+  }
+
+  if (MODE === 'master') { renderMaster(); document.body.appendChild(pets); pollPeticiones(); setInterval(pollPeticiones, 2000); }
   pollRolls(); pollPresence();
   setInterval(pollRolls, 1500);
   setInterval(pollPresence, 4000);

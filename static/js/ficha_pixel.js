@@ -23,7 +23,7 @@
   /* ---------------- Estado ---------------- */
   let gm = store.get('tpGM') === '1';
   // La pestaña inicial es siempre «Ficha» (ahí se elige personaje); luego se acuerda la última que usaste.
-  let tab = ['ficha', 'mesa', 'chat'].includes(store.get('tpTab')) ? store.get('tpTab') : 'ficha';
+  let tab = ['ficha', 'hoja', 'mesa', 'chat'].includes(store.get('tpTab')) ? store.get('tpTab') : 'ficha';
   let chars = [];
   let round = 1;
   let lastSig = '';
@@ -95,25 +95,97 @@
       <button class="b-heal" data-k="heal">Curar</button>
     </div>`;
   function bindHp(root, id) {
-    root.querySelectorAll('[data-d]').forEach(b => b.onclick = () => setHp(id, (chars.find(c => c.id === id) || { hp: 0 }).hp + Number(b.dataset.d)));
+    root.querySelectorAll('[data-d]').forEach(b => b.onclick = () => cambiarHp(id, Number(b.dataset.d)));
     root.querySelectorAll('[data-k]').forEach(b => b.onclick = () => {
       const inp = b.parentNode.querySelector('.tp-amt');
       const n = Math.abs(Number(inp && inp.value) || 0);
       if (!n) return;
-      setHp(id, (chars.find(c => c.id === id) || { hp: 0 }).hp + (b.dataset.k === 'dmg' ? -n : n));
+      cambiarHp(id, b.dataset.k === 'dmg' ? -n : n);
       inp.value = '';
     });
+  }
+
+  /** El daño se apunta al momento; curarse lo tiene que aceptar el máster (en modo máster, directo). */
+  function cambiarHp(id, delta) {
+    const ch = chars.find(c => c.id === id) || { hp: 0 };
+    if (delta > 0 && !gm && !demo && ch.type === 'player') { pedir({ char_id: id, tipo: 'cura', cantidad: delta }, `curar ${delta} PG`); return; }
+    setHp(id, ch.hp + delta);
+  }
+
+  /* ---------------- Peticiones al máster (curarse, cambiar campos de la ficha) ---------------- */
+  let misPeticiones = [];                                  // las de mi personaje: pendientes y las últimas respondidas
+  async function pedir(body, que) {
+    try {
+      const r = await post('/api/peticiones', body);
+      if (!r.success) { showToastText(r.error || 'No se pudo enviar'); return false; }
+      misPeticiones.unshift(r.peticion);
+      showToastText(`Pedido al máster: ${que}. Espera a que lo acepte.`);
+      renderPeticiones();
+      return true;
+    } catch (e) { showToastText('Sin conexión con el servidor.'); return false; }
+  }
+  const textoPeticion = p => p.tipo === 'cura' ? `Curar ${p.nuevo} PG` : `${p.etiqueta}: ${p.antes || '—'} → ${p.nuevo || '—'}`;
+  function renderPeticiones() {
+    const pend = misPeticiones.filter(p => p.estado === 'pendiente');
+    document.querySelectorAll('.tp-pet').forEach(box => {
+      box.innerHTML = pend.length ? `<div class="tp-pet-h">Esperando al máster</div>${pend.map(p => `<div class="tp-pet-it">⏳ ${esc(textoPeticion(p))}</div>`).join('')}` : '';
+    });
+  }
+  async function pollPeticiones() {
+    const me = meChar();
+    if (demo || !me) return;
+    try {
+      const d = await (await fetch(`/api/peticiones?char_id=${me.id}`, { cache: 'no-store' })).json();
+      const antes = new Map(misPeticiones.map(p => [p.id, p.estado]));
+      const ahora = d.peticiones || [];
+      ahora.forEach(p => {
+        if (antes.get(p.id) === 'pendiente' && p.estado !== 'pendiente') {
+          showToastText(`${p.estado === 'aceptada' ? '✅ El máster aceptó' : '✖ El máster rechazó'}: ${textoPeticion(p)}`);
+          if (p.estado === 'aceptada' && p.tipo === 'campo') { sheetCache.delete(p.char_id); renderHoja(true); }
+        }
+      });
+      misPeticiones = ahora;
+      renderPeticiones();
+    } catch (e) { /* sin red: siguiente ciclo */ }
+  }
+
+  /** Formulario para pedir el cambio de un campo de la ficha (o cambiarlo directamente en modo máster). */
+  function editarCampo(id, it) {
+    const ch = chars.find(c => c.id === id);
+    if (!ch) return;
+    const v = it.value || '';
+    const control = it.type === 'textarea' ? `<textarea class="tp-ed-in" id="tp-ed-in" rows="5">${esc(v)}</textarea>`
+      : it.options ? `<select class="tp-ed-in" id="tp-ed-in">${['', ...it.options].map(o => `<option${o === v ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select>`
+      : `<input class="tp-ed-in" id="tp-ed-in" ${it.type === 'number' ? 'type="number" inputmode="numeric"' : 'type="text"'} value="${esc(v)}">`;
+    showSheet(`
+      <div class="tp-dice-head">${esc(it.label)}</div>
+      <div class="tp-sh-ro" style="margin-bottom:10px">${gm ? 'Modo máster: el cambio se guarda directamente.' : 'El máster tiene que aceptar el cambio.'}</div>
+      ${control}
+      <button type="button" class="tp-roll-btn" id="tp-ed-ok" style="margin-top:12px">${gm ? 'Guardar' : 'Pedir el cambio'}</button>
+      <button type="button" class="tp-sh-close" id="tp-ed-x">Cancelar</button>`, 'edit');
+    $('tp-ed-x').onclick = closeSheet;
+    $('tp-ed-ok').onclick = async () => {
+      const valor = $('tp-ed-in').value;
+      if (valor === v) { closeSheet(); return; }
+      if (gm) {
+        try { await fetch(`/api/players/${encodeURIComponent(ch.slug)}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ [it.key]: valor }) }); }
+        catch (e) { showToastText('Sin conexión con el servidor.'); return; }
+        sheetCache.delete(id); closeSheet(); renderHoja(true); return;
+      }
+      if (await pedir({ char_id: id, tipo: 'campo', clave: it.key, valor }, `${it.label} → ${valor || '—'}`)) closeSheet();
+    };
   }
 
   /* ---------------- Pestañas ---------------- */
   function setTab(t) {
     tab = t;
     store.set('tpTab', t);
-    ['ficha', 'mesa', 'chat'].forEach(k => { $('tp-view-' + k).hidden = k !== t; });
+    ['ficha', 'hoja', 'mesa', 'chat'].forEach(k => { $('tp-view-' + k).hidden = k !== t; });
     document.querySelectorAll('#tp-nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
     $('tp-fab').hidden = t === 'chat';
     if (t === 'chat') { unread = 0; updateBadge(); renderChat(true); }
     if (t === 'ficha') renderFicha(true);
+    if (t === 'hoja') renderHoja(true);
     if (t === 'mesa') renderMesa();
   }
   function updateBadge() {
@@ -129,6 +201,7 @@
     document.body.classList.toggle('tp-gm', gm);
     renderStrip();
     if (tab === 'ficha') renderFicha(false);
+    else if (tab === 'hoja') renderHoja(false);
     else if (tab === 'mesa') renderMesa();
     checkTurn();
     flashChanges();
@@ -174,15 +247,49 @@
     else refreshHero(me);
   }
 
+  // PJ del mundo activo (/api/players): se elige entre ellos, no entre lo que haya en la iniciativa (nunca monstruos)
+  let worldPjs = null, worldPjsAt = 0;
+  async function loadWorldPjs() {
+    try { worldPjs = (await (await fetch('/api/players', { cache: 'no-store' })).json()).players || []; }
+    catch (e) { worldPjs = worldPjs || []; }
+    worldPjsAt = Date.now();
+  }
+
   function renderPicker(root) {
-    const players = chars.filter(c => c.type === 'player');
-    const list = players.length ? players : chars;
-    if (!list.length) { root.innerHTML = '<div class="tp-empty">Todavía no hay personajes en la partida.<br>El máster los añade desde su pantalla.</div>'; return; }
+    if (!demo && (worldPjs === null || Date.now() - worldPjsAt > 15000)) {
+      if (worldPjs === null) root.innerHTML = '<div class="tp-empty">Cargando personajes…</div>';
+      loadWorldPjs().then(() => { if (!meChar()) renderPicker(root); });
+      if (worldPjs === null) return;
+    }
+    const enMesa = chars.filter(c => c.type === 'player');
+    const opciones = demo ? enMesa.map(c => ({ ch: c, nombre: c.name }))
+      : (worldPjs || []).map(p => ({ pj: p, ch: enMesa.find(c => c.slug && c.slug === p.slug) || null, nombre: p.nombre || p.slug }));
+    enMesa.forEach(c => { if (!opciones.some(o => o.ch === c)) opciones.push({ ch: c, nombre: c.name }); });   // PJ que el máster metió a mano
+    if (!opciones.length) {
+      root.innerHTML = '<div class="tp-empty">Este mundo aún no tiene personajes jugadores.<br>El máster los crea en «Jugadores».</div>';
+      return;
+    }
+    const ficha = o => o.ch || { id: '', name: o.nombre, portrait_path: o.pj && o.pj.portrait_path, hp: 1, max_hp: 1, type: 'player' };
     root.innerHTML = `
       <div class="tp-dice-head">¿Quién eres?</div>
       <div class="tp-sh-ro" style="margin-bottom:10px">Elige tu personaje para ver tu ficha, tirar dados y que el máster sepa que estás conectado.</div>
-      <div class="tp-pick">${list.map(c => `<button type="button" class="tp-pick-it" data-pick="${c.id}">${tokenHtml(c, 's')}<span>${esc(c.name)}${onlineDot(c)}</span></button>`).join('')}</div>`;
-    root.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => chooseMe(Number(b.dataset.pick)));
+      <div class="tp-pick">${opciones.map((o, i) => `<button type="button" class="tp-pick-it" data-op="${i}">${tokenHtml(ficha(o), 's')}<span>${esc(o.nombre)}${o.ch ? onlineDot(o.ch) : ''}</span></button>`).join('')}</div>`;
+    root.querySelectorAll('[data-op]').forEach(b => b.onclick = () => {
+      const o = opciones[Number(b.dataset.op)];
+      if (o.ch) chooseMe(o.ch.id); else unirse(o.pj, b);
+    });
+  }
+
+  /** Un PJ del mundo que aún no está en la iniciativa entra en ella (con sus PG); el máster le pone la iniciativa. */
+  async function unirse(pj, boton) {
+    boton.disabled = true;
+    const pg = parseInt(pj._vida_max, 10) || 0;
+    try {
+      const r = await post('/api/characters', { name: pj.nombre || pj.slug, initiative: 0, hp: pg, max_hp: pg, type: 'player', slug: pj.slug });
+      if (r && r.id) { await load(); chooseMe(r.id); return; }
+    } catch (e) { /* abajo */ }
+    boton.disabled = false;
+    showToastText('No se pudo entrar en la partida. Prueba otra vez.');
   }
 
   function buildFicha(root, me) {
@@ -205,21 +312,42 @@
         ${hpControls(me.id)}
         ${stress}
       </div>
+      <div class="tp-pet"></div>
       <div id="tp-sheet-result"></div>
       <button type="button" class="tp-roll-open" id="tp-open-dice">🎲 Tirar dados</button>
-      <div id="tp-sum" class="tp-sum"><div class="tp-sum-load">Cargando ficha…</div></div>
+      <button type="button" class="tp-roll-open" id="tp-open-hoja">📜 Ver la ficha completa</button>
       <div class="tp-sh-tools">
         <button type="button" id="tp-change">↺ Cambiar de personaje</button>
       </div>`;
     bindHp(root.querySelector('.tp-hero'), me.id);
     $('tp-open-dice').onclick = openDice;
+    $('tp-open-hoja').onclick = () => setTab('hoja');
     $('tp-change').onclick = () => chooseMe(null);
     if (CFG.hasStress) {
       $('tp-st-m').onclick = () => setStress(me.id, (chars.find(c => c.id === me.id).stress || 0) - 1);
       $('tp-st-p').onclick = () => setStress(me.id, (chars.find(c => c.id === me.id).stress || 0) + 1);
     }
     refreshHero(me);
+    renderHoja(true);                                   // la ficha completa se prepara ya (y rellena clase · nivel · raza)
+  }
+
+  /** Pestaña «Completa»: la ficha entera del personaje elegido (características, armas, tiradas…). */
+  function renderHoja(force) {
+    const root = $('tp-view-hoja');
+    const me = meChar();
+    if (!me) {
+      root.dataset.id = '';
+      root.innerHTML = '<div class="tp-empty">Elige primero tu personaje en la pestaña «Ficha».</div>';
+      return;
+    }
+    if (!force && root.dataset.id === String(me.id)) return;
+    root.dataset.id = String(me.id);
+    root.innerHTML = `
+      <div class="tp-pet"></div>
+      <div id="tp-sheet-result-h"></div>
+      <div id="tp-sum" class="tp-sum"><div class="tp-sum-load">Cargando ficha…</div></div>`;
     loadSummary(me.id, 'tp-sum');
+    renderPeticiones();
   }
 
   function refreshHero(me) {
@@ -338,22 +466,25 @@
       sub.textContent = [get('Clase'), get('Nivel') ? 'nivel ' + get('Nivel') : '', get('Raza')].filter(Boolean).join(' · ');
     }
     const allowed = canAct(id);
-    const resultBox = boxId === 'tp-sum' ? 'tp-sheet-result' : 'tp-sheet-result2';
+    const resultBox = boxId === 'tp-sum' ? 'tp-sheet-result-h' : 'tp-sheet-result2';
+    const editable = it => allowed && it.key && boxId === 'tp-sum';
+    const items = [];
     box.innerHTML = sheet.sections.map(sec => `
       <div class="tp-sum-sec">
         <div class="tp-sum-title">${esc(sec.title)}</div>
         <div class="tp-sum-grid">${sec.items.map(it => {
           const rollable = it.roll && allowed;
-          const attrs = rollable ? ` data-roll="${esc(it.roll)}" data-label="${esc(it.title || it.label)}" data-target="${it.target ? esc(JSON.stringify(it.target)) : ''}"` : '';
-          const tag = rollable ? 'button' : 'div';
-          return `<${tag} class="tp-it ${it.roll ? 'rl' : ''} ${it.roll && !allowed ? 'ro' : ''}"${attrs}><span>${esc(it.label)}</span><b>${esc(it.value || '—')}</b></${tag}>`;
+          const attrs = rollable ? ` role="button" tabindex="0" data-roll="${esc(it.roll)}" data-label="${esc(it.title || it.label)}" data-target="${it.target ? esc(JSON.stringify(it.target)) : ''}"` : '';
+          const lapiz = editable(it) ? `<button type="button" class="tp-ed" data-ed="${items.push(it) - 1}" aria-label="Pedir cambio de ${esc(it.label)}">✎</button>` : '';
+          return `<div class="tp-it ${it.roll ? 'rl' : ''} ${it.roll && !allowed ? 'ro' : ''} ${it.wide ? 'wide' : ''}"${attrs}>${it.label ? `<span>${esc(it.label)}</span>` : ''}<b>${esc(it.value || '—')}</b>${lapiz}</div>`;
         }).join('')}</div>
-      </div>`).join('') + (allowed ? '' : '<div class="tp-sh-ro">Solo el dueño del personaje (o el máster) puede tirar desde la ficha.</div>');
-    box.querySelectorAll('button[data-roll]').forEach(b => b.onclick = () => {
+      </div>`).join('') + (allowed ? '' : '<div class="tp-sh-ro">Solo el dueño del personaje (o el máster) puede tirar o pedir cambios desde la ficha.</div>');
+    box.querySelectorAll('[data-roll]').forEach(b => b.onclick = () => {
       let target = null;
       try { target = b.dataset.target ? JSON.parse(b.dataset.target) : null; } catch (e) { target = null; }
       doRoll(b.dataset.roll, b.dataset.label, target, id, resultBox);
     });
+    box.querySelectorAll('[data-ed]').forEach(b => b.onclick = e => { e.stopPropagation(); editarCampo(id, items[Number(b.dataset.ed)]); });
   }
 
   /* ---------------- Dados ---------------- */
@@ -475,7 +606,10 @@
   /* ---------------- Chat (tiradas y mensajes) ---------------- */
   function msgHtml(m) {
     const mine = m.client === clientId;
-    if (m.kind === 'msg') return `<div class="tp-msg ${mine ? 'mine' : ''}"><div class="tp-msg-h">${esc(m.who)}</div><div class="tp-msg-b">${esc(m.text)}</div></div>`;
+    if (m.kind === 'msg') {
+      const secreto = m.secreto ? `🔒 ${esc(m.who)} → ${m.para === 'gm' ? 'Máster' : esc(m.para_nombre || '')}` : esc(m.who);
+      return `<div class="tp-msg ${mine ? 'mine' : ''} ${m.secreto ? 'secreto' : ''}"><div class="tp-msg-h">${secreto}</div><div class="tp-msg-b">${esc(m.text)}</div></div>`;
+    }
     const out = m.crit === 'max' ? '<span class="tp-out crit">¡CRÍTICO!</span>' : m.crit === 'min' ? '<span class="tp-out fail">¡PIFIA!</span>'
       : m.outcome === 'success' ? '<span class="tp-out ok">ÉXITO</span>' : m.outcome === 'failure' ? '<span class="tp-out fail">FALLO</span>' : '';
     return `<div class="tp-msg roll ${mine ? 'mine' : ''} ${m.crit === 'max' ? 'crit' : m.crit === 'min' ? 'fumble' : ''}">
@@ -490,16 +624,33 @@
       root.dataset.built = '1';
       root.innerHTML = `<div class="tp-chat-list" id="tp-chat-list"></div>
         <form class="tp-chat-form" id="tp-chat-form" autocomplete="off">
+          <select id="tp-chat-para" class="tp-chat-para" aria-label="Para quién"></select>
           <input id="tp-chat-in" type="text" maxlength="300" placeholder="Escribe un mensaje…">
           <button type="submit" class="tp-chat-send">Enviar</button>
         </form>`;
       $('tp-chat-form').onsubmit = e => { e.preventDefault(); sendChat(); };
     }
+    renderPara();
     const list = $('tp-chat-list');
     if (!list) return;
     const atBottom = scroll || list.scrollHeight - list.scrollTop - list.clientHeight < 80;
     list.innerHTML = messages.length ? messages.map(msgHtml).join('') : '<div class="tp-empty">Aquí salen las tiradas y los mensajes de la mesa.</div>';
     if (atBottom) list.scrollTop = list.scrollHeight;
+  }
+
+  /** «Para»: todos, o en secreto al máster (jugador) / a un personaje (modo máster). */
+  function renderPara() {
+    const sel = $('tp-chat-para');
+    if (!sel) return;
+    const opciones = [['', 'Todos']].concat(gm
+      ? chars.filter(c => c.type === 'player').map(c => [String(c.id), '🔒 ' + c.name])
+      : [['gm', '🔒 Máster']]);
+    const sig = JSON.stringify(opciones);
+    if (sel.dataset.sig === sig) return;
+    const antes = sel.value;
+    sel.innerHTML = opciones.map(([v, t]) => `<option value="${esc(v)}">${esc(t)}</option>`).join('');
+    sel.value = opciones.some(([v]) => v === antes) ? antes : '';
+    sel.dataset.sig = sig;
   }
 
   async function sendChat() {
@@ -508,9 +659,10 @@
     if (!text) return;
     inp.value = '';
     const ch = meChar();
+    const para = ($('tp-chat-para') || {}).value || null;
     if (demo) { addMessages([{ id: ++demoMsgId, kind: 'msg', who: ch ? ch.name : 'Máster', text, client: clientId }], false); return; }
     try {
-      const data = await post('/api/table/chat', { text, char_id: ch ? ch.id : null, who: gm ? 'Máster' : '', client_id: clientId });
+      const data = await post('/api/table/chat', { text, char_id: gm ? null : (ch ? ch.id : null), who: gm ? 'Máster' : '', client_id: clientId, para });
       if (data.success) addMessages([data.roll], false);
     } catch (e) { showToastText('Sin conexión con el servidor.'); }
   }
@@ -660,7 +812,9 @@
   async function pollMessages() {
     if (demo) return;
     try {
-      const url = lastMsgId == null ? '/api/table/rolls?limit=40' : `/api/table/rolls?since=${lastMsgId}`;
+      const me = meChar();
+      const quien = gm ? '&gm=1' : (me ? `&yo=${me.id}` : '');
+      const url = (lastMsgId == null ? '/api/table/rolls?limit=40' : `/api/table/rolls?since=${lastMsgId}`) + quien;
       const d = await (await fetch(url, { cache: 'no-store' })).json();
       if (d.rolls && d.rolls.length) addMessages(d.rolls.slice().sort((a, b) => a.id - b.id), lastMsgId != null);
       else if (lastMsgId == null) lastMsgId = d.last_id || 0;
@@ -677,10 +831,38 @@
     pollMessages();
     pollScreen();
     if (tick % 3 === 0) loadPresence();
+    if (tick % 2 === 0) pollPeticiones();
     if (tick % 5 === 0) beat();
   }
 
+  /* ---------------- Claro / oscuro (cada móvil el suyo) ---------------- */
+  const MODOS = ['auto', 'oscuro', 'claro'];
+  const ICONO_MODO = { auto: '◐', oscuro: '☾', claro: '☀' };
+  const NOMBRE_MODO = { auto: 'como el móvil', oscuro: 'oscuro', claro: 'claro' };
+  function pintarModo() {
+    const m = document.documentElement.dataset.modo || 'auto';
+    const b = $('tp-luz');
+    if (b) { b.textContent = ICONO_MODO[m] || '◐'; b.title = `Tema: ${NOMBRE_MODO[m]} (pulsa para cambiar)`; }
+    const oscuro = m === 'oscuro' || (m === 'auto' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.content = getComputedStyle(document.body).backgroundColor || (oscuro ? '#15181B' : '#EDF0EF');
+  }
+  if ($('tp-luz')) $('tp-luz').onclick = () => {
+    const m = MODOS[(MODOS.indexOf(document.documentElement.dataset.modo || 'auto') + 1) % MODOS.length];
+    document.documentElement.dataset.modo = m;
+    store.set('tpModo', m);
+    pintarModo();
+    showToastText(`Tema: ${NOMBRE_MODO[m]}`);
+  };
+  pintarModo();
+
   /* ---------------- Arranque ---------------- */
+  // Entrando por el QR (…/view/ficha?elegir=1) siempre se pregunta «¿Quién eres?» con los PJ del mundo;
+  // después se quita el parámetro para que recargar la página conserve la elección.
+  if (new URLSearchParams(location.search).has('elegir')) {
+    store.del('tpMe');
+    try { history.replaceState(null, '', location.pathname); } catch (e) { /* sin historial: no pasa nada */ }
+  }
   $('tp-mode').onclick = () => {
     gm = !gm; if (gm) store.set('tpGM', '1'); else store.del('tpGM');
     closeSheet(); beat(); setTab('ficha'); render();

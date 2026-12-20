@@ -28,4 +28,5 @@ class Character(db.Model):
     monster_slug = db.Column(db.String(100), nullable=True)
     stress = db.Column(db.Integer, default=0, nullable=False)
     max_stress = db.Column(db.Integer, default=0, nullable=False)
+    mundo = db.Column(db.String(200), nullable=True, index=True)   # cada mundo tiene su propia iniciativa
     time_created = db.Column(db.DateTime, server_default=db.func.now(), nullable=False)

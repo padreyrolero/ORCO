@@ -100,10 +100,10 @@ def api_add_character():
     """
     data = request.get_json(silent=True) or {}
     if data.get("name"):
-        add_character(data)
+        ch = add_character(data)
         touch_state()
         save_screen_command(current_app.config["SCREEN_COMMAND_FILE"], "initiative")
-        return jsonify({"success": True})
+        return jsonify({"success": True, "id": getattr(ch, "id", None)})
     else:
         return jsonify({"success": False}), 400
 

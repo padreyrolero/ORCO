@@ -216,6 +216,10 @@ body.theme-orco { background: var(--papel); color: var(--tinta); font-family: va
 .theme-orco .initiative-item.defeated { opacity: .45; background: var(--papel2); }
 .theme-orco #active-turn-name { font-family: var(--f); color: var(--tinta); text-shadow: none; }
 .theme-orco #active-turn-img { border: 1px solid var(--regla); border-radius: 0; box-shadow: none; }
+/* Retrato del turno activo: grande, para verlo de un vistazo (antes 48 px) */
+.theme-orco #active-turn-container { text-align: center; }
+.theme-orco #active-turn-container img { display: block; width: 100%; height: auto; max-height: 260px; object-fit: contain; margin: 0 auto 6px; background: rgb(var(--tinta-rgb) / .06); }
+.theme-orco #active-turn-container #active-turn-name { display: block; font-size: 1.05rem; }
 
 /* grimorio y tarjetas */
 .theme-orco .tarjeta { background: var(--blanco); border: 1px solid var(--regla2); border-radius: 0; box-shadow: none; }

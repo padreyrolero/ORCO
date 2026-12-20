@@ -18,6 +18,7 @@ from database.models.torch_state import TorchState
 from database.models.system_state import SystemState
 from database.models.youtube_link import YoutubeLink
 from database.models.prepared_media import PreparedMedia
+from database.models.peticion import Peticion  # noqa: F401  (para que create_all cree la tabla)
 
 
 def _migrate_columns(app):
@@ -31,6 +32,13 @@ def _migrate_columns(app):
                 conn.commit()
             if "max_stress" not in existing:
                 conn.execute(text("ALTER TABLE characters ADD COLUMN max_stress INTEGER NOT NULL DEFAULT 0"))
+                conn.commit()
+            if "mundo" not in existing:                       # iniciativa por mundo (19-12-2026)
+                conn.execute(text("ALTER TABLE characters ADD COLUMN mundo VARCHAR(200)"))
+                conn.commit()
+        if "mundo" not in [c["name"] for c in inspector.get_columns("game_states")]:
+            with db.engine.connect() as conn:
+                conn.execute(text("ALTER TABLE game_states ADD COLUMN mundo VARCHAR(200)"))
                 conn.commit()
 
         if "equipo_items" in inspector.get_table_names():
@@ -360,8 +368,7 @@ def seed_db(app):
         None
     Side Effects:
         - Creates all database tables defined in the SQLAlchemy models
-        - Adds a GameState record with initial turn 0 and round 1 if none exists
-        - Adds a default Character record (Goruk el Feroz) if none exists
+        - La iniciativa (personajes y GameState) va por mundo y se crea al usarla: aquí no se siembra nada
         - Importa las tablas de generadores originales desde markdown a la base de datos
         - Commits all changes to the database
     """
@@ -370,24 +377,8 @@ def seed_db(app):
         _migrate_columns(app)
         _migrate_equipo_items_unique_por_sistema(app)
 
-        if GameState.query.first() is None:
-            db.session.add(GameState(current_turn=0, round_number=1))
-
         if SystemState.query.first() is None:
             db.session.add(SystemState(system_id="adnd2e"))
-
-        if Character.query.first() is None:
-            db.session.add(
-                Character(
-                    name="Goruk el Feroz",
-                    initiative=12,
-                    health_points=35,
-                    max_health_points=35,
-                    type_character="player",
-                    is_active=True,
-                    monster_slug=None,
-                )
-            )
 
         db.session.commit()
 
