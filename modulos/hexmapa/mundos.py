@@ -1,7 +1,8 @@
 """Mundos de O.R.C.O.: carpetas con su propio mapa, fichas, encuentros, bestiario y campañas, dentro de una carpeta madre.
 
-La carpeta madre es ORCO_CAMPANAS (en .env). Un mundo es cualquier carpeta de dentro que tenga `Mapas/<algo>-hex.json`;
-opcionalmente lleva un `MUNDO.md` con su nombre y su sistema de juego:
+La carpeta madre es ORCO_CAMPANAS (en .env). Un mundo es cualquier carpeta de dentro que tenga un `MUNDO.md` (su marca, con el
+nombre y el sistema de juego) o, como antes, un mapa `Mapas/<algo>-hex.json`. El mapa es opcional: un mundo puede ser solo
+fichas, campañas y notas.
 
     ---
     nombre: Aethelgard
@@ -14,6 +15,8 @@ Este módulo no depende de Flask: lo usan el servidor de Hexmapa y las rutas de 
 """
 import json
 import re
+import shutil
+import time
 from pathlib import Path
 
 import yaml
@@ -28,6 +31,7 @@ SISTEMA_DEFECTO = "adnd2e"
 PROFUNDIDAD = 3                                      # hasta cuántos niveles de carpetas por debajo de la madre se buscan mundos
 IGNORADAS = {".obsidian", ".trash", ".git", "__pycache__", "node_modules"}
 SUBCARPETAS = ("Mapas", "Mapas/Fichas", "Encuentros", "Bestiario", "PJ", "PNJ", "Campañas")
+PISTAS = ("Mapas", "Encuentros", "Bestiario", "PJ", "PNJ", "Campañas", "Sistema")   # carpetas propias de un mundo: con dos, huele a mundo
 ESTADO = Path(__file__).resolve().parents[2] / "instance" / "mundo_activo.json"
 
 
@@ -99,8 +103,8 @@ def _datos_de(carpeta: Path):
 
 
 def _como_mundo(raiz: Path, carpeta: Path) -> dict | None:
-    datos = _datos_de(carpeta)
-    if datos is None:
+    datos = _datos_de(carpeta)                                # None si el mundo no tiene mapa
+    if datos is None and not (carpeta / "MUNDO.md").is_file():
         return None
     fm = _frontmatter(carpeta / "MUNDO.md")
     sistema = fm.get("sistema") if fm.get("sistema") in sistemas(raiz) else SISTEMA_DEFECTO
@@ -129,6 +133,52 @@ def listar(raiz: Path) -> list[dict]:
     if raiz.is_dir():
         buscar(raiz, 1)
     return sorted(mundos, key=lambda m: m["nombre"].lower())
+
+
+def avisos(raiz: Path) -> list[dict]:
+    """Carpetas que parecen un mundo pero no lo son (no tienen MUNDO.md ni mapa): [{"id", "nombre", "pistas"}].
+    Se ofrecen en la pantalla de mundos para convertirlas con un clic (adoptar)."""
+    raiz, salida, mundos_ = Path(raiz), [], {m["ruta"] for m in listar(raiz)}
+
+    def buscar(carpeta: Path, nivel: int):
+        if nivel > PROFUNDIDAD:
+            return
+        try:
+            hijos = sorted(p for p in carpeta.iterdir() if p.is_dir() and p.name not in IGNORADAS and not p.name.startswith("."))
+        except OSError:
+            return
+        for hijo in hijos:
+            if hijo in mundos_ or hijo.name.lower().startswith("archivo"):
+                continue                                      # un mundo no contiene otros; los archivos viejos no se avisan
+            pistas = [n for n in PISTAS if (hijo / n).is_dir()]
+            if len(pistas) >= 2 and not any(m in hijo.parents for m in mundos_):
+                salida.append({"id": hijo.relative_to(raiz).as_posix(), "nombre": hijo.name, "pistas": pistas})
+            else:
+                buscar(hijo, nivel + 1)
+
+    if raiz.is_dir():
+        buscar(raiz, 1)
+    return salida
+
+
+def adoptar(raiz: Path, id_: str, sistema: str = SISTEMA_DEFECTO, origen: Path | None = None) -> dict:
+    """Convierte una carpeta que parece un mundo en uno de verdad: le pone MUNDO.md y las subcarpetas que falten."""
+    raiz = Path(raiz)
+    carpeta = (raiz / id_).resolve()
+    if raiz.resolve() not in carpeta.parents or not carpeta.is_dir():
+        raise ValueError("esa carpeta no está en la carpeta de trabajo")
+    if (carpeta / "MUNDO.md").exists() or _datos_de(carpeta):
+        raise ValueError("esa carpeta ya es un mundo")
+    if sistema not in sistemas(raiz):
+        raise ValueError("sistema desconocido")
+    for sub in SUBCARPETAS:
+        if sub != "Mapas/Fichas":                             # sin mapa no hace falta la carpeta de fichas de hexes
+            (carpeta / sub).mkdir(parents=True, exist_ok=True)
+    cabecera = yaml.safe_dump({"nombre": carpeta.name, "sistema": sistema, "descripcion": ""}, allow_unicode=True, sort_keys=False)
+    (carpeta / "MUNDO.md").write_text(f"---\n{cabecera}---\n\n# {carpeta.name}\n\nNotas del mundo.\n", encoding="utf-8")
+    mundo = _como_mundo(raiz, carpeta)
+    asegurar_sistema(mundo, raiz, origen)
+    return mundo
 
 
 def buscar_mundo(raiz: Path, id_: str) -> dict | None:
@@ -285,3 +335,142 @@ def crear(raiz: Path, nombre: str, sistema: str = SISTEMA_DEFECTO, descripcion: 
     mundo = _como_mundo(raiz, carpeta)
     asegurar_sistema(mundo, raiz, origen)            # su copia del sistema (la elegida de la biblioteca), desde el primer momento
     return mundo
+
+
+# ───────────────────────────────── explorar la carpeta de un mundo y borrarlo
+VISIBLES = {".md", ".json", ".yaml", ".yml", ".txt", ".csv"}      # lo que se puede leer desde la pantalla de mundos
+MAX_LECTURA = 200_000
+PAPELERA = ".trash"                                                # dentro de la carpeta madre; ningún buscador de O.R.C.O. entra ahí
+
+EXPLICACIONES = {
+    "": "La carpeta del mundo. Todo lo de este mundo vive aquí: copiándola entera haces una copia de seguridad o la pasas a otra instalación.",
+    "MUNDO.md": "La marca del mundo. Su cabecera (entre las líneas ---) lleva el nombre, el sistema de juego y la descripción; el texto de debajo son notas libres.",
+    "Sistema": "La copia del sistema de juego de este mundo: dados, iniciativa, nombres de los campos y esquemas de las fichas. Cambiarla no afecta a otros mundos.",
+    "Sistema/sistema.yaml": "Las reglas del sistema escritas como datos. Se edita desde Sistema, en la barra de arriba.",
+    "Mapas": "El mapa de hexágonos del mundo (opcional): sin él, el mundo sirve igual para fichas, campañas y notas.",
+    "Mapas/Fichas": "Una nota .md por hex que tenga descripción; se edita en el Mapa o en Obsidian.",
+    "Bestiario": "Una ficha .md por criatura. Salen en el bestiario de la Mesa. Solo cuentan las notas con cabecera (---) con datos propios.",
+    "PJ": "Una ficha .md por personaje jugador.",
+    "PNJ": "Una ficha .md por personaje no jugador.",
+    "Campañas": "Una carpeta por campaña, cada una con su CAMPANA.md (fecha, grupos y diario). Varias campañas pueden compartir mundo.",
+    "Encuentros": "Tablas de encuentros por terreno, en Markdown.",
+    "Calendario.json": "El calendario del mundo: meses, semana, lunas y soles. Se edita en el Mapa, panel Viaje.",
+    "Adjuntos": "Imágenes y otros ficheros que usan las notas del mundo.",
+    "Viajes": "El diario de viaje: lo que va pasando cada día de viaje.",
+    "Viajes/Diario de viaje.md": "El diario de viaje, una entrada por día.",
+}
+FICHAS_DE = {"Bestiario": "criatura", "PJ": "personaje jugador", "PNJ": "personaje no jugador"}
+
+
+def _dentro(mundo: dict, rel: str) -> Path:
+    """La ruta `rel` dentro de la carpeta del mundo; ValueError si intenta salir de ella."""
+    base = Path(mundo["ruta"]).resolve()
+    destino = (base / str(rel or "").strip("/")).resolve()
+    if destino != base and base not in destino.parents:
+        raise ValueError("esa ruta no está dentro del mundo")
+    return destino
+
+
+def explicar(mundo: dict, rel: str, ruta: Path) -> str:
+    """Qué es ese fichero o carpeta dentro de un mundo, en una frase."""
+    if rel in EXPLICACIONES:
+        return EXPLICACIONES[rel]
+    partes = rel.split("/")
+    nombre = partes[-1]
+    if partes[0] == "Mapas" and nombre.endswith("-hex.json") and len(partes) == 2:
+        return "El proyecto del mapa: mapas, hexes, regiones, grupos y viaje. Lo escribe el Mapa; mejor no editarlo a mano."
+    if partes[0] == "Campañas":
+        if nombre == "CAMPANA.md":
+            return "La nota de la campaña: su cabecera lleva la fecha, el clima y los grupos que juegan."
+        if len(partes) == 2 and ruta.is_dir():
+            return "Una campaña: su CAMPANA.md y las notas de sus sesiones."
+        if nombre.upper().startswith("SESION"):
+            return "Notas de sesión de la campaña."
+    if nombre.lower() in ("leeme.md", "readme.md"):
+        return "Explicación de la carpeta; no es una ficha."
+    if nombre.startswith("_") and ruta.suffix == ".md":
+        return "Plantilla o nota de la carpeta: copia el fichero con otro nombre para hacer uno nuevo. Los que empiezan por «_» no salen como fichas."
+    if partes[0] in FICHAS_DE and len(partes) == 2 and ruta.suffix == ".md":
+        try:
+            from systems import fichas
+            if fichas.es_ficha(ruta):
+                return f"Ficha de {FICHAS_DE[partes[0]]}."
+        except ImportError:
+            return ""
+        return "Una nota, no una ficha: sin cabecera (---) con datos propios se ignora en la Mesa."
+    if partes[0] == "Mapas" and partes[1:2] == ["Fichas"]:
+        return "Descripción de un hex."
+    if partes[0] == "Sistema":
+        return "Parte de la copia del sistema de juego."
+    return ""
+
+
+def explorar(mundo: dict, rel: str = "") -> dict:
+    """El contenido de una carpeta del mundo, con una explicación de cada cosa."""
+    carpeta = _dentro(mundo, rel)
+    if not carpeta.is_dir():
+        raise ValueError("no es una carpeta")
+    base = Path(mundo["ruta"]).resolve()
+    rel = "" if carpeta == base else carpeta.relative_to(base).as_posix()
+    entradas = []
+    for hijo in sorted(carpeta.iterdir(), key=lambda p: (not p.is_dir(), p.name.lower())):
+        if hijo.name.startswith("."):
+            continue
+        try:
+            estado = hijo.stat()
+        except OSError:
+            continue
+        r = f"{rel}/{hijo.name}" if rel else hijo.name
+        es_dir = hijo.is_dir()
+        entradas.append({"nombre": hijo.name, "ruta": r, "tipo": "carpeta" if es_dir else "fichero",
+                         "n": sum(1 for x in hijo.iterdir() if not x.name.startswith(".")) if es_dir else None,
+                         "tam": None if es_dir else estado.st_size, "modificado": estado.st_mtime,
+                         "legible": (not es_dir) and hijo.suffix.lower() in VISIBLES,
+                         "explicacion": explicar(mundo, r, hijo)})
+    return {"ruta": rel, "explicacion": explicar(mundo, rel, carpeta), "entradas": entradas}
+
+
+def leer_texto(mundo: dict, rel: str) -> dict:
+    ruta = _dentro(mundo, rel)
+    if not ruta.is_file() or ruta.suffix.lower() not in VISIBLES:
+        raise ValueError("solo se pueden leer ficheros de texto (.md, .json, .yaml, .txt, .csv)")
+    tam = ruta.stat().st_size
+    with ruta.open("rb") as f:
+        crudo = f.read(MAX_LECTURA)
+    return {"ruta": rel, "tam": tam, "truncado": tam > MAX_LECTURA, "texto": crudo.decode("utf-8", errors="replace")}
+
+
+def resumen(raiz: Path, mundo: dict) -> dict:
+    """Lo que se perdería de vista al borrar un mundo: ficheros, tamaño, fichas, campañas (dentro y fuera de su carpeta)."""
+    base, ficheros, tam = Path(mundo["ruta"]), 0, 0
+    for p in base.rglob("*"):
+        if p.is_file():
+            ficheros += 1
+            try:
+                tam += p.stat().st_size
+            except OSError:
+                pass
+    fichas_ = {}
+    try:
+        from systems import fichas
+        for carpeta in FICHAS_DE:
+            d = base / carpeta
+            fichas_[carpeta] = sum(1 for p in d.glob("*.md") if fichas.es_ficha(p)) if d.is_dir() else 0
+    except ImportError:
+        pass
+    camp_dentro, camp_fuera = [], []
+    for c in campanas_de(raiz, mundo):
+        (camp_dentro if base in c.parents else camp_fuera).append(c.parent.name)
+    return {"ficheros": ficheros, "bytes": tam, "fichas": fichas_, "campanas": camp_dentro, "campanas_fuera": camp_fuera,
+            "mapas": 0 if mundo["datos"] is None else 1}
+
+
+def borrar(raiz: Path, mundo: dict) -> Path:
+    """Quita el mundo de la lista: su carpeta pasa a <madre>/.trash/<nombre>-<fecha>, de donde se puede recuperar a mano."""
+    raiz, carpeta = Path(raiz).resolve(), Path(mundo["ruta"]).resolve()
+    if raiz not in carpeta.parents:
+        raise ValueError("el mundo no está dentro de la carpeta de trabajo")
+    destino = raiz / PAPELERA / f"{carpeta.name}-{time.strftime('%Y%m%d-%H%M%S')}"
+    destino.parent.mkdir(parents=True, exist_ok=True)
+    shutil.move(str(carpeta), str(destino))
+    return destino

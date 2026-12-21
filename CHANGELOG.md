@@ -1,5 +1,23 @@
 # Changelog de O.R.C.O.
 
+## [2.25] — 2026-12-21 — Estructura del mundo: marca, avisos, explorador y borrado
+
+### Contexto
+Primer paso de la carpeta de trabajo y los mundos portables: que un mundo sea una carpeta clara, que se pueda ver por dentro y que se pueda quitar con seguridad.
+
+### Añadido
+- **`MUNDO.md` es la marca del mundo.** Una carpeta con `MUNDO.md` es un mundo aunque no tenga mapa: **el mapa es opcional** (el mundo sale «sin mapa» en la pantalla de mundos, sin botón Mapa, y el Mapa avisa de que no lo tiene). Las carpetas con mapa y sin `MUNDO.md` se siguen reconociendo.
+- **Avisos de carpetas incompletas.** Una carpeta con varias subcarpetas de mundo (Bestiario, PJ, PNJ, Campañas, Mapas, Encuentros, Sistema) pero sin `MUNDO.md` sale en la pantalla de mundos con un botón **Convertir en mundo**.
+- **Botón «Archivos»** en cada mundo: explora su carpeta (solo lectura) con una explicación de cada carpeta y fichero, y permite leer los ficheros de texto. Dice si una nota es ficha o no.
+- **Botón «Borrar»** en cada mundo: avisa de lo que se quita (ficheros, fichas, campañas, mapa, campañas fuera de su carpeta, si es el mundo activo) y pide escribir el nombre. La carpeta no se destruye: pasa a `.trash` dentro de la carpeta de trabajo, de donde se recupera copiándola de vuelta. Ni explorar ni borrar funcionan entrando por el enlace público de internet.
+- `INSTALAR.md` explica la estructura de un mundo, los avisos, el explorador y el borrado.
+
+### Corregido
+- Una nota cualquiera en `Bestiario/`, `PJ/` o `PNJ/` contaba como ficha (y salía como criatura). Ahora solo es ficha un `.md` con cabecera (`---`) con datos propios (`nombre`, `dg`, `ca`…); sin cabecera o con solo etiquetas se ignora.
+
+### Ficheros modificados
+- `modulos/hexmapa/mundos.py`, `modulos/hexmapa/servidor.py`, `routes/mundos.py`, `systems/fichas.py`, `templates/mundos.html`, `INSTALAR.md`, `version.py`, `CHANGELOG.md`
+
 ## [2.24] — 2026-12-21 — La misma barra en todas las pantallas y abrir la mesa a internet
 
 ### Contexto

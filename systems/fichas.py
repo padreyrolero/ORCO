@@ -197,8 +197,22 @@ def escribir(ruta: Path, hoja: dict, datos: dict, cuerpo: str | None = None) -> 
     tmp.replace(ruta)
 
 
+# Claves de frontmatter que ponen Obsidian y sus complementos en cualquier nota: por sí solas no hacen de una nota una ficha
+CLAVES_DE_NOTA = {"tags", "tag", "aliases", "alias", "cssclass", "cssclasses", "created", "modified", "date", "updated", "publish"}
+
+
 def es_ficha(ruta: Path) -> bool:
-    return ruta.suffix == ".md" and ruta.name.lower() not in NO_SON_FICHAS and not ruta.name.startswith("_")
+    """Un .md es una ficha si lleva frontmatter con algún dato propio (nombre, dg, ca…). Una nota cualquiera de la carpeta
+    (sin frontmatter o solo con etiquetas) no lo es. Si el frontmatter no se puede leer, cuenta como ficha para que se avise."""
+    if ruta.suffix != ".md" or ruta.name.lower() in NO_SON_FICHAS or ruta.name.startswith("_"):
+        return False
+    try:
+        meta, _ = _partir(ruta.read_text(encoding="utf-8"))
+    except OSError:
+        return False
+    except FichaInvalida:
+        return True
+    return any(str(k).lower() not in CLAVES_DE_NOTA for k in meta)
 
 
 def listar(carpeta: Path, hoja: dict) -> list[dict]:

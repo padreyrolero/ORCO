@@ -84,8 +84,8 @@ def usar_mundo(m):
         mundos.asegurar_sistema(m, PARTIDAS)          # cada mundo juega con su copia del sistema (Sistema/)
         mundos.migrar_bestiario(m, PARTIDAS)          # y sus criaturas son .md (el JSON de Foundry de antes, se pasa una vez)
         base = m["ruta"]
-        DATOS = m["datos"]
-        FICHAS = DATOS.parent / "Fichas"
+        DATOS = m["datos"]                            # None si el mundo no tiene mapa (es opcional)
+        FICHAS = (DATOS.parent if DATOS else base / "Mapas") / "Fichas"
         ARTE = base / "Adjuntos/mapa-artistico.png"
         ENCUENTROS = base / "Encuentros"             # tablas de encuentros (Markdown con frontmatter hexmapa_terrenos)
         DIARIO = base / "Viajes/Diario de viaje.md"  # lo que pasa cada día de viaje
@@ -753,6 +753,11 @@ class App(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(datos)
 
+    def _sin_datos(self):
+        if MUNDO:                                                # hay mundo, pero sin mapa: el mapa es opcional
+            return {"error": f"«{MUNDO['nombre']}» no tiene mapa: es opcional. Para tenerlo, crea Mapas/{MUNDO['ruta'].name}-hex.json", "sinMapa": True}
+        return {"error": "no hay ningún mundo activo", "sinMundo": True}
+
     def al_dia(self):
         if DATOS is not None and DATOS.stat().st_mtime * 1000 > estado["mtime"] + 1:      # alguien lo cambió en el vault
             cargar()
@@ -761,7 +766,7 @@ class App(BaseHTTPRequestHandler):
         url = urlparse(self.path)
         ruta, q = url.path, parse_qs(url.query)
         if ruta.startswith("/api/") and estado["datos"] is None:
-            return self.responder(409, {"error": "no hay ningún mundo activo", "sinMundo": True})
+            return self.responder(409, self._sin_datos())
         if ruta == "/api/proyecto":
             with cerrojo:
                 self.al_dia()
@@ -802,7 +807,7 @@ class App(BaseHTTPRequestHandler):
     def do_POST(self):
         ruta = self.path.split("?")[0]
         if estado["datos"] is None:
-            return self.responder(409, {"error": "no hay ningún mundo activo", "sinMundo": True})
+            return self.responder(409, self._sin_datos())
         if ruta == "/api/calendario":
             largo = int(self.headers.get("Content-Length") or 0)
             if not 0 < largo <= 200_000:

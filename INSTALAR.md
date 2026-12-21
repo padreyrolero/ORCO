@@ -35,7 +35,29 @@ sus campañas; todos viven dentro de la carpeta madre (`ORCO_CAMPANAS` en `.env`
 - **Entrar** abre la Mesa con ese mundo; **Mapa** abre directamente su mapa.
 - **＋ Nuevo mundo** crea la carpeta con su estructura y un primer mapa en blanco (tamaño, escala y terreno a tu gusto), y se abre
   para dibujarlo. Cada mundo guarda su sistema de juego en `MUNDO.md`.
-- Cualquier carpeta de dentro que tenga `Mapas/<nombre>-hex.json` se reconoce como mundo, así que puedes traer los tuyos copiando su carpeta.
+- **Qué es un mundo.** Una carpeta, dentro de tu carpeta de trabajo, con un `MUNDO.md` (es su marca: nombre, sistema y descripción en la
+  cabecera). El **mapa es opcional**: un mundo sin `Mapas/<nombre>-hex.json` funciona para fichas, campañas y notas (en la pantalla de mundos
+  sale «sin mapa» y no tiene botón Mapa). Las carpetas con mapa pero sin `MUNDO.md` (de versiones anteriores) se siguen reconociendo.
+  Así que puedes traer los tuyos copiando su carpeta. Estructura habitual:
+
+  ```
+  Mi mundo/
+    MUNDO.md             la marca del mundo
+    Sistema/             la copia del sistema de juego (sistema.yaml)
+    Mapas/               <nombre>-hex.json (opcional) y Fichas/ de los hexes
+    Bestiario/ PJ/ PNJ/  una ficha .md por criatura, personaje jugador o no jugador
+    Campañas/            una carpeta por campaña con su CAMPANA.md
+    Encuentros/          tablas de encuentros por terreno
+    Calendario.json      el calendario del mundo
+  ```
+
+  Si una carpeta tiene varias de esas subcarpetas pero le falta el `MUNDO.md`, la pantalla de mundos te avisa y ofrece **Convertir en
+  mundo** (le añade `MUNDO.md` y lo que falte). Una nota cualquiera dentro de `Bestiario/`, `PJ/` o `PNJ/` solo cuenta como ficha si su
+  cabecera (frontmatter) tiene datos propios (`nombre`, `dg`, `ca`…); sin cabecera, o con solo etiquetas, se ignora.
+- **Archivos:** el botón **Archivos** de cada tarjeta enseña la carpeta del mundo con una explicación de cada cosa (qué es `MUNDO.md`,
+  para qué sirve `Sistema/`, `Bestiario/`…) y deja leer los ficheros de texto. Solo se mira; para editar, usa O.R.C.O. u Obsidian.
+- **Borrar un mundo:** el botón **Borrar** avisa de lo que se quita (ficheros, fichas, campañas, mapa) y pide escribir el nombre del mundo.
+  La carpeta no se destruye: pasa a `.trash` dentro de tu carpeta de trabajo y se recupera copiándola de vuelta.
 - **Campañas:** el botón **Campañas** de cada tarjeta lista las campañas del mundo (con sus grupos y su fecha) y crea otras. Varias
   campañas pueden compartir mundo: cada una lleva su propio grupo en el mapa, su fecha y su diario. Una campaña es un `CAMPANA.md`; es de un
   mundo si está dentro de su carpeta (normalmente en `Campañas/`) o si declara `mundo: Nombre` en su cabecera, aunque esté en otro sitio.

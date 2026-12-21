@@ -59,7 +59,30 @@
     .chip { display: inline-flex; align-items: center; gap: 6px; margin: .3rem .6rem 0 0; font-size: .82rem; color: #e0d2a8; }
     .chip i { width: 11px; height: 11px; border-radius: 50%; display: inline-block; border: 1px solid rgba(255, 255, 255, .5); }
     .vacio { color: rgba(241, 228, 189, .6); font-size: .9rem; margin: .6rem 0; }
+    .aviso-carpeta { max-width: 760px; margin: 0 0 .8rem; padding: .7rem 1rem; border: 1px solid #c33b24; border-radius: 6px; background: rgba(60, 14, 8, .6); display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; line-height: 1.4; }
     dialog.ancho { max-width: 640px; }
+    dialog.grande { max-width: 860px; }
+    button.peligro { border-color: #8a2a1a; color: #ffb08a; }
+    button.peligro:hover { background: #8a2a1a; color: #fff; }
+    button.peligro.fuerte { background: #8a2a1a; border-color: #8a2a1a; color: #fff; }
+    button:disabled { opacity: .45; cursor: not-allowed; }
+    .acciones { flex-wrap: wrap; }
+    .intro { font-size: .9rem; line-height: 1.5; color: #e0d2a8; margin: 0 0 .8rem; }
+    .miga { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin: .4rem 0 .6rem; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .85rem; }
+    .miga button { padding: 3px 8px; font-size: .85rem; }
+    .quees { padding: .6rem .8rem; margin: 0 0 .6rem; border-left: 3px solid #c8902a; background: rgba(0, 0, 0, .25); font-size: .9rem; line-height: 1.45; }
+    .arch { display: grid; grid-template-columns: minmax(130px, 220px) 1fr auto; gap: 4px 12px; align-items: baseline; padding: 6px 8px; border-bottom: 1px solid #3a2a1a; }
+    .arch:hover { background: rgba(255, 255, 255, .04); }
+    .arch .nom { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .88rem; overflow-wrap: anywhere; background: none; border: 0; padding: 0; text-align: left; color: #ffb08a; cursor: pointer; }
+    .arch .nom.nolee { color: #f1e4bd; cursor: default; }
+    .arch .exp { font-size: .84rem; color: #d8c79a; }
+    .arch .tam { font-size: .78rem; color: rgba(241, 228, 189, .55); white-space: nowrap; }
+    .listado { max-height: 46vh; overflow: auto; border: 1px solid #4a3320; border-radius: 5px; background: rgba(0, 0, 0, .2); }
+    pre.texto { max-height: 52vh; overflow: auto; margin: 0; padding: .8rem; font-size: .8rem; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere;
+                background: #0e0a07; border: 1px solid #4a3320; border-radius: 5px; color: #f1e4bd; }
+    .peligro-aviso { margin: .6rem 0; padding: .7rem .9rem; border: 1px solid #c33b24; border-radius: 6px; background: rgba(60, 14, 8, .6); font-size: .9rem; line-height: 1.5; }
+    .peligro-aviso ul { margin: .3rem 0 0; padding-left: 1.2rem; }
+    @media (max-width: 640px) { .arch { grid-template-columns: 1fr auto; } .arch .exp { grid-column: 1 / -1; } }
     .nueva { margin-top: 1rem; padding-top: .8rem; border-top: 1px solid #4a3320; }
   </style>
 </head>
@@ -73,8 +96,30 @@
   <main>
     <h2>Elige un mundo</h2>
     <p class="ruta">Los mundos viven en <code id="raiz">…</code> · <a href="/sistemas" style="color:#ffb08a">Sistemas de juego</a> · <a href="/jugadores" style="color:#ffb08a">Conectar jugadores (códigos QR)</a></p>
+    <div id="avisos"></div>
     <div id="rejilla" class="rejilla"></div>
   </main>
+
+  <dialog id="dlgArch" class="grande">
+    <h3 id="archTitulo">Archivos</h3>
+    <p class="intro">Un mundo es una <b>carpeta</b>. Su marca es <code>MUNDO.md</code>; cada cosa tiene su sitio: <code>Sistema/</code> (las reglas),
+      <code>Mapas/</code> (el mapa, opcional), <code>Bestiario/</code>, <code>PJ/</code> y <code>PNJ/</code> (una ficha <code>.md</code> cada una),
+      <code>Campañas/</code> y <code>Encuentros/</code>. Pulsa una carpeta para entrar y un fichero de texto para leerlo; aquí solo se mira,
+      para editar usa O.R.C.O. u Obsidian.</p>
+    <div class="miga" id="archMiga"></div>
+    <div class="quees" id="archQuees"></div>
+    <div id="archVista"></div>
+    <div class="pie"><button type="button" id="archCerrar">Cerrar</button></div>
+  </dialog>
+
+  <dialog id="dlgBorrar" class="ancho">
+    <h3 id="borrarTitulo">Borrar mundo</h3>
+    <div id="borrarCuerpo"></div>
+    <label for="borrarNombre">Para confirmar, escribe el nombre del mundo</label>
+    <input id="borrarNombre" type="text" autocomplete="off">
+    <div class="error" id="borrarError"></div>
+    <div class="pie"><button type="button" id="borrarNo">Cancelar</button><button type="button" class="peligro fuerte" id="borrarSi" disabled>Borrar mundo</button></div>
+  </dialog>
 
   <dialog id="dlgCamp" class="ancho">
     <h3 id="campTitulo">Campañas</h3>
@@ -148,7 +193,7 @@
     $("raiz").textContent = datos.raiz;
     const rejilla = $("rejilla"); rejilla.replaceChildren();
     for (const m of datos.mundos) {
-      const meta = [m.mapas + (m.mapas === 1 ? " mapa" : " mapas"), m.campanas + (m.campanas === 1 ? " campaña" : " campañas"), m.modificado ? "modificado " + hace(m.modificado) : ""].filter(Boolean).join(" · ");
+      const meta = [m.sin_mapa ? "sin mapa" : m.mapas + (m.mapas === 1 ? " mapa" : " mapas"), m.campanas + (m.campanas === 1 ? " campaña" : " campañas"), m.modificado ? "modificado " + hace(m.modificado) : ""].filter(Boolean).join(" · ");
       rejilla.append(el("article", { className: "tarjeta" + (m.id === datos.activo ? " activo" : "") },
         m.id === datos.activo ? el("span", { className: "insignia", textContent: "Activo" }) : "",
         el("h3", { textContent: m.nombre }),
@@ -158,12 +203,29 @@
         el("div", { className: "acciones" },
           el("button", { className: "fuerte", textContent: "Entrar", onclick: () => entrar(m.id, "/master") }),
           el("button", { textContent: "Campañas", title: "Las campañas de este mundo", onclick: () => abrirCampanas(m) }),
-          el("button", { textContent: "Mapa", title: "Abrir directamente el mapa de este mundo", onclick: () => entrar(m.id, "/mapa/") }))));
+          m.sin_mapa ? "" : el("button", { textContent: "Mapa", title: "Abrir directamente el mapa de este mundo", onclick: () => entrar(m.id, "/mapa/") }),
+          el("button", { textContent: "Archivos", title: "Ver qué hay en la carpeta del mundo y para qué sirve cada cosa", onclick: () => abrirArchivos(m) }),
+          el("button", { className: "peligro", textContent: "Borrar", title: "Quitar este mundo (la carpeta pasa a la papelera)", onclick: () => abrirBorrar(m) }))));
     }
     const nuevo = el("article", { className: "tarjeta nuevo", tabIndex: 0, role: "button", onclick: abrirNuevo,
                                   onkeydown: e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); abrirNuevo(); } } },
       el("div", { className: "mas", textContent: "＋" }), el("div", { textContent: datos.mundos.length ? "Nuevo mundo" : "Crear mi primer mundo" }));
     rejilla.append(nuevo);
+    pintarAvisos();
+  }
+
+  // carpetas que parecen un mundo pero no tienen MUNDO.md ni mapa: se ofrece convertirlas
+  function pintarAvisos() {
+    const caja = $("avisos"); caja.replaceChildren();
+    for (const a of datos.avisos || []) {
+      caja.append(el("div", { className: "aviso-carpeta" },
+        el("span", {}, el("b", { textContent: a.nombre }), ` parece un mundo (tiene ${a.pistas.join(", ")}) pero le falta su MUNDO.md. `),
+        el("button", { textContent: "Convertir en mundo", onclick: async e => {
+          e.target.disabled = true;
+          try { await api("/api/mundos/adoptar", { id: a.id }); await cargar(); }
+          catch (err) { e.target.disabled = false; alert("No se pudo: " + err.message); }
+        } })));
+    }
   }
 
   function abrirNuevo() {
@@ -204,6 +266,82 @@
         el("div", { className: "meta", textContent: MESES_DIA(c) })));
     }
   }
+  // ── explorar la carpeta de un mundo
+  const tam = n => n == null ? "" : n < 1024 ? n + " B" : n < 1048576 ? (n / 1024).toFixed(1) + " KB" : (n / 1048576).toFixed(1) + " MB";
+  let mundoArch = null;
+  async function abrirArchivos(m, ruta = "") {
+    mundoArch = m;
+    try {
+      const r = await api(`/api/mundos/explorar?id=${encodeURIComponent(m.id)}&ruta=${encodeURIComponent(ruta)}`);
+      $("archTitulo").textContent = "Archivos de " + m.nombre;
+      const miga = $("archMiga"); miga.replaceChildren(el("button", { textContent: m.nombre + "/", onclick: () => abrirArchivos(m, "") }));
+      let acum = "";
+      for (const parte of ruta.split("/").filter(Boolean)) {
+        acum += (acum ? "/" : "") + parte; const destino = acum;
+        miga.append(el("button", { textContent: parte + "/", onclick: () => abrirArchivos(m, destino) }));
+      }
+      $("archQuees").textContent = r.explicacion || "Esta carpeta no tiene una función especial en O.R.C.O.";
+      const lista = el("div", { className: "listado" });
+      if (!r.entradas.length) lista.append(el("p", { className: "vacio", textContent: "Carpeta vacía." }));
+      for (const e of r.entradas) {
+        const carpeta = e.tipo === "carpeta";
+        lista.append(el("div", { className: "arch" },
+          el("button", { className: "nom" + (carpeta || e.legible ? "" : " nolee"), textContent: (carpeta ? "📁 " : "📄 ") + e.nombre + (carpeta ? "/" : ""),
+                         title: carpeta ? "Entrar" : e.legible ? "Leer" : "No se puede leer aquí (no es de texto)",
+                         onclick: () => carpeta ? abrirArchivos(m, e.ruta) : e.legible ? verArchivo(m, e) : null }),
+          el("span", { className: "exp", textContent: e.explicacion }),
+          el("span", { className: "tam", textContent: carpeta ? e.n + (e.n === 1 ? " elemento" : " elementos") : tam(e.tam) })));
+      }
+      $("archVista").replaceChildren(lista);
+      if (!$("dlgArch").open) $("dlgArch").showModal();
+    } catch (err) { alert("No se pudo ver la carpeta: " + err.message); }
+  }
+  async function verArchivo(m, e) {
+    try {
+      const r = await api(`/api/mundos/archivo?id=${encodeURIComponent(m.id)}&ruta=${encodeURIComponent(e.ruta)}`);
+      const volver = e.ruta.includes("/") ? e.ruta.slice(0, e.ruta.lastIndexOf("/")) : "";
+      $("archQuees").textContent = e.explicacion || "Un fichero de texto del mundo.";
+      $("archVista").replaceChildren(
+        el("div", { className: "miga" }, el("button", { textContent: "← Volver", onclick: () => abrirArchivos(m, volver) }), el("span", { textContent: e.ruta + " · " + tam(r.tam) })),
+        el("pre", { className: "texto", textContent: r.texto + (r.truncado ? "\n\n… (solo se enseña el principio)" : "") }));
+    } catch (err) { alert("No se pudo leer: " + err.message); }
+  }
+  $("archCerrar").onclick = () => $("dlgArch").close();
+
+  // ── borrar un mundo (con advertencias; la carpeta pasa a .trash, no se destruye)
+  let mundoBorrar = null;
+  async function abrirBorrar(m) {
+    mundoBorrar = m;
+    try {
+      const r = await api("/api/mundos/borrado?id=" + encodeURIComponent(m.id));
+      $("borrarTitulo").textContent = "Borrar «" + m.nombre + "»";
+      const cuenta = Object.entries(r.fichas || {}).filter(([, n]) => n).map(([c, n]) => `${n} en ${c}`).join(", ");
+      const lista = el("ul", {},
+        el("li", { textContent: `${r.ficheros} ficheros (${tam(r.bytes)})` }),
+        cuenta ? el("li", { textContent: "Fichas: " + cuenta }) : "",
+        r.mapas ? el("li", { textContent: "Su mapa y todo lo dibujado" }) : "",
+        r.campanas.length ? el("li", { textContent: "Campañas: " + r.campanas.join(", ") }) : "");
+      const cuerpo = [
+        el("div", { className: "peligro-aviso" }, el("b", { textContent: "Se quita de O.R.C.O. todo esto:" }), lista),
+        el("p", { className: "intro", textContent: "La carpeta no se destruye: pasa a la carpeta «.trash» de tu carpeta de trabajo, de donde puedes recuperarla copiándola de nuevo. Pero deja de aparecer aquí, y si esa carpeta está sincronizada (Obsidian, WebDAV, la nube) el cambio también se sincroniza." })];
+      if (r.campanas_fuera.length) cuerpo.push(el("div", { className: "peligro-aviso", textContent: "Estas campañas declaran este mundo pero están fuera de su carpeta: no se mueven y se quedarán sin mundo: " + r.campanas_fuera.join(", ") + "." }));
+      if (r.activo) cuerpo.push(el("p", { className: "intro", textContent: "Es el mundo activo: al borrarlo pasarás a otro (o a ninguno si no queda ninguno)." }));
+      $("borrarCuerpo").replaceChildren(...cuerpo);
+      $("borrarNombre").value = ""; $("borrarSi").disabled = true; $("borrarError").textContent = "";
+      $("dlgBorrar").showModal(); $("borrarNombre").focus();
+    } catch (err) { alert("No se pudo preparar el borrado: " + err.message); }
+  }
+  $("borrarNombre").oninput = () => { $("borrarSi").disabled = $("borrarNombre").value.trim() !== mundoBorrar.nombre; };
+  $("borrarNo").onclick = () => $("dlgBorrar").close();
+  $("borrarSi").onclick = async () => {
+    $("borrarSi").disabled = true; $("borrarError").textContent = "";
+    try {
+      const r = await api("/api/mundos/borrar", { id: mundoBorrar.id, confirmar: $("borrarNombre").value });
+      $("dlgBorrar").close(); await cargar();
+      alert("Mundo quitado. La carpeta está en: " + r.guardado_en);
+    } catch (err) { $("borrarError").textContent = err.message; $("borrarSi").disabled = false; }
+  };
+
   async function abrirCampanas(m) {
     try {
       await api("/api/mundos/activar", { id: m.id });                  // para ver sus campañas, el mundo pasa a ser el activo

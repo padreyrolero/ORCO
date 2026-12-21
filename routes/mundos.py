@@ -11,7 +11,7 @@ El mundo activo es uno solo para todos los dispositivos conectados (Mesa, Mapa, 
 """
 import json
 
-from flask import Blueprint, Response, jsonify, render_template, request
+from flask import Blueprint, Response, abort, jsonify, render_template, request
 
 from database.services.system_state_service import get_active_system_id, set_active_system_id
 from systems import bestiario, cargador
@@ -24,6 +24,8 @@ _mapas_cache: dict = {}                              # fichero → (mtime, nº d
 
 
 def _n_mapas(datos) -> int:
+    if datos is None:                                # el mapa es opcional
+        return 0
     try:
         mtime = datos.stat().st_mtime
         if _mapas_cache.get(datos, (None,))[0] != mtime:
@@ -37,7 +39,8 @@ def _n_mapas(datos) -> int:
 def _vista(m: dict) -> dict:
     return {"id": m["id"], "nombre": m["nombre"], "sistema": m["sistema"], "sistema_nombre": mundos.nombre_sistema(m, hexmapa.PARTIDAS),
             "descripcion": m["descripcion"], "mapas": _n_mapas(m["datos"]), "campanas": len(mundos.campanas_de(hexmapa.PARTIDAS, m)),
-            "modificado": m["datos"].stat().st_mtime if m["datos"].exists() else None}
+            "modificado": m["datos"].stat().st_mtime if m["datos"] and m["datos"].exists() else m["ruta"].stat().st_mtime,
+            "sin_mapa": m["datos"] is None}
 
 
 def _activar(m: dict) -> None:
@@ -49,7 +52,7 @@ def _activar(m: dict) -> None:
 @bp.get("")
 def listar():
     return jsonify({"activo": hexmapa.MUNDO["id"] if hexmapa.MUNDO else None, "raiz": str(hexmapa.PARTIDAS),
-                    "sistemas": mundos.sistemas(hexmapa.PARTIDAS), "biblioteca": cargador.entradas_biblioteca(hexmapa.PARTIDAS), "terrenos": hexmapa.TERRENOS, "mundos": [_vista(m) for m in mundos.listar(hexmapa.PARTIDAS)]})
+                    "sistemas": mundos.sistemas(hexmapa.PARTIDAS), "biblioteca": cargador.entradas_biblioteca(hexmapa.PARTIDAS), "terrenos": hexmapa.TERRENOS, "avisos": mundos.avisos(hexmapa.PARTIDAS), "mundos": [_vista(m) for m in mundos.listar(hexmapa.PARTIDAS)]})
 
 
 @bp.get("/bestiario-foundry.json")
@@ -71,6 +74,81 @@ def activar():
         return jsonify({"error": "ese mundo no existe"}), 404
     _activar(m)
     return jsonify({"ok": True, "activo": m["id"]})
+
+
+def _solo_local():
+    """Borrar y mirar dentro de las carpetas no se ofrece a quien entra desde internet por Funnel (los jugadores)."""
+    if "Tailscale-Funnel-Request" in request.headers:
+        abort(403)
+
+
+def _mundo_o_404(id_):
+    m = mundos.buscar_mundo(hexmapa.PARTIDAS, str(id_ or ""))
+    if not m:
+        abort(404)
+    return m
+
+
+@bp.get("/explorar")
+def explorar():
+    _solo_local()
+    m = _mundo_o_404(request.args.get("id"))
+    try:
+        return jsonify({"mundo": m["nombre"], **mundos.explorar(m, request.args.get("ruta", ""))})
+    except (ValueError, OSError) as e:
+        return jsonify({"error": str(e)}), 400
+
+
+@bp.get("/archivo")
+def archivo():
+    _solo_local()
+    m = _mundo_o_404(request.args.get("id"))
+    try:
+        return jsonify(mundos.leer_texto(m, request.args.get("ruta", "")))
+    except (ValueError, OSError) as e:
+        return jsonify({"error": str(e)}), 400
+
+
+@bp.get("/borrado")
+def borrado():
+    """Lo que se llevaría borrar el mundo: para enseñarlo en el aviso antes de confirmar."""
+    _solo_local()
+    m = _mundo_o_404(request.args.get("id"))
+    return jsonify({"nombre": m["nombre"], "activo": bool(hexmapa.MUNDO and hexmapa.MUNDO["id"] == m["id"]),
+                    **mundos.resumen(hexmapa.PARTIDAS, m)})
+
+
+@bp.post("/borrar")
+def borrar():
+    """Quita un mundo: hay que escribir su nombre. La carpeta no se destruye: pasa a .trash dentro de la carpeta de trabajo."""
+    _solo_local()
+    d = request.get_json(silent=True) or {}
+    m = _mundo_o_404(d.get("id"))
+    if str(d.get("confirmar", "")).strip() != m["nombre"]:
+        return jsonify({"error": "hay que escribir el nombre del mundo para confirmar"}), 400
+    era_activo = bool(hexmapa.MUNDO and hexmapa.MUNDO["id"] == m["id"])
+    try:
+        destino = mundos.borrar(hexmapa.PARTIDAS, m)
+    except (ValueError, OSError) as e:
+        return jsonify({"error": f"no se pudo mover la carpeta: {e}"}), 500
+    if era_activo:
+        siguiente = mundos.activo(hexmapa.PARTIDAS)
+        if siguiente:
+            _activar(siguiente)
+        else:
+            hexmapa.usar_mundo(None)
+    return jsonify({"ok": True, "guardado_en": str(destino), "activo": hexmapa.MUNDO["id"] if hexmapa.MUNDO else None})
+
+
+@bp.post("/adoptar")
+def adoptar():
+    """Convierte en mundo una carpeta que lo parecía pero no tenía MUNDO.md (ver mundos.avisos)."""
+    d = request.get_json(silent=True) or {}
+    try:
+        m = mundos.adoptar(hexmapa.PARTIDAS, str(d.get("id", "")), str(d.get("sistema") or mundos.SISTEMA_DEFECTO))
+    except (ValueError, OSError) as e:
+        return jsonify({"error": str(e)}), 400
+    return jsonify({"ok": True, "mundo": _vista(m)}), 201
 
 
 @bp.post("/nuevo")
