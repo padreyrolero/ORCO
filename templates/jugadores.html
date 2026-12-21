@@ -1,12 +1,14 @@
 <!doctype html>
-<html lang="es">
+<html lang="es" data-modo="{{ orco_modo }}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>O.R.C.O. · Conectar jugadores</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/orco.css') }}">
   <style>
     * { box-sizing: border-box; }
     html, body { margin: 0; min-height: 100%; }
+    body { padding-top: var(--barra); }
     body { font-family: Georgia, "Times New Roman", serif; color: #f1e4bd; background: #0b0806;
            background-image: linear-gradient(rgba(8, 6, 4, .82), rgba(8, 6, 4, .94)), url("{{ url_for('static', filename='intro/orco-intro-poster.jpg') }}");
            background-size: cover; background-position: center; background-attachment: fixed; }
@@ -33,6 +35,12 @@
     button:hover, a.boton:hover { background: rgba(195, 59, 36, .55); }
     button.fuerte { background: #c33b24; border-color: #c33b24; color: #fff; font-weight: 700; }
     button.fuerte:hover { background: #d9482e; }
+    .internet { max-width: 720px; margin: 0 auto 1.4rem; padding: .9rem 1.1rem; border: 1px solid #6b4a2a; border-radius: 6px; background: rgba(22, 15, 10, .86);
+                display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; line-height: 1.4; }
+    .internet.abierto { border-color: #c33b24; }
+    .internet .texto { flex: 1 1 260px; font-size: .92rem; color: #e0d2a8; }
+    .internet .texto b { color: #f1e4bd; }
+    .internet select { font: inherit; font-size: .92rem; padding: 7px 8px; border-radius: 4px; background: rgba(0, 0, 0, .35); color: #f1e4bd; border: 1px solid rgba(241, 228, 189, .35); }
     .aviso { max-width: 720px; margin: 0 auto 1.4rem; padding: .9rem 1.1rem; border: 1px solid #c33b24; border-radius: 6px; background: rgba(60, 14, 8, .6);
              line-height: 1.45; text-align: left; }
     .aviso code, .ayuda code { font-family: ui-monospace, Menlo, Consolas, monospace; color: #ffb08a; }
@@ -45,12 +53,13 @@
   </style>
 </head>
 <body>
+{% set orco_activo = "jugadores" %}{% include "layout/orco_barra.html" %}
 <header>
   <h1>Conectar jugadores</h1>
   <p class="sub">Con el móvil en la <b>misma Wi-Fi</b> que este ordenador, cada jugador escanea su código con la cámara. No hace falta internet.</p>
 </header>
 <main>
-  {% if not ips %}
+  {% if not redes %}
   <div class="aviso"><b>No encuentro ninguna red.</b> Conecta este ordenador a la Wi-Fi de la mesa (vale la de un móvil compartiendo datos)
     y pulsa <b>Buscar de nuevo</b>. Los jugadores tienen que estar en esa misma red.</div>
   {% elif not qr %}
@@ -58,24 +67,46 @@
     teniendo internet, o ejecuta <code>install.sh</code>. Mientras tanto, los jugadores pueden escribir la dirección de cada tarjeta.</div>
   {% endif %}
 
-  {% if ips|length > 1 %}
+  {% if not por_funnel %}
+  <section class="internet{{ ' abierto' if internet.activo else '' }}" id="internet">
+    {% if not internet.disponible %}
+    <div class="texto"><b>🌐 Jugar desde internet, sin Tailscale en el móvil:</b> no disponible. <small>{{ internet.motivo }}</small></div>
+    {% elif internet.activo %}
+    <div class="texto"><b>🌐 Abierto a internet.</b> Cualquiera con este enlace puede entrar; no hay contraseña.<br>
+      <span class="url">{{ internet.url }}</span>
+      {% if internet.hasta %}<br><small>Se cierra solo a las <span id="hasta" data-t="{{ internet.hasta }}"></span>.</small>{% endif %}</div>
+    <button type="button" data-copiar-internet>Copiar enlace</button>
+    <button type="button" class="fuerte" data-internet="cerrar">Cerrar</button>
+    {% else %}
+    <div class="texto"><b>🌐 Jugar desde internet, sin Tailscale en el móvil.</b> Abre un enlace público a esta mesa; ciérralo al acabar.</div>
+    <select id="horas" aria-label="Cierre automático">
+      <option value="2">Se cierra a las 2 h</option>
+      <option value="6">Se cierra a las 6 h</option>
+      <option value="0">Hasta que lo cierre yo</option>
+    </select>
+    <button type="button" class="fuerte" data-internet="abrir">Abrir a internet</button>
+    {% endif %}
+  </section>
+  {% endif %}
+
+  {% if redes|length > 1 %}
   <div class="redes" role="group" aria-label="Red por la que entran los jugadores">
-    {% for d in ips %}
+    {% for d in redes %}
     <button type="button" data-ip="{{ d.ip }}" aria-pressed="{{ 'true' if loop.first else 'false' }}">
-      <small>{{ 'Tailscale · fuera de casa' if d.tipo == 'tailscale' else 'Red local' }}</small>{{ d.ip }}
+      <small>{{ {'tailscale': 'Tailscale · fuera de casa', 'internet': 'Internet · sin Tailscale'}.get(d.tipo, 'Red local') }}</small>{{ d.nombre or d.ip }}
     </button>
     {% endfor %}
   </div>
   {% endif %}
 
-  {% if ips %}
+  {% if redes %}
   <div class="rejilla">
     {% for clave, d in destinos.items() %}
     <section class="tarjeta{{ ' principal' if loop.first else '' }}" data-destino="{{ clave }}">
       <h2>{{ d.nombre }}</h2>
       <p>{{ d.para }}</p>
-      {% if qr %}<img class="qr" alt="Código QR de {{ d.nombre }}" src="{{ url_for('red.qr_svg', destino=clave, ip=ips[0].ip) }}">{% endif %}
-      <div class="url">http://{{ ips[0].ip }}:{{ puerto }}<wbr>{{ d.ruta }}</div>
+      {% if qr %}<img class="qr" alt="Código QR de {{ d.nombre }}" src="{{ url_for('red.qr_svg', destino=clave, ip=redes[0].ip) }}">{% endif %}
+      <div class="url">{{ redes[0].base }}<wbr>{{ d.ruta }}</div>
       <div class="acciones">
         {% if clave != 'pantalla' and qr %}<button type="button" class="fuerte" data-proyectar title="Muestra este código en la pantalla de la mesa para que lo escaneen todos">Proyectar en la pantalla</button>{% endif %}
         <button type="button" data-copiar>Copiar dirección</button>
@@ -105,17 +136,18 @@
 </main>
 <script>
 (() => {
-  const puerto = {{ puerto|tojson }}, destinos = {{ destinos|tojson }};
-  let ip = {{ (ips[0].ip if ips else '')|tojson }};
+  const bases = {{ bases|tojson }};
+  const destinos = {{ destinos|tojson }};
+  let ip = {{ (redes[0].ip if redes else '')|tojson }};
   const estado = texto => { const e = document.getElementById("estado"); e.textContent = texto; clearTimeout(estado.t); estado.t = setTimeout(() => e.textContent = "", 4000); };
   const qr = clave => `{{ url_for('red.qr_svg') }}?destino=${clave}&ip=${encodeURIComponent(ip)}`;
-  const url = clave => `http://${ip}:${puerto}${destinos[clave].ruta}`;
+  const url = clave => bases[ip] + destinos[clave].ruta;
 
   function pintar() {
     document.querySelectorAll(".tarjeta").forEach(t => {
       const clave = t.dataset.destino, img = t.querySelector(".qr");
       if (img) img.src = qr(clave);
-      const u = t.querySelector(".url"); u.replaceChildren(url(clave).replace(destinos[clave].ruta, ""), document.createElement("wbr"), destinos[clave].ruta);
+      const u = t.querySelector(".url"); u.replaceChildren(bases[ip], document.createElement("wbr"), destinos[clave].ruta);
     });
   }
   document.querySelectorAll(".redes button").forEach(b => b.onclick = () => {
@@ -128,6 +160,22 @@
     try { await navigator.clipboard.writeText(texto); estado("Dirección copiada"); }
     catch { estado(texto); }                                  // sin https el portapapeles puede no estar: se enseña para copiarla a mano
   });
+  const hasta = document.getElementById("hasta");
+  if (hasta) hasta.textContent = new Date(hasta.dataset.t * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  document.querySelectorAll("[data-internet]").forEach(b => b.onclick = async () => {
+    const accion = b.dataset.internet, horas = Number(document.getElementById("horas")?.value || 0);
+    b.disabled = true; estado(accion === "abrir" ? "Abriendo…" : "Cerrando…");
+    try {
+      const r = await fetch("/api/red/internet", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ accion, horas }) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(d.mensaje || r.status);
+      location.reload();
+    } catch (e) { b.disabled = false; estado("No se pudo: " + e.message); }
+  });
+  document.querySelectorAll("[data-copiar-internet]").forEach(b => b.onclick = async () => {
+    const texto = bases.internet;
+    try { await navigator.clipboard.writeText(texto); estado("Enlace copiado"); } catch { estado(texto); }
+  });
   document.querySelectorAll("[data-proyectar]").forEach(b => b.onclick = async () => {
     const clave = b.closest(".tarjeta").dataset.destino;
     try {
@@ -138,5 +186,8 @@
   });
 })();
 </script>
+<script src="{{ url_for('static', filename='js/orco-iconos.js') }}"></script>
+<script>orcoPintarIconos(document.querySelector(".orco-barra"));</script>
+<script src="{{ url_for('static', filename='js/orco-tema.js') }}"></script>
 </body>
 </html>

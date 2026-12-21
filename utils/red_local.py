@@ -13,6 +13,8 @@ import platform
 import re
 import socket
 import subprocess
+import threading
+import time
 
 TAILSCALE = ipaddress.ip_network("100.64.0.0/10")
 
@@ -126,3 +128,82 @@ def ips_locales() -> list[dict]:
     if tailscale and (nombre := nombre_tailscale()):              # una sola entrada de Tailscale, con su nombre
         tailscale = [{"ip": nombre, "tipo": "tailscale", "ip_numerica": tailscale[0]["ip"]}]
     return locales + tailscale
+
+
+# --- Abrir la mesa a internet con Tailscale Funnel (para jugadores sin Tailscale) -----------------------------------
+# Funnel solo admite los puertos HTTPS 443, 8443 y 10000. Es opcional: sin la orden «tailscale» (o sin Funnel activado en
+# la cuenta) el panel de /jugadores dice que no está disponible y todo lo demás sigue igual.
+FUNNEL_PUERTO = int(os.environ.get("ORCO_FUNNEL_PUERTO", "8443"))
+_cierre = {"timer": None, "hasta": None}                          # cierre automático (en memoria: se pierde si se reinicia O.R.C.O.)
+
+
+def _tailscale(*args: str, timeout: int = 20):
+    """Ejecuta «tailscale <args>»; None si no hay ninguna orden instalada."""
+    for orden in TAILSCALE_CLI:
+        try:
+            return subprocess.run([orden, *args], capture_output=True, text=True, timeout=timeout)
+        except FileNotFoundError:
+            continue
+        except (OSError, subprocess.SubprocessError) as e:
+            return subprocess.CompletedProcess(args, 1, "", str(e))
+    return None
+
+
+def _proxy_del_funnel(nombre: str) -> tuple[bool, str | None]:
+    """(abierto a internet, a dónde apunta) para nuestro puerto HTTPS de Funnel."""
+    r = _tailscale("serve", "status", "--json", timeout=5)
+    try:
+        datos = json.loads(r.stdout) if r and r.returncode == 0 and r.stdout.strip() else {}
+    except ValueError:
+        datos = {}
+    clave = f"{nombre}:{FUNNEL_PUERTO}"
+    destino = (((datos.get("Web") or {}).get(clave) or {}).get("Handlers") or {}).get("/", {}).get("Proxy")
+    return bool((datos.get("AllowFunnel") or {}).get(clave)), destino
+
+
+def funnel_estado(puerto_local: str) -> dict:
+    """{"disponible", "activo", "url", "hasta", "motivo"}: si esta instancia (puerto_local) está abierta a internet."""
+    nombre = nombre_tailscale()
+    if not nombre:
+        return {"disponible": False, "activo": False, "motivo": "Tailscale no está instalado o no está conectado en este ordenador."}
+    abierto, destino = _proxy_del_funnel(nombre)
+    propio = destino in (f"http://127.0.0.1:{puerto_local}", f"http://localhost:{puerto_local}")
+    if destino and not propio:
+        return {"disponible": False, "activo": False, "motivo": f"El puerto {FUNNEL_PUERTO} de Funnel ya lo usa otra cosa ({destino})."}
+    return {"disponible": True, "activo": bool(abierto and propio), "url": f"https://{nombre}:{FUNNEL_PUERTO}",
+            "hasta": _cierre["hasta"] if abierto and propio else None}
+
+
+def _cancelar_cierre() -> None:
+    if _cierre["timer"]:
+        _cierre["timer"].cancel()
+    _cierre["timer"] = _cierre["hasta"] = None
+
+
+def funnel_cerrar(puerto_local: str) -> tuple[bool, str]:
+    """Cierra el Funnel, solo si apunta a esta instancia (no toca el de otras cosas)."""
+    est = funnel_estado(puerto_local)
+    if not est["disponible"]:
+        return False, est["motivo"]
+    _cancelar_cierre()
+    if not est["activo"]:
+        return True, "Ya estaba cerrado."
+    r = _tailscale("funnel", f"--https={FUNNEL_PUERTO}", "off")
+    return (r is not None and r.returncode == 0), ("Cerrado." if r and r.returncode == 0 else ((r.stderr or r.stdout).strip() if r else "No encuentro tailscale."))
+
+
+def funnel_abrir(puerto_local: str, horas: float = 0) -> tuple[bool, str]:
+    """Abre el Funnel hacia esta instancia. horas > 0: se cierra solo pasado ese tiempo."""
+    est = funnel_estado(puerto_local)
+    if not est["disponible"]:
+        return False, est["motivo"]
+    r = _tailscale("funnel", "--bg", f"--https={FUNNEL_PUERTO}", f"http://127.0.0.1:{puerto_local}", timeout=25)
+    if r is None or r.returncode != 0:
+        return False, ((r.stderr or r.stdout).strip() if r else "No encuentro tailscale.") or "Tailscale no pudo abrir Funnel."
+    _cancelar_cierre()
+    if horas and horas > 0:
+        t = threading.Timer(horas * 3600, funnel_cerrar, args=(puerto_local,))
+        t.daemon = True
+        t.start()
+        _cierre["timer"], _cierre["hasta"] = t, int(time.time() + horas * 3600)
+    return True, "Abierto."

@@ -9,7 +9,7 @@ a su gestor HTTP y devuelve lo que conteste. Su página usa rutas relativas, as�
 import io
 import json
 
-from flask import Blueprint, Response, redirect, request
+from flask import render_template, Blueprint, Response, redirect, request
 
 from modulos.hexmapa import servidor as hexmapa
 
@@ -44,4 +44,6 @@ def pasar(resto):
     p = _Peticion(request.method, ruta, cuerpo, {"Content-Length": str(len(cuerpo))})
     (p.do_POST if request.method == "POST" else p.do_GET)()
     codigo, datos, tipo = p.respuesta or (500, b'{"error": "sin respuesta"}', "application/json")
+    if codigo == 200 and tipo.startswith("text/html"):                 # la página del Mapa lleva la barra común de O.R.C.O.
+        datos = datos.replace(b"<!--ORCO_BARRA-->", render_template("layout/orco_barra.html", orco_activo="mapa").encode())
     return Response(datos, status=codigo, content_type=tipo, headers={"Cache-Control": "no-store"})

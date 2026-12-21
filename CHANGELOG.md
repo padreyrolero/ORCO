@@ -1,5 +1,26 @@
 # Changelog de O.R.C.O.
 
+## [2.24] — 2026-12-21 — La misma barra en todas las pantallas y abrir la mesa a internet
+
+### Contexto
+Pruebas desde una tablet y desde móviles sin Tailscale: no se encontraban los botones de cada parte y hacía falta una forma sencilla de dejar entrar a jugadores desde fuera de casa.
+
+### Añadido
+- **Abrir la mesa a internet desde «Jugadores».** Un panel con **Abrir a internet / Cerrar** (con cierre automático a las 2 h, a las 6 h o a mano) usa Tailscale Funnel para dar un enlace `https` al que puede entrar cualquiera con su móvil, **sin instalar Tailscale**. Con el túnel abierto, ese enlace sale como tercera opción de los códigos QR («Internet · sin Tailscale»). Solo se puede abrir o cerrar desde la Wi-Fi de casa o desde Tailscale, nunca desde el propio enlace público. Si no hay Tailscale o el puerto está ocupado, el panel lo dice y todo lo demás sigue igual. Aviso: el enlace público no tiene contraseña; ábrelo solo mientras juegas. El puerto se puede cambiar con `ORCO_FUNNEL_PUERTO` (por defecto 8443).
+- Icono del mundo en la barra común.
+
+### Cambiado
+- **La misma barra arriba en todas las pantallas:** Mesa, Campaña, Mapa, Pantalla, Sistema, Jugadores y el mundo activo (que lleva a Mundos), siempre en ese orden y con los mismos iconos. El selector de tema (claro, oscuro, automático, tomo antiguo) está también ahí.
+- **Mesa:** desaparece su menú propio y los enlaces repetidos. La cabecera y los tres paneles se reparten la altura de la pantalla en vez de desbordarse.
+- **Mapa:** antes no tenía ningún enlace para salir; ahora lleva la barra y sus herramientas quedan debajo. La pantalla de jugadores del mapa no la lleva.
+- En pantallas de menos de 1100 px la barra muestra solo los iconos (la página actual conserva su nombre).
+
+### Corregido
+- **Tablet:** el panel derecho de la Mesa (bestiario, conjuros, reglas…) no se deslizaba con el dedo porque la lista se aplastaba a unos 70 px. Ahora el panel y la lista se mueven.
+
+### Ficheros modificados
+- `routes/red.py`, `utils/red_local.py`, `routes/mapa.py`, `modulos/hexmapa/static/index.html`, `templates/jugadores.html`, `templates/mundos.html`, `templates/master.html`, `templates/campana.html`, `templates/sistema.html`, `templates/layout/orco_barra.html`, `static/css/orco.css`, `static/css/master.css`, `static/js/orco-iconos.js`, `version.py`, `CHANGELOG.md`
+
 ## [2.23] — 2026-12-20 — Cada mundo, su partida; el móvil del jugador, más completo
 
 ### Contexto

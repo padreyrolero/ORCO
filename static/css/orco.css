@@ -31,7 +31,7 @@ html[data-modo="oscuro"]{
 
 .i{width:16px;height:16px;flex:none}
 /* barra común de O.R.C.O.: marca, módulos y estado */
-.orco-barra{position:fixed;top:0;left:0;right:0;height:var(--barra);display:flex;align-items:stretch;background:var(--hoja);border-bottom:1px solid var(--regla);z-index:20;font:14px/1.2 var(--f);color:var(--tinta)}
+.orco-barra{box-sizing:border-box;margin:0;padding:0;position:fixed;top:0;left:0;right:0;height:var(--barra);display:flex;align-items:stretch;background:var(--hoja);border-bottom:1px solid var(--regla);z-index:20;font:14px/1.2 var(--f);color:var(--tinta)}
 .orco-barra .marca{display:flex;align-items:center;gap:9px;padding:0 16px;border-right:1px solid var(--regla);text-decoration:none;color:var(--tinta)}
 .orco-barra .marca .i{width:22px;height:22px;color:var(--form)}
 .orco-barra .marca b{font-weight:800;letter-spacing:.14em;font-size:15px}
@@ -44,3 +44,11 @@ html[data-modo="oscuro"]{
 .orco-barra .estado{display:flex;flex-direction:column;justify-content:center;padding:0 16px;border-left:1px solid var(--regla2);font-size:13px}
 .orco-barra .estado span{font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--form);font-weight:600}
 .orco-barra .estado.error b{color:var(--rojo)}
+
+/* pantallas estrechas: solo los iconos (la página actual conserva su nombre) */
+@media (max-width:1100px){
+  .orco-barra nav a{padding:0 12px}
+  .orco-barra nav a:not([aria-current=page]) span{display:none}
+  .orco-barra .marca small,.orco-barra #orcoEstadoC{display:none}
+}
+.orco-barra select{font:inherit;font-size:13.5px;color:var(--tinta);background:var(--blanco);border:1px solid var(--regla);border-radius:0;padding:4px 6px}

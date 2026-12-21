@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='css/campana.css') }}">
 </head>
 <body>
-{% set orco_activo = "campana" %}{% include "layout/orco_barra.html" %}
+{% set orco_activo = "campana" %}{% set orco_estado = true %}{% include "layout/orco_barra.html" %}
 
 <aside id="lado" aria-label="Notas de la campaña">
   <div class="buscar"><i data-i="search"></i><input id="buscar" type="search" placeholder="Buscar notas y texto…" autocomplete="off"></div>

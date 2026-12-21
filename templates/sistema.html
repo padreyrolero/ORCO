@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='css/sistema.css') }}">
 </head>
 <body data-editor="{{ modo }}" data-ref="{{ ref }}">
-{% set orco_activo = "sistema" %}{% include "layout/orco_barra.html" %}
+{% set orco_activo = "sistema" %}{% set orco_estado = true %}{% include "layout/orco_barra.html" %}
 
 <aside id="secciones" aria-label="Partes del sistema">
   {% if modo == "mundo" %}<div class="cab"><span>Sistema de <b>{{ mundo.nombre if mundo else "—" }}</b></span></div>

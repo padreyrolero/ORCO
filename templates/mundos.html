@@ -1,12 +1,14 @@
 <!doctype html>
-<html lang="es">
+<html lang="es" data-modo="{{ orco_modo }}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>O.R.C.O. · Mundos</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/orco.css') }}">
   <style>
     * { box-sizing: border-box; }
     html, body { margin: 0; min-height: 100%; }
+    body { padding-top: var(--barra); }
     body { font-family: Georgia, "Times New Roman", serif; color: #f1e4bd; background: #0b0806;
            background-image: linear-gradient(rgba(8, 6, 4, .78), rgba(8, 6, 4, .92)), url("{{ url_for('static', filename='intro/orco-intro-poster.jpg') }}");
            background-size: cover; background-position: center; background-attachment: fixed; }
@@ -62,6 +64,7 @@
   </style>
 </head>
 <body>
+{% set orco_activo = "mundos" %}{% include "layout/orco_barra.html" %}
   <header>
     <h1>O<i>.</i>R<i>.</i>C<i>.</i>O</h1>
     <p class="sub">Organizador Rolero de Campañas OSR</p>
@@ -235,5 +238,8 @@
   cargar();
 })();
 </script>
+<script src="{{ url_for('static', filename='js/orco-iconos.js') }}"></script>
+<script>orcoPintarIconos(document.querySelector(".orco-barra"));</script>
+<script src="{{ url_for('static', filename='js/orco-tema.js') }}"></script>
 </body>
 </html>

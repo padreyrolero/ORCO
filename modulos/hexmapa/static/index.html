@@ -23,6 +23,7 @@ window.addEventListener("error", function (e) {
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..800&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="/static/css/orco.css">
 <style>
 /* Hoja de exploración: formulario técnico. Papel frío, tinta grafito, mobiliario del formulario en verde de «tinta de exclusión», un bermellón para selección y acción. Reglas de 1 px, esquinas rectas. */
 :root{
@@ -31,7 +32,7 @@ window.addEventListener("error", function (e) {
   --rojo:#C33B24; --rojo2:#A32F1B; --ok:#2E6B57;
   --sombra:0 8px 24px -6px rgba(26,29,32,.22), 0 2px 6px -2px rgba(26,29,32,.12);
   --f:"Archivo", "Helvetica Neue", Arial, sans-serif;
-  --barra:46px; --rail:50px;
+  --cabeza:calc(var(--barra) * 2); --rail:50px;
   color-scheme:light;
 }
 /* hoja de exploración de noche (mismas variables que orco.css): modo oscuro, o automático con el sistema en oscuro */
@@ -69,14 +70,14 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
 kbd{font:600 10.5px/1 var(--f);font-stretch:88%;color:var(--form);letter-spacing:.04em}
 
 /* ── banda de cabecera: una fila de casillas del formulario */
-header{position:fixed;top:0;left:0;right:0;height:var(--barra);display:flex;align-items:stretch;background:var(--hoja);border-bottom:1px solid var(--regla);z-index:5}
+header{position:fixed;top:var(--barra);left:0;right:0;height:var(--barra);display:flex;align-items:stretch;background:var(--hoja);border-bottom:1px solid var(--regla);z-index:5}
 header .celda{display:flex;flex-direction:column;justify-content:center;gap:1px;padding:0 14px;border-right:1px solid var(--regla2);flex:none;min-width:0}
 header .celda > .lbl{font-size:10.5px}
 .marca{flex-direction:row!important;align-items:center;gap:10px!important;padding:0 16px 0 14px!important;border-right:1px solid var(--regla)!important}
 .marca b{font:800 15px/1 var(--f);font-stretch:118%;letter-spacing:.16em}
 .marca span{font:600 10.5px/1.15 var(--f);font-stretch:88%;letter-spacing:.12em;text-transform:uppercase;color:var(--form)}
 .marca svg{width:22px;height:22px}
-#selMapa,#selTema{border:0;background:transparent;padding:0;margin-left:-2px;font-weight:600;font-size:14px;width:auto;field-sizing:content;max-width:260px;cursor:pointer;appearance:none;-webkit-appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--form) 50%),linear-gradient(135deg,var(--form) 50%,transparent 50%);background-position:right 2px top 55%,right -3px top 55%;background-size:5px 5px;background-repeat:no-repeat;padding-right:14px}
+#selMapa{border:0;background:transparent;padding:0;margin-left:-2px;font-weight:600;font-size:14px;width:auto;field-sizing:content;max-width:260px;cursor:pointer;appearance:none;-webkit-appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--form) 50%),linear-gradient(135deg,var(--form) 50%,transparent 50%);background-position:right 2px top 55%,right -3px top 55%;background-size:5px 5px;background-repeat:no-repeat;padding-right:14px}
 #miga{display:flex;align-items:center;gap:2px;font-weight:600;white-space:nowrap;overflow:hidden}
 #miga button{padding:0 3px;color:var(--tenue)} #miga button:hover{color:var(--tinta);text-decoration:underline;text-underline-offset:3px}
 #miga b{padding:0 3px} #miga .sep{color:var(--regla);padding:0 1px}
@@ -105,7 +106,7 @@ header .hueco{display:none}
 #estado.error{color:var(--rojo);font-weight:700}
 
 /* ── raíl de herramientas */
-nav#herr{position:fixed;left:10px;top:calc(var(--barra) + 10px);width:var(--rail);display:flex;flex-direction:column;background:var(--hoja);border:1px solid var(--regla);z-index:4;box-shadow:var(--sombra)}
+nav#herr{position:fixed;left:10px;top:calc(var(--cabeza) + 10px);width:var(--rail);display:flex;flex-direction:column;background:var(--hoja);border:1px solid var(--regla);z-index:4;box-shadow:var(--sombra)}
 nav#herr button{position:relative;height:44px;display:grid;place-items:center;border-bottom:1px solid var(--regla2);color:var(--tinta)}
 nav#herr button:last-child{border-bottom:0}
 nav#herr button svg.i{width:19px;height:19px}
@@ -118,7 +119,7 @@ nav#herr .tt{position:absolute;left:calc(100% + 8px);top:50%;transform:translate
 nav#herr button:hover .tt{opacity:1;transition-delay:.35s}
 
 /* ── paleta (terreno, iconos, tipo de trazo) */
-#paleta{position:fixed;left:calc(var(--rail) + 18px);top:calc(var(--barra) + 10px);display:none;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));width:min(520px,calc(100vw - 90px));max-height:calc(100vh - var(--barra) - 30px);overflow:auto;background:var(--hoja);border:1px solid var(--regla);z-index:6;box-shadow:var(--sombra)}
+#paleta{position:fixed;left:calc(var(--rail) + 18px);top:calc(var(--cabeza) + 10px);display:none;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));width:min(520px,calc(100vw - 90px));max-height:calc(100vh - var(--cabeza) - 30px);overflow:auto;background:var(--hoja);border:1px solid var(--regla);z-index:6;box-shadow:var(--sombra)}
 #paleta.ver{display:grid}
 #paleta .grupo{grid-column:1/-1;padding:9px 10px 5px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--form);border-bottom:1px solid var(--regla2)}
 #paleta button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 4px 7px;font-size:12.5px;font-weight:500;color:var(--tinta);border-right:1px solid var(--regla2);border-bottom:1px solid var(--regla2);text-align:center;line-height:1.15}
@@ -148,7 +149,7 @@ nav#herr button:hover .tt{opacity:1;transition-delay:.35s}
 #menu .peligro:hover{background:var(--rojo);color:#fff}
 
 /* ── leyenda de escala */
-#leyenda{position:fixed;left:calc(var(--rail) + 18px);bottom:12px;z-index:3;background:var(--hoja);border:1px solid var(--regla);box-shadow:var(--sombra);width:284px;max-height:calc(100vh - var(--barra) - 24px);overflow:auto}
+#leyenda{position:fixed;left:calc(var(--rail) + 18px);bottom:12px;z-index:3;background:var(--hoja);border:1px solid var(--regla);box-shadow:var(--sombra);width:284px;max-height:calc(100vh - var(--cabeza) - 24px);overflow:auto}
 #leyenda section + section{border-top:1px solid var(--regla)}
 #leyenda h3{display:flex;justify-content:space-between;align-items:center;margin:0;padding:6px 10.5px;cursor:pointer;border-bottom:1px solid var(--regla2)}
 #leyenda h3 span:first-child{font:600 10.5px/1.2 var(--f);font-stretch:88%;letter-spacing:.1em;text-transform:uppercase;color:var(--form)}
@@ -175,7 +176,7 @@ nav#herr button:hover .tt{opacity:1;transition-delay:.35s}
 #miga .sep{display:inline-grid;place-items:center}
 
 /* ── la ficha del hex: hoja de registro con campos numerados */
-aside#hex{position:fixed;right:10px;top:calc(var(--barra) + 10px);bottom:12px;width:min(400px,calc(100vw - 20px));overflow:auto;background:var(--hoja);border:1px solid var(--regla);z-index:4;display:none;box-shadow:var(--sombra)}
+aside#hex{position:fixed;right:10px;top:calc(var(--cabeza) + 10px);bottom:12px;width:min(400px,calc(100vw - 20px));overflow:auto;background:var(--hoja);border:1px solid var(--regla);z-index:4;display:none;box-shadow:var(--sombra)}
 aside#hex.ver{display:block;animation:hoja .22s cubic-bezier(.16,1,.3,1)}
 @keyframes hoja{from{transform:translateX(14px);opacity:0}to{transform:none;opacity:1}}
 .hcab{position:sticky;top:0;z-index:1;background:var(--hoja);display:grid;grid-template-columns:auto 1fr auto;align-items:stretch;border-bottom:1px solid var(--tinta)}
@@ -287,15 +288,18 @@ dialog .pie .fuerte:hover{background:var(--rojo2)}
   nav#herr button{width:42px;height:42px;border-bottom:0;border-right:1px solid var(--regla2)}
   nav#herr .sep{width:5px;height:auto;border-bottom:0;border-right:1px solid var(--regla2)}
   nav#herr .tt{display:none}
-  #paleta{left:8px;right:8px;width:auto;top:calc(var(--barra) + 8px);max-height:60vh}
+  #paleta{left:8px;right:8px;width:auto;top:calc(var(--cabeza) + 8px);max-height:60vh}
 }
 /* vista de jugadores: el mapa sin instrumental, para la TV */
 body.mesa nav#herr,body.mesa #lecturaC,body.mesa #estadoC,body.mesa .capas,body.mesa #paleta,body.mesa aside#hex{display:none!important}
 /* ── pantalla de jugadores (/jugadores): sigue al grupo, sin instrumental de máster */
+body.jugadores{--cabeza:var(--barra)}
+body.jugadores .orco-barra{display:none}
+body.jugadores header{top:0}
 body.jugadores #centrarJug{display:none}
 body.jugadores #mapaC,body.jugadores #globo,body.jugadores #menu,body.jugadores #verJug,body.jugadores label[for=verJug]{display:none!important}
 body.jugadores #leyenda{left:18px}
-#viaje{position:fixed;right:12px;top:calc(var(--barra) + 10px);z-index:6;width:min(380px,calc(100vw - 24px));max-height:calc(100vh - var(--barra) - 24px);overflow:auto;background:var(--hoja);border:1px solid var(--regla);box-shadow:var(--sombra)}
+#viaje{position:fixed;right:12px;top:calc(var(--cabeza) + 10px);z-index:6;width:min(380px,calc(100vw - 24px));max-height:calc(100vh - var(--cabeza) - 24px);overflow:auto;background:var(--hoja);border:1px solid var(--regla);box-shadow:var(--sombra)}
 #viaje[hidden]{display:none}
 #viaje h3{display:flex;align-items:center;justify-content:space-between;margin:0;padding:10px 12px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--form);border-bottom:1px solid var(--regla2)}
 #viaje .f{padding:10px 12px;border-bottom:1px solid var(--regla2);display:grid;gap:7px;font-size:13.5px}
@@ -320,7 +324,7 @@ body.jugadores #leyenda{left:18px}
 #vTiempo dd{margin:0}
 #vTiempo .vacio{color:var(--tenue);font-size:13px;margin:0}
 body.mesa #viaje{display:none!important}
-#navJug{position:fixed;left:18px;top:calc(var(--barra) + 14px);z-index:4;display:none;gap:8px}
+#navJug{position:fixed;left:18px;top:calc(var(--cabeza) + 14px);z-index:4;display:none;gap:8px}
 body.jugadores #navJug{display:flex}
 #navJug button{display:flex;align-items:center;gap:7px;padding:9px 14px;font-size:15px;font-weight:600;background:var(--hoja);color:var(--tinta);border:1px solid var(--regla);box-shadow:var(--sombra)}
 #navJug button svg{width:18px;height:18px}
@@ -337,9 +341,9 @@ body.jugadores #arte.hay{display:block}
 #arte .aqui::after{content:"";position:absolute;inset:-12px;border-radius:50%;border:2px solid var(--rojo);animation:latido 2.4s ease-out infinite}
 @keyframes latido{from{opacity:.9;transform:scale(.5)}to{opacity:0;transform:scale(1.6)}}
 @media (prefers-reduced-motion:reduce){#arte .aqui::after{animation:none;opacity:.5}}
-#arte.grande{inset:calc(var(--barra) + 14px) 18px 18px 18px;width:auto;cursor:zoom-out;display:flex;flex-direction:column;z-index:8}
+#arte.grande{inset:calc(var(--cabeza) + 14px) 18px 18px 18px;width:auto;cursor:zoom-out;display:flex;flex-direction:column;z-index:8}
 #arte.grande .marco{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
-#arte.grande .lienzoArte{width:min(100%, calc((100vh - var(--barra) - 32px - 40px) * var(--ar)))}
+#arte.grande .lienzoArte{width:min(100%, calc((100vh - var(--cabeza) - 32px - 40px) * var(--ar)))}
 @media (prefers-reduced-motion:reduce){ *{animation:none!important;transition:none!important} }
 .f label > span:has(#vDia){display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
 #vDia{width:68px}#vAnio{width:92px}#vMes{width:auto;flex:1;min-width:110px}
@@ -362,6 +366,10 @@ body.jugadores #arte.hay{display:block}
 </head>
 <body>
 <canvas id="lienzo"></canvas>
+<!--ORCO_BARRA-->
+<script src="/static/js/orco-iconos.js"></script>
+<script>var b = document.querySelector(".orco-barra"); if (b && window.orcoPintarIconos) orcoPintarIconos(b);</script>
+<script src="/static/js/orco-tema.js"></script>
 <header>
   <div class="celda marca"><i data-i="hexmapa"></i><div><b>HEXMAPA</b><br><span>…</span></div></div>
   <div class="celda" id="mapaC"><span class="lbl">Mapa</span><select id="selMapa" aria-label="Mapa"></select></div>
@@ -378,7 +386,6 @@ body.jugadores #arte.hay{display:block}
   </div>
   <div class="celda"><label class="chk" for="verJug" title="Tecla J"><input type="checkbox" id="verJug"> Vista de jugadores</label>
     <button class="chip" id="centrarJug" title="La pantalla de jugadores pasa a mostrar el mapa o la región que ves tú, con el mismo encuadre"><i data-i="crosshair"></i><span>Centrar jugadores</span></button></div>
-  <div class="celda" id="temaC"><span class="lbl">Tema</span><select id="selTema" aria-label="Tema" title="Tema de O.R.C.O. (el mismo en todas las páginas)"><option value="claro">Claro</option><option value="oscuro">Oscuro</option><option value="auto">Automático</option></select></div>
   <div class="celda" id="estadoC"><span class="lbl">Vault</span><span id="estado">Cargando…</span></div>
 </header>
 <div id="paleta" role="listbox" aria-label="Paleta"></div>
@@ -2456,22 +2463,10 @@ setInterval(async () => {
   if (pendientes.length || enviando || trazo || ruta || (F && F.sucia)) return;
   try { const j = await (await fetch("api/version")).json(); if (j.version > version + 1) { await cargar(true); estado("Actualizado con cambios de otro dispositivo u Obsidian"); } } catch {}
 }, JUGADORES ? 3000 : 8000);
-if (location.pathname.startsWith("/mapa")) {               // dentro de O.R.C.O.: la marca lleva a los demás módulos
-  const m = document.querySelector(".marca"); m.style.cursor = "pointer"; m.title = "O.R.C.O. · volver a Campaña";
-  m.querySelector("b").textContent = "O.R.C.O."; m.querySelector("span").textContent = "Mapa"; m.onclick = () => { location.href = "/campana"; };
-}
+if (location.pathname.startsWith("/mapa")) document.querySelector("header .marca b").textContent = "Mapa";   // dentro de O.R.C.O.: la barra común lleva a los demás módulos
 if (JUGADORES) { document.body.classList.add("jugadores", "mesa"); $("verJug").checked = true; document.title = "Jugadores"; }
 if (document.fonts) document.fonts.ready.then(redibujar);   // la foto no debe quedarse con la letra de reserva
 ajustar(); cargar().catch(e => estado("No se pudo cargar el mapa: " + e.message, true));
-// ───────────────────────────────── tema: el mismo de O.R.C.O. (cookie orco_tema); si se cambia aquí, cambia en todas las páginas
-(() => {
-  const leer = () => (document.cookie.match(/(?:^|;\s*)orco_tema=([^;]+)/) || [, "claro"])[1];
-  const aplicar = t => { const m = t === "oscuro" || t === "auto" ? t : "claro"; document.documentElement.dataset.modo = m; $("selTema").value = m; };
-  aplicar(leer());
-  $("selTema").onchange = () => { document.cookie = `orco_tema=${$("selTema").value}; path=/; max-age=31536000; SameSite=Lax`; aplicar($("selTema").value); };
-  const repasar = () => { if (document.visibilityState === "visible") aplicar(leer()); };   // cambiado en otra pestaña
-  document.addEventListener("visibilitychange", repasar); addEventListener("focus", repasar);
-})();
 </script>
 </body>
 </html>
