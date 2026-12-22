@@ -62,6 +62,13 @@
     .aviso-carpeta { max-width: 760px; margin: 0 0 .8rem; padding: .7rem 1rem; border: 1px solid #c33b24; border-radius: 6px; background: rgba(60, 14, 8, .6); display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; line-height: 1.4; }
     dialog.ancho { max-width: 640px; }
     dialog.grande { max-width: 860px; }
+    button.mini { padding: 2px 9px; font-size: .78rem; margin-left: 4px; vertical-align: middle; }
+    button.mini[hidden] { display: none; }
+    .carp { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-bottom: 1px solid #3a2a1a; cursor: pointer; background: none; border-left: 0; border-right: 0; border-top: 0; border-radius: 0; width: 100%; text-align: left; font-size: .9rem; }
+    .carp small { margin-left: auto; color: #d8a860; }
+    .carp.mundo small { color: #9fd39a; }
+    .rutaactual { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .85rem; color: #ffb08a; overflow-wrap: anywhere; margin: .3rem 0 .5rem; }
+    .barra { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: .5rem; }
     button.peligro { border-color: #8a2a1a; color: #ffb08a; }
     button.peligro:hover { background: #8a2a1a; color: #fff; }
     button.peligro.fuerte { background: #8a2a1a; border-color: #8a2a1a; color: #fff; }
@@ -95,10 +102,26 @@
 
   <main>
     <h2>Elige un mundo</h2>
-    <p class="ruta">Los mundos viven en <code id="raiz">…</code> · <a href="/sistemas" style="color:#ffb08a">Sistemas de juego</a> · <a href="/jugadores" style="color:#ffb08a">Conectar jugadores (códigos QR)</a></p>
+    <p class="ruta">Carpeta de trabajo: <code id="raiz">…</code>
+      <button type="button" class="mini" id="btnCarpeta" title="Elegir otra carpeta de trabajo">Cambiar…</button>
+      <button type="button" class="mini" id="btnCopiarRuta" title="Copiar la ruta para abrirla con tu editor de Markdown o tu gestor de archivos">Copiar ruta</button>
+      <button type="button" class="mini" id="btnAbrirCarpeta" title="Abrirla en el explorador de archivos de este ordenador" hidden>Abrir en el explorador</button>
+      · <a href="/sistemas" style="color:#ffb08a">Sistemas de juego</a> · <a href="/jugadores" style="color:#ffb08a">Conectar jugadores (códigos QR)</a></p>
     <div id="avisos"></div>
     <div id="rejilla" class="rejilla"></div>
   </main>
+
+  <dialog id="dlgCarpeta" class="grande">
+    <h3>Carpeta de trabajo</h3>
+    <p class="intro">Es la carpeta de la que cuelgan <b>todos tus mundos</b>. Puede ser una que ya tengas (por ejemplo la de tu Obsidian) o una nueva.
+      Se recuerda entre arranques. Los mundos son carpetas normales: puedes abrirlas con tu editor de Markdown, o copiarlas para pasárselas a alguien.</p>
+    <div class="rutaactual" id="carpetaRuta"></div>
+    <div class="barra" id="carpetaBarra"></div>
+    <div class="listado" id="carpetaLista"></div>
+    <div class="quees" id="carpetaInfo"></div>
+    <div class="error" id="carpetaError"></div>
+    <div class="pie"><button type="button" id="carpetaNo">Cancelar</button><button type="button" class="fuerte" id="carpetaSi">Usar esta carpeta</button></div>
+  </dialog>
 
   <dialog id="dlgArch" class="grande">
     <h3 id="archTitulo">Archivos</h3>
@@ -191,6 +214,7 @@
 
   function pintar() {
     $("raiz").textContent = datos.raiz;
+    $("btnAbrirCarpeta").hidden = !datos.puede_abrir;
     const rejilla = $("rejilla"); rejilla.replaceChildren();
     for (const m of datos.mundos) {
       const meta = [m.sin_mapa ? "sin mapa" : m.mapas + (m.mapas === 1 ? " mapa" : " mapas"), m.campanas + (m.campanas === 1 ? " campaña" : " campañas"), m.modificado ? "modificado " + hace(m.modificado) : ""].filter(Boolean).join(" · ");
@@ -266,6 +290,51 @@
         el("div", { className: "meta", textContent: MESES_DIA(c) })));
     }
   }
+  // ── elegir la carpeta de trabajo
+  let carpetaActual = null;
+  $("btnCopiarRuta").onclick = async () => {
+    try { await navigator.clipboard.writeText(datos.raiz); alert("Ruta copiada:\n" + datos.raiz); } catch { prompt("Copia la ruta:", datos.raiz); }
+  };
+  $("btnAbrirCarpeta").onclick = async () => {
+    try { await api("/api/mundos/carpeta/abrir", {}); } catch (e) { alert(e.message); }
+  };
+  async function explorarCarpeta(ruta) {
+    $("carpetaError").textContent = "";
+    try {
+      const r = await api("/api/mundos/carpeta/explorar" + (ruta ? "?ruta=" + encodeURIComponent(ruta) : ""));
+      carpetaActual = r;
+      $("carpetaRuta").textContent = r.ruta;
+      const barra = $("carpetaBarra"); barra.replaceChildren();
+      if (r.padre) barra.append(el("button", { textContent: "↑ Subir", onclick: () => explorarCarpeta(r.padre) }));
+      for (const x of r.raices) barra.append(el("button", { textContent: x.nombre, title: x.ruta, onclick: () => explorarCarpeta(x.ruta) }));
+      barra.append(el("button", { textContent: "＋ Carpeta nueva", onclick: async () => {
+        const nombre = prompt("Nombre de la carpeta nueva, dentro de:\n" + r.ruta);
+        if (!nombre) return;
+        try { const n = await api("/api/mundos/carpeta/crear", { ruta: r.ruta, nombre }); explorarCarpeta(n.ruta); }
+        catch (e) { $("carpetaError").textContent = e.message; }
+      } }));
+      const lista = $("carpetaLista"); lista.replaceChildren();
+      if (!r.carpetas.length) lista.append(el("p", { className: "vacio", textContent: "No hay subcarpetas aquí." }));
+      for (const c of r.carpetas) {
+        lista.append(el("button", { className: "carp" + (c.es_mundo ? " mundo" : ""), onclick: () => explorarCarpeta(c.ruta), disabled: !!c.sin_acceso },
+          "📁 " + c.nombre + "/",
+          el("small", { textContent: c.sin_acceso ? "sin acceso" : c.es_mundo ? "es un mundo" : c.mundos ? c.mundos + (c.mundos === 1 ? " mundo" : " mundos") : "" })));
+      }
+      $("carpetaInfo").textContent = r.es_mundo
+        ? "Esta carpeta es un mundo. Como carpeta de trabajo conviene elegir la que contiene los mundos, no un mundo."
+        : "Los mundos de esta carpeta salen en la pantalla de mundos. Si está vacía, podrás crear el primero.";
+      $("carpetaSi").disabled = !r.escribible;
+      if (!r.escribible) $("carpetaError").textContent = "No se puede escribir en esta carpeta.";
+    } catch (e) { $("carpetaError").textContent = e.message; }
+  }
+  $("btnCarpeta").onclick = async () => { $("dlgCarpeta").showModal(); await explorarCarpeta(datos.raiz); };
+  $("carpetaNo").onclick = () => $("dlgCarpeta").close();
+  $("carpetaSi").onclick = async () => {
+    $("carpetaSi").disabled = true;
+    try { await api("/api/mundos/carpeta/elegir", { ruta: carpetaActual.ruta }); $("dlgCarpeta").close(); await cargar(); }
+    catch (e) { $("carpetaError").textContent = e.message; $("carpetaSi").disabled = false; }
+  };
+
   // ── explorar la carpeta de un mundo
   const tam = n => n == null ? "" : n < 1024 ? n + " B" : n < 1048576 ? (n / 1024).toFixed(1) + " KB" : (n / 1048576).toFixed(1) + " MB";
   let mundoArch = null;
@@ -280,6 +349,10 @@
         acum += (acum ? "/" : "") + parte; const destino = acum;
         miga.append(el("button", { textContent: parte + "/", onclick: () => abrirArchivos(m, destino) }));
       }
+      miga.append(el("span", { style: "flex:1" }),
+        el("button", { className: "mini", textContent: "Copiar ruta", title: "Copia la ruta de la carpeta del mundo para abrirla con tu editor de Markdown o hacerle una copia",
+                       onclick: async () => { try { await navigator.clipboard.writeText(r.carpeta); } catch { prompt("Copia la ruta:", r.carpeta); } } }),
+        r.puede_abrir ? el("button", { className: "mini", textContent: "Abrir en el explorador", onclick: () => api("/api/mundos/carpeta/abrir", { id: m.id }).catch(e => alert(e.message)) }) : "");
       $("archQuees").textContent = r.explicacion || "Esta carpeta no tiene una función especial en O.R.C.O.";
       const lista = el("div", { className: "listado" });
       if (!r.entradas.length) lista.append(el("p", { className: "vacio", textContent: "Carpeta vacía." }));

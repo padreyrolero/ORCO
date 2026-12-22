@@ -1,5 +1,20 @@
 # Changelog de O.R.C.O.
 
+## [2.26] — 2026-12-22 — Elegir la carpeta de trabajo
+
+### Contexto
+Segundo paso de los mundos portables: poder decidir desde O.R.C.O. en qué carpeta viven tus mundos, sin tocar el `.env`, y tenerla a mano para abrirla con otro programa o pasársela a alguien.
+
+### Añadido
+- **Elegir la carpeta de trabajo** (la carpeta de la que cuelgan todos tus mundos) desde la pantalla de mundos: **Cambiar…** abre un explorador de carpetas del ordenador donde está instalado O.R.C.O., marca qué carpetas son mundos o contienen mundos, y permite crear una **Carpeta nueva**. La elegida **se recuerda entre arranques**; `ORCO_CAMPANAS` del `.env` queda solo como carpeta inicial.
+- **Copiar ruta**, de la carpeta de trabajo y de cada mundo, para abrirla con tu editor de Markdown (también Obsidian) o para pasársela a alguien.
+- **Abrir en el explorador**, cuando O.R.C.O. se usa en el propio ordenador.
+- Elegir y crear carpetas solo funciona desde tu red local o Tailscale, nunca entrando por el enlace público de internet.
+- `INSTALAR.md` explica la carpeta de trabajo.
+
+### Ficheros modificados
+- `utils/carpeta_trabajo.py` (nuevo), `config.py`, `routes/mundos.py`, `templates/mundos.html`, `modulos/hexmapa/servidor.py`, `INSTALAR.md`, `version.py`, `CHANGELOG.md`
+
 ## [2.25] — 2026-12-21 — Estructura del mundo: marca, avisos, explorador y borrado
 
 ### Contexto

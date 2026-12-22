@@ -1,5 +1,7 @@
 import os
 
+from utils import carpeta_trabajo as _carpeta_trabajo
+
 BASE_DIR = os.path.abspath(os.path.dirname(__file__))
 INSTANCE_DIR = os.path.join(BASE_DIR, "instance")
 
@@ -43,7 +45,8 @@ class Config:
     )
     BIBLIOTECA_URL      = os.environ.get("BIBLIOTECA_URL", "http://localhost:8765")
     # O.R.C.O.: carpeta de campañas (notas .md, compatible con Obsidian) y Hexmapa (módulo Mapa, de momento aparte)
-    ORCO_CAMPANAS       = os.environ.get("ORCO_CAMPANAS") or os.environ.get("VAULT_PARTIDAS") or os.path.join(BASE_DIR, "ejemplo", "Partidas")
+    # la carpeta elegida en la pantalla de mundos (se recuerda en instance/) manda; ORCO_CAMPANAS del .env es la inicial
+    ORCO_CAMPANAS       = str(_carpeta_trabajo.guardada() or "") or os.environ.get("ORCO_CAMPANAS") or os.environ.get("VAULT_PARTIDAS") or os.path.join(BASE_DIR, "ejemplo", "Partidas")
     HEXMAPA_URL         = os.environ.get("HEXMAPA_URL", "").rstrip("/")
     OLLAMA_URL          = "http://localhost:11434"
     OLLAMA_CHAT_MODEL   = "qwen2.5:7b-instruct-q4_K_M"

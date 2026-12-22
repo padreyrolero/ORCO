@@ -10,12 +10,14 @@
 El mundo activo es uno solo para todos los dispositivos conectados (Mesa, Mapa, pantalla de jugadores).
 """
 import json
+from pathlib import Path
 
-from flask import Blueprint, Response, abort, jsonify, render_template, request
+from flask import Blueprint, Response, abort, current_app, jsonify, render_template, request
 
 from database.services.system_state_service import get_active_system_id, set_active_system_id
 from systems import bestiario, cargador
 from systems.registry import get_system
+from utils import carpeta_trabajo
 from modulos.hexmapa import mundos, servidor as hexmapa
 
 bp = Blueprint("mundos", __name__, url_prefix="/api/mundos")
@@ -51,7 +53,7 @@ def _activar(m: dict) -> None:
 
 @bp.get("")
 def listar():
-    return jsonify({"activo": hexmapa.MUNDO["id"] if hexmapa.MUNDO else None, "raiz": str(hexmapa.PARTIDAS),
+    return jsonify({"activo": hexmapa.MUNDO["id"] if hexmapa.MUNDO else None, "raiz": str(hexmapa.PARTIDAS), "puede_abrir": _en_este_ordenador(),
                     "sistemas": mundos.sistemas(hexmapa.PARTIDAS), "biblioteca": cargador.entradas_biblioteca(hexmapa.PARTIDAS), "terrenos": hexmapa.TERRENOS, "avisos": mundos.avisos(hexmapa.PARTIDAS), "mundos": [_vista(m) for m in mundos.listar(hexmapa.PARTIDAS)]})
 
 
@@ -89,12 +91,74 @@ def _mundo_o_404(id_):
     return m
 
 
+def _en_este_ordenador() -> bool:
+    """¿La petición viene del propio ordenador del servidor, sin proxy de por medio? (solo entonces tiene sentido abrir su explorador de archivos)"""
+    if request.remote_addr not in ("127.0.0.1", "::1"):
+        return False
+    return not any(h.lower().startswith("tailscale-") or h.lower() in ("x-forwarded-for", "forwarded") for h in request.headers.keys())
+
+
+@bp.get("/carpeta/explorar")
+def carpeta_explorar():
+    """Explorador de carpetas del servidor para elegir la carpeta de trabajo. Solo desde la red local o Tailscale."""
+    _solo_local()
+    try:
+        return jsonify(carpeta_trabajo.subcarpetas(request.args.get("ruta") or hexmapa.PARTIDAS))
+    except (ValueError, OSError) as e:
+        return jsonify({"error": str(e)}), 400
+
+
+@bp.post("/carpeta/crear")
+def carpeta_crear():
+    _solo_local()
+    d = request.get_json(silent=True) or {}
+    try:
+        nueva = carpeta_trabajo.crear(d.get("ruta"), d.get("nombre"))
+    except (ValueError, OSError) as e:
+        return jsonify({"error": str(e)}), 400
+    return jsonify({"ok": True, "ruta": str(nueva)}), 201
+
+
+@bp.post("/carpeta/elegir")
+def carpeta_elegir():
+    """Cambia la carpeta de trabajo y la recuerda para los próximos arranques."""
+    _solo_local()
+    try:
+        ruta = carpeta_trabajo.comprobar((request.get_json(silent=True) or {}).get("ruta"))
+    except (ValueError, OSError) as e:
+        return jsonify({"error": str(e)}), 400
+    hexmapa.usar_carpeta(ruta)
+    current_app.config["ORCO_CAMPANAS"] = str(ruta)
+    carpeta_trabajo.guardar(ruta)
+    siguiente = mundos.activo(ruta)
+    if siguiente:
+        _activar(siguiente)
+    else:
+        hexmapa.usar_mundo(None)
+    return jsonify({"ok": True, "raiz": str(ruta), "mundos": len(mundos.listar(ruta))})
+
+
+@bp.post("/carpeta/abrir")
+def carpeta_abrir():
+    """Abre la carpeta de trabajo (o la de un mundo) en el explorador de archivos del ordenador: solo si el servidor es el propio ordenador."""
+    _solo_local()
+    if not _en_este_ordenador():
+        return jsonify({"error": "esto solo funciona abriendo O.R.C.O. en el propio ordenador donde está instalado"}), 403
+    id_ = (request.get_json(silent=True) or {}).get("id")
+    destino = Path(_mundo_o_404(id_)["ruta"]) if id_ else Path(hexmapa.PARTIDAS)
+    try:
+        carpeta_trabajo.abrir_en_sistema(destino)
+    except OSError as e:
+        return jsonify({"error": f"no se pudo abrir el explorador de archivos: {e}"}), 500
+    return jsonify({"ok": True})
+
+
 @bp.get("/explorar")
 def explorar():
     _solo_local()
     m = _mundo_o_404(request.args.get("id"))
     try:
-        return jsonify({"mundo": m["nombre"], **mundos.explorar(m, request.args.get("ruta", ""))})
+        return jsonify({"mundo": m["nombre"], "carpeta": str(m["ruta"]), "puede_abrir": _en_este_ordenador(), **mundos.explorar(m, request.args.get("ruta", ""))})
     except (ValueError, OSError) as e:
         return jsonify({"error": str(e)}), 400
 

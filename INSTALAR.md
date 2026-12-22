@@ -54,6 +54,11 @@ sus campañas; todos viven dentro de la carpeta madre (`ORCO_CAMPANAS` en `.env`
   Si una carpeta tiene varias de esas subcarpetas pero le falta el `MUNDO.md`, la pantalla de mundos te avisa y ofrece **Convertir en
   mundo** (le añade `MUNDO.md` y lo que falte). Una nota cualquiera dentro de `Bestiario/`, `PJ/` o `PNJ/` solo cuenta como ficha si su
   cabecera (frontmatter) tiene datos propios (`nombre`, `dg`, `ca`…); sin cabecera, o con solo etiquetas, se ignora.
+- **Carpeta de trabajo:** es la carpeta de la que cuelgan todos tus mundos. Arriba de la pantalla de mundos, **Cambiar…** abre un explorador de
+  carpetas del ordenador donde está instalado O.R.C.O. (con **Carpeta nueva** para estrenar una) y la elegida se recuerda entre arranques;
+  `ORCO_CAMPANAS` en `.env` solo es la carpeta inicial. **Copiar ruta** te da la ruta para abrirla con tu editor de Markdown (los mundos son
+  carpetas y ficheros normales, también compatibles con Obsidian) o para copiarla y pasársela a alguien; si abres O.R.C.O. en el propio ordenador,
+  **Abrir en el explorador** la abre directamente. Elegir carpeta solo se puede desde tu red local o Tailscale, no por internet.
 - **Archivos:** el botón **Archivos** de cada tarjeta enseña la carpeta del mundo con una explicación de cada cosa (qué es `MUNDO.md`,
   para qué sirve `Sistema/`, `Bestiario/`…) y deja leer los ficheros de texto. Solo se mira; para editar, usa O.R.C.O. u Obsidian.
 - **Borrar un mundo:** el botón **Borrar** avisa de lo que se quita (ficheros, fichas, campañas, mapa) y pide escribir el nombre del mundo.

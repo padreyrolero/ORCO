@@ -36,10 +36,14 @@ try:
 except ImportError:                 # arrancado suelto (python modulos/hexmapa/servidor.py)
     import mundos
 
-VERSION = "0.21"
+VERSION = "0.22"
 # En O.R.C.O. todo se configura en .env; sin .env, los datos de ejemplo del paquete (ejemplo/Partidas)
 _EJEMPLO = Path(__file__).resolve().parent.parent.parent / "ejemplo"
-PARTIDAS = Path(os.environ.get("ORCO_CAMPANAS") or os.environ.get("VAULT_PARTIDAS") or _EJEMPLO / "Partidas")   # campañas: carpetas con CAMPANA.md
+try:
+    from utils import carpeta_trabajo
+except ImportError:                                                                  # Hexmapa suelto: solo el .env
+    carpeta_trabajo = None
+PARTIDAS = Path((carpeta_trabajo.guardada() if carpeta_trabajo else None) or os.environ.get("ORCO_CAMPANAS") or os.environ.get("VAULT_PARTIDAS") or _EJEMPLO / "Partidas")   # campañas: carpetas con CAMPANA.md
 VAULT = Path(os.environ.get("HEXMAPA_VAULT") or PARTIDAS.parent)                     # para los enlaces obsidian://
 # Lo del mundo activo (usar_mundo() lo rellena): el JSON del mapa, las fichas, el mapa artístico, los encuentros y el diario de viaje
 MUNDO = DATOS = FICHAS = ARTE = ENCUENTROS = DIARIO = None
@@ -90,6 +94,14 @@ def usar_mundo(m):
         ENCUENTROS = base / "Encuentros"             # tablas de encuentros (Markdown con frontmatter hexmapa_terrenos)
         DIARIO = base / "Viajes/Diario de viaje.md"  # lo que pasa cada día de viaje
         cargar()
+
+
+def usar_carpeta(ruta) -> None:
+    """Cambia la carpeta de trabajo (la madre de los mundos) y se queda en el mundo activo de la nueva, o en ninguno."""
+    global PARTIDAS, VAULT
+    with cerrojo:
+        PARTIDAS = Path(ruta)
+        VAULT = Path(os.environ.get("HEXMAPA_VAULT") or PARTIDAS.parent)
 
 
 def mundo_inicial():
