@@ -26,6 +26,10 @@ en la tele para que lo escaneen todos.
 - Todos en la **misma Wi-Fi** que el ordenador; las redes de invitados suelen aislar los aparatos.
 - La primera vez, Windows y Mac preguntan si Python puede recibir conexiones: acepta. En Linux con `ufw`: `sudo ufw allow 5001/tcp`.
 - Con **Tailscale** también sale su dirección, para jugar desde fuera de casa.
+- **Jugar desde internet sin Tailscale:** en **Jugadores**, «Abrir a internet» da un enlace `https` (Tailscale Funnel) que no tiene
+  contraseña. Por ese enlace **solo** se llega a lo de los jugadores: su ficha, la iniciativa (sus PG y su estrés), el turno, el chat,
+  las tiradas, las peticiones al máster y la pantalla de jugadores. La Mesa, Campaña, Mapa, Ajustes, Mundos y el resto de lo del
+  máster quedan cerrados (las páginas llevan a la ficha y la API responde 403). Ciérralo al acabar la partida.
 
 ## Mundos
 
@@ -73,7 +77,7 @@ sus campañas; todos viven dentro de la carpeta madre (`ORCO_CAMPANAS` en `.env`
   desde la pestaña **🎲 Tablas**, que marca las ya usadas y las reinicia.
 - **Tablas, equipo y categorías de PNJ** son notas del mundo, así que viajan con él y se pueden editar también en Obsidian. En una tabla,
   cada entrada es una línea `- [ ] texto ^t3`: la `[x]` marca las ya usadas en mesa y el `^t3` es su identificador (no lo borres; las líneas
-  nuevas que escribas a mano lo reciben solas). Un mundo sin categorías de PNJ recibe las de ejemplo la primera vez que las pide. Si vienes
+  nuevas que escribas a mano lo reciben solas). Los PJ y PNJ son fichas `.md` de las carpetas `PJ/` y `PNJ/` del mundo: se crean desde la Mesa (**+ Nuevo**, **🎲 PNJ rápido**) o desde Campaña (sección **Personajes**, botón **+**), y son los mismos ficheros en todas partes (también en Obsidian). Si vienes
   de una versión anterior, lo que estuviera en la base de datos pasa una sola vez al primer mundo que abras.
 - **Carpeta de trabajo:** es la carpeta de la que cuelgan todos tus mundos. Arriba de la pantalla de mundos, **Cambiar…** abre un explorador de
   carpetas del ordenador donde está instalado O.R.C.O. (con **Carpeta nueva** para estrenar una) y la elegida se recuerda entre arranques;
@@ -107,6 +111,14 @@ sus campañas; todos viven dentro de la carpeta madre (`ORCO_CAMPANAS` en `.env`
   `/api/mundos/bestiario-foundry.json`.
   Los PNJ que guardas desde el generador de la Mesa también son fichas, en `PNJ/`.
 - El módulo Campaña (las notas) trabaja sobre la carpeta del mundo activo.
+- **Campaña, panel izquierdo:** arriba, **Personajes** con los PJ y PNJ del mundo (y **+** para crear uno, ya como ficha de su sistema); debajo, el árbol de la carpeta del mundo, carpetas vacías incluidas, con `Sistema/` al final como configuración.
+- **Editor de notas (Campaña):** cada nota enseña arriba su **título** (el nombre del fichero; cambiarlo actualiza los `[[enlaces]]` que la
+  apuntan) y sus **propiedades** como formulario (si la nota es una ficha de PJ, PNJ o criatura, con los campos de su sistema). Cuatro modos:
+  **Visual** (escribes viendo el resultado, con barra para títulos, negrita, listas, casillas, enlaces a notas, imágenes, avisos, columnas y
+  tablas; escribir `[[Nota]]` enlaza y **Intro** en una línea vacía sale de un aviso o columna), **Markdown** (el fichero en bruto, con la
+  cabecera), **Dividido** (Markdown y vista a la vez) y **Leer**. Las columnas se guardan como avisos anidados que Obsidian entiende:
+  `> [!columnas]` y dentro un `> > [!col]` por columna. A la derecha, las relaciones: quién enlaza aquí, a qué enlaza la nota y sus etiquetas.
+  El modo Visual guarda en Markdown estándar y puede retocar detalles de formato (marcas de lista, espacios) en las notas que edites con él.
 - Para volver a la pantalla de mundos, pulsa el nombre del mundo (🌍) arriba en la Mesa, o el nombre junto a «Mapa».
 
 ## Primer arranque: el ejemplo de Aethelgard

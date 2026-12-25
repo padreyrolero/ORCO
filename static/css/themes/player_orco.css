@@ -63,6 +63,11 @@ body{background-color:var(--hoja)}
 .info-card-paper th,.info-card-paper td{border:1px solid #999}
 .info-card-paper th{background:#d4cfc0}
 #webpage-container{background:#fff}
+}
+
+
+
+.info-card-paper .aviso{background:rgb(var(--tinta-rgb) / 0.018)}
 
 body { background: var(--bg); color: var(--text); font-family: "Archivo","Helvetica Neue",Arial,sans-serif; font-variant-numeric: tabular-nums; }
 .round-label, .turn-label { color: var(--gold); font-weight: 600; letter-spacing: .1em; text-transform: uppercase; }

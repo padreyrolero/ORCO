@@ -137,7 +137,8 @@ def _tablas_encuentros() -> list[dict]:
                 dado = celdas[0].lower()                                    # la cabecera: «| 2d10 | Encuentro | …»
             elif re.fullmatch(r"\d+(\s*[-–]\s*\d+)?", celdas[0]):
                 a, b = (re.split(r"\s*[-–]\s*", celdas[0]) + [""])[:2]
-                filas.append({"de": int(a), "a": int(b or a), "encuentro": celdas[1], "numero": celdas[2] if len(celdas) > 2 else "",
+                cien = lambda x: 100 if x == "00" else 10 if x == "0" else int(x)        # «96-00» en d100, «0» en d10
+                filas.append({"de": cien(a), "a": cien(b or a), "encuentro": celdas[1], "numero": celdas[2] if len(celdas) > 2 else "",
                               "notas": celdas[3] if len(celdas) > 3 else ""})
         if filas:
             titulo = re.search(r"^# (.+)$", cuerpo, re.M)

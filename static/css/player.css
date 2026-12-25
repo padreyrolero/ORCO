@@ -335,3 +335,9 @@ html, body {
   100% { transform: translateY(-20px) translateX(-2px); opacity: 0; }
 }
 
+
+/* Notas proyectadas desde Campaña: avisos («> [!info]») y columnas («> [!columnas]») */
+.info-card-paper .aviso { border-left: 4px solid currentColor; background: rgba(0, 0, 0, .06); padding: .6em 1em; margin: 1em 0; }
+.info-card-paper .aviso-t { font-weight: 700; font-size: .8em; letter-spacing: .08em; text-transform: uppercase; opacity: .8; margin-bottom: .3em; }
+.info-card-paper .columnas { display: grid; grid-template-columns: repeat(var(--n, 2), minmax(0, 1fr)); gap: 1.2em; margin: 1em 0; }
+.info-card-paper .columna > :first-child { margin-top: 0; }

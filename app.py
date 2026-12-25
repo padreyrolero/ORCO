@@ -90,6 +90,16 @@ def create_app():
 
     db.init_app(app)
 
+    @app.before_request
+    def _solo_jugadores_por_internet():                          # el enlace público (Funnel) no tiene contraseña: solo lo de los jugadores
+        from utils.publico import permitido_por_internet
+        from flask import jsonify, redirect, request
+        if "Tailscale-Funnel-Request" not in request.headers or permitido_por_internet(request.method, request.path):
+            return None
+        if request.method == "GET" and not request.path.startswith("/api/"):
+            return redirect("/view/ficha?elegir=1")
+        return jsonify({"error": "esto no está disponible desde el enlace público de internet"}), 403
+
     @app.context_processor
     def _mundo_activo():                                         # el mundo en el que se está, disponible en todas las plantillas
         from modulos.hexmapa import servidor as hexmapa

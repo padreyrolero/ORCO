@@ -31,12 +31,15 @@ def add_categoria():
     nombre = (data.get("nombre") or "").strip()
     if not nombre:
         return jsonify({"error": "nombre requerido"}), 400
-    cat = svc.add_categoria(
-        nombre=nombre,
-        stats_config=data.get("stats_config") or {},
-        equipo_basico=data.get("equipo_basico") or "",
-        sistema=data.get("sistema", "adnd2e"),
-    )
+    try:
+        cat = svc.add_categoria(
+            nombre=nombre,
+            stats_config=data.get("stats_config") or {},
+            equipo_basico=data.get("equipo_basico") or "",
+            sistema=data.get("sistema", "adnd2e"),
+        )
+    except ValueError as e:
+        return jsonify({"error": str(e)}), 409
     if not cat:
         return jsonify({"error": "no hay ningún mundo activo"}), 409
     return jsonify(_cat_to_dict(cat)), 201
@@ -45,12 +48,15 @@ def add_categoria():
 @bp.route("/<categoria_id>", methods=["PUT"])
 def update_categoria(categoria_id):
     data = request.get_json(silent=True) or {}
-    cat = svc.update_categoria(
-        categoria_id,
-        nombre=data.get("nombre"),
-        stats_config=data.get("stats_config"),
-        equipo_basico=data.get("equipo_basico"),
-    )
+    try:
+        cat = svc.update_categoria(
+            categoria_id,
+            nombre=data.get("nombre"),
+            stats_config=data.get("stats_config"),
+            equipo_basico=data.get("equipo_basico"),
+        )
+    except ValueError as e:
+        return jsonify({"error": str(e)}), 409
     if not cat:
         return jsonify({"error": "no encontrada"}), 404
     return jsonify(_cat_to_dict(cat))
@@ -61,6 +67,16 @@ def delete_categoria(categoria_id):
     if not svc.delete_categoria(categoria_id):
         return jsonify({"error": "no encontrada"}), 404
     return jsonify({"ok": True})
+
+
+@bp.route("/ejemplo", methods=["POST"])
+def ejemplo():
+    """Crea las categorías de ejemplo (Tabernero, Guardia, Mercader, Bandido) en el mundo activo, si no las tiene."""
+    try:
+        n = svc.sembrar_ejemplo()
+    except Exception as e:                                       # sin mundo activo
+        return jsonify({"error": str(e)}), 409
+    return jsonify({"ok": True, "creadas": n})
 
 
 @bp.route("/nombre", methods=["POST"])

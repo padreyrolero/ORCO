@@ -2,10 +2,38 @@
   "name": "orco-editor",
   "private": true,
   "description": "Editor de Markdown de O.R.C.O. (CodeMirror 6 + markdown-it). npm run build genera static/vendor/orco-editor.js",
-  "scripts": { "build": "esbuild editor.js --bundle --minify --format=iife --outfile=../static/vendor/orco-editor.js" },
-  "dependencies": {
-    "@codemirror/autocomplete": "^6", "@codemirror/commands": "^6", "@codemirror/lang-markdown": "^6", "@codemirror/language": "^6",
-    "@codemirror/search": "^6", "@codemirror/state": "^6", "@codemirror/view": "^6", "@lezer/highlight": "^1", "markdown-it": "^14"
+  "scripts": {
+    "build": "esbuild editor.js --bundle --minify --format=iife --outfile=../static/vendor/orco-editor.js"
   },
-  "devDependencies": { "esbuild": "^0.28" }
+  "dependencies": {
+    "@codemirror/autocomplete": "^6",
+    "@codemirror/commands": "^6",
+    "@codemirror/lang-markdown": "^6",
+    "@codemirror/language": "^6",
+    "@codemirror/search": "^6",
+    "@codemirror/state": "^6",
+    "@codemirror/view": "^6",
+    "@lezer/highlight": "^1",
+    "@tiptap/core": "^2.27.3",
+    "@tiptap/extension-image": "^2.27.3",
+    "@tiptap/extension-link": "^2.27.3",
+    "@tiptap/extension-placeholder": "^2.27.3",
+    "@tiptap/extension-table": "^2.27.3",
+    "@tiptap/extension-table-cell": "^2.27.3",
+    "@tiptap/extension-table-header": "^2.27.3",
+    "@tiptap/extension-table-row": "^2.27.3",
+    "@tiptap/extension-task-item": "^2.27.3",
+    "@tiptap/extension-task-list": "^2.27.3",
+    "@tiptap/pm": "^2.27.3",
+    "@tiptap/starter-kit": "^2.27.3",
+    "js-yaml": "^4.3.3",
+    "markdown-it": "^14",
+    "tiptap-markdown": "^0.8.10"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28"
+  },
+  "overrides": {
+    "prosemirror-markdown": "1.13.2"
+  }
 }

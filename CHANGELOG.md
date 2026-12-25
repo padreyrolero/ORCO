@@ -1,5 +1,34 @@
 # Changelog de O.R.C.O.
 
+## [2.29] — 2026-12-25 — Editor de Campaña nuevo, personajes a mano y mesa por internet más segura
+
+### Contexto
+El editor de notas era Markdown casi en bruto y las propiedades salían duplicadas y sin explicar. Además, una revisión a fondo de lo hecho en los últimos días sacó fallos que podían cambiar notas, y que el enlace público de internet dejaba entrar a todo lo del máster.
+
+### Añadido
+- **Editor de Campaña nuevo.** Cada nota enseña su **título** (cambiarlo renombra el fichero y actualiza los `[[enlaces]]` que la apuntan) y sus **propiedades como formulario** (en las fichas de PJ, PNJ y criatura, con los campos de su sistema). Cuatro modos: **Visual** (escribes viendo el resultado, con barra de formato: títulos, negrita, listas, casillas, enlaces a notas, imágenes, avisos, columnas y tablas), **Markdown** (el fichero en bruto, con su cabecera), **Dividido** (Markdown y vista a la vez) y **Leer**.
+- **Columnas en las notas**, guardadas como avisos anidados que Obsidian entiende (`> [!columnas]` y un `> > [!col]` por columna); salen en columnas en Leer, Dividido y al proyectar.
+- **Aviso de fidelidad:** si una nota tiene algo que el modo Visual no conserva tal cual (alineación de tablas, HTML…), lo dice y ofrece editarla en Markdown.
+- **Personajes en Campaña:** arriba del panel izquierdo, los PJ y PNJ del mundo, con **+** para crear uno ya como ficha de su sistema. Son los mismos ficheros que ve la Mesa.
+- **Duplicar** una nota (en su carpeta, con otro nombre).
+- Panel derecho de **relaciones**: quién enlaza aquí, a qué enlaza la nota (y las notas que aún no existen) y sus etiquetas.
+
+### Cambiado
+- **El enlace público de internet («Abrir la mesa a internet») solo deja entrar a lo de los jugadores:** su ficha, la iniciativa (sus PG y su estrés), el turno, el chat, las tiradas, las peticiones y la pantalla de jugadores. La Mesa, Campaña, Mapa, Ajustes, Mundos y la API del máster quedan cerrados. Desde casa o por Tailscale, todo igual.
+- **El móvil del jugador se identifica con la ficha de su PJ**, no con la iniciativa: elegir personaje ya no lo mete en la iniciativa, fuera de ella ve su ficha, tira y chatea con su nombre (y puede **entrar en la iniciativa** con un botón), y si el máster lo quita de la iniciativa no vuelve a «¿Quién eres?».
+- **Sin categorías de PNJ:** el PNJ rápido es el de las tablas d30, y ya no se crean solas categorías ni equipo en los mundos.
+- El árbol de Campaña enseña también las carpetas vacías y deja `Sistema/` al final como configuración.
+- Las notas nuevas ya no repiten el título como `# Nombre`.
+
+### Corregido
+- El modo Visual quitaba el `!` de las notas incrustadas `![[nota]]`, perdía el tamaño de `![[imagen.png|300]]` y el pliegue de `> [!info]-`, y añadía barras invertidas (`\*`, notas al pie) y `&lt;`.
+- El formulario de propiedades dejaba editar como texto las listas de objetos (y las estropeaba) y quitaba propiedades sin preguntar.
+- Renombrar una categoría con el nombre de otra la sobrescribía; renombrar una nota con otra del mismo nombre en otra carpeta habría cambiado también sus enlaces.
+- Las tablas de encuentros d100 con filas como «96-00» no encontraban la fila.
+
+### Ficheros modificados
+- `frontend/visual.js` (nuevo), `frontend/editor.js`, `frontend/package.json`, `frontend/package-lock.json`, `static/vendor/orco-editor.js`, `templates/campana.html`, `static/js/campana.js`, `static/css/campana.css`, `routes/campana.py`, `utils/publico.py` (nuevo), `app.py`, `routes/api_table.py`, `static/js/ficha_pixel.js`, `static/css/ficha_pixel.css`, `templates/views/ficha_tablet.html`, `database/services/pnj_categoria_service.py`, `routes/api_pnj_categorias.py`, `utils/mundo_datos.py`, `routes/orco.py`, `templates/generator_detail.html`, `templates/player.html`, `static/css/player.css`, `static/css/themes/orco-base.css`, `static/css/themes/orco.css`, `static/css/themes/player_orco.css`, `INSTALAR.md`, `version.py`, `CHANGELOG.md`
+
 ## [2.28] — 2026-12-25 — Ajustes del mundo, herramientas de la Mesa y encuentros OSR
 
 ### Contexto

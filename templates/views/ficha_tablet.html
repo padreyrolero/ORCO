@@ -8,7 +8,7 @@
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/ficha_pixel.css') }}?v=8">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/ficha_pixel.css') }}?v=9">
 <script>
   const CFG = {
     systemId: {{ system.id | tojson }},
@@ -66,5 +66,5 @@
 </div>
 
 <script src="{{ url_for('static', filename='js/dice_anim.js') }}?v=1"></script>
-<script src="{{ url_for('static', filename='js/ficha_pixel.js') }}?v=9"></script>
+<script src="{{ url_for('static', filename='js/ficha_pixel.js') }}?v=10"></script>
 {% endblock %}

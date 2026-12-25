@@ -9,6 +9,8 @@ import { tags as t } from "@lezer/highlight";
 import { autocompletion } from "@codemirror/autocomplete";
 import { searchKeymap, highlightSelectionMatches } from "@codemirror/search";
 import MarkdownIt from "markdown-it";
+import yaml from "js-yaml";
+import { crearVisual, accion, activo, TIPOS_AVISO, avisosDOM, claseAviso, datosAviso, cambiarAviso, nombreAviso } from "./visual.js";
 
 const ENLACE = /(!?)\[\[([^\]|#]+)(#[^\]|]*)?(?:\|([^\]]+))?\]\]/g;          // [[nota]], [[nota|texto]], ![[imagen.png]]
 const TAREA = /^(\s*[-*+] )\[( |x|X)\]/;
@@ -127,8 +129,8 @@ function crear(padre, opts) {
     return false;
   } });
   const view = new EditorView({ parent: padre, state: EditorState.create({ doc: opts.texto || "", extensions: [
-    history(), drawSelection(), highlightSelectionMatches(), EditorView.lineWrapping, placeholder("Escribe aquí… [[ para enlazar otra nota"),
-    markdown({ base: markdownLanguage }), syntaxHighlighting(estilo), vistaEnriquecida(opts), autocompletion({ override: [completarEnlaces(opts)] }),
+    history(), drawSelection(), highlightSelectionMatches(), EditorView.lineWrapping, placeholder(opts.crudo ? "El Markdown de la nota, con su cabecera entre líneas ---" : "Escribe aquí… [[ para enlazar otra nota"),
+    markdown({ base: markdownLanguage }), syntaxHighlighting(estilo), ...(opts.crudo ? [] : [vistaEnriquecida(opts)]), autocompletion({ override: [completarEnlaces(opts)] }),
     keymap.of([...defaultKeymap, ...historyKeymap, ...searchKeymap, indentWithTab]), alCambiar, clicEnlace,
   ] }) });
   return {
@@ -139,15 +141,22 @@ function crear(padre, opts) {
   };
 }
 
-function leer(md, opts) {                                     // modo lectura: Markdown → HTML, con [[enlaces]] e imágenes de la carpeta
+function leer(md, opts) {                                     // modo lectura: Markdown → HTML, con [[enlaces]], imágenes, avisos y columnas
   const it = new MarkdownIt({ html: false, linkify: true, typographer: true });
   const html = it.render(md.replace(ENLACE, (todo, img, nota, anc, txt) => {
     nota = nota.trim();
     if (img && IMAGEN.test(nota)) return `![${nota}](${opts.urlArchivo(nota)})`;
     return `[${(txt || nota + (anc || "")).trim()}](#nota:${encodeURIComponent(nota)})`;
   }).replace(/^(\s*[-*+] )\[( |x|X)\]/gm, (_, a, x) => `${a}${x === " " ? "☐" : "☑"}`));
-  return html.replace(/<blockquote>\s*<p>\[!(\w+)\][-+]?[ \t]*([^\n<]*)(\n|<\/p>)/g, (_, t, tit, fin) =>   // cajas de aviso de Obsidian
-    `<blockquote class="aviso aviso-${tipoAviso(t)}"><div class="aviso-t">${tit || t.toUpperCase()}</div><p>${fin === "</p>" ? "</p>" : ""}`);
+  const t = document.createElement("template"); t.innerHTML = html; avisosDOM(t.content);
+  for (const d of t.content.querySelectorAll("[data-aviso]")) {      // misma pinta que antes: «aviso aviso-<clase>» con su título
+    d.className = "aviso aviso-" + claseAviso(d.getAttribute("data-aviso"));
+    const tit = document.createElement("div"); tit.className = "aviso-t"; tit.textContent = d.getAttribute("data-titulo") || nombreAviso(d.getAttribute("data-aviso"));
+    d.prepend(tit);
+  }
+  for (const d of t.content.querySelectorAll("[data-columnas]")) { d.className = "columnas"; d.style.setProperty("--n", d.querySelectorAll(":scope > [data-columna]").length); }
+  for (const d of t.content.querySelectorAll("[data-columna]")) d.className = "columna";
+  const div = document.createElement("div"); div.append(t.content); return div.innerHTML;
 }
 
-window.OrcoEditor = { crear, leer };
+window.OrcoEditor = { crear, leer, crearVisual, accion, activo, TIPOS_AVISO, datosAviso, cambiarAviso, yaml: { load: t => yaml.load(t), dump: o => yaml.dump(o, { lineWidth: -1, noRefs: true, sortKeys: false }) } };

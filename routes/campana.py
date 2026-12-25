@@ -23,11 +23,11 @@ OCULTOS = {".obsidian", ".trash", ".git", "__pycache__"}
 ADJUNTOS = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".avif", ".pdf"}
 PLANTILLAS = {
     "vacia": "",
-    "sesion": "---\ntipo: sesión\nfecha: {hoy}\njugadores: []\n---\n\n# {nombre}\n\n## Resumen\n\n## Escenas\n- [ ] \n\n## PNJ que aparecen\n\n## Botín y consecuencias\n\n## Para la siguiente\n",
-    "pj": "---\ntipo: PJ\njugador: \nclase: \nnivel: 1\nmr: 12\n---\n\n# {nombre}\n\n## Quién es\n\n## Equipo\n\n## Vínculos\n\n## Notas del máster\n",
-    "pnj": "---\ntipo: PNJ\nlugar: \nfaccion: \nactitud: \n---\n\n# {nombre}\n\n## Aspecto y voz\n\n## Qué quiere\n\n## Qué sabe\n\n## Secretos\n",
-    "lugar": "---\ntipo: lugar\nregion: \nhex: \n---\n\n# {nombre}\n\n## Primera impresión\n\n## Qué hay\n\n## Quién vive aquí\n\n## Ganchos\n- [ ] \n",
-    "faccion": "---\ntipo: facción\nlider: \nsede: \n---\n\n# {nombre}\n\n## Qué buscan\n\n## Recursos\n\n## Relojes\n- [ ] \n\n## Miembros\n",
+    "sesion": "---\ntipo: sesión\nfecha: {hoy}\njugadores: []\n---\n\n## Resumen\n\n## Escenas\n- [ ] \n\n## PNJ que aparecen\n\n## Botín y consecuencias\n\n## Para la siguiente\n",
+    "pj": "---\ntipo: PJ\njugador: \nclase: \nnivel: 1\nmr: 12\n---\n\n## Quién es\n\n## Equipo\n\n## Vínculos\n\n## Notas del máster\n",
+    "pnj": "---\ntipo: PNJ\nlugar: \nfaccion: \nactitud: \n---\n\n## Aspecto y voz\n\n## Qué quiere\n\n## Qué sabe\n\n## Secretos\n",
+    "lugar": "---\ntipo: lugar\nregion: \nhex: \n---\n\n## Primera impresión\n\n## Qué hay\n\n## Quién vive aquí\n\n## Ganchos\n- [ ] \n",
+    "faccion": "---\ntipo: facción\nlider: \nsede: \n---\n\n## Qué buscan\n\n## Recursos\n\n## Relojes\n- [ ] \n\n## Miembros\n",
 }
 
 
@@ -80,9 +80,10 @@ def pagina():
 
 @bp.get("/api/campana/arbol")
 def arbol():
-    base, notas, adjuntos = raiz(), [], []
+    base, notas, adjuntos, carpetas = raiz(), [], [], []
     for carpeta, dirs, ficheros in os.walk(base):
         dirs[:] = sorted(d for d in dirs if d not in OCULTOS and not d.startswith("."))
+        carpetas += [rel(Path(carpeta) / d) for d in dirs]                 # también las vacías (PNJ/, Bestiario/…)
         for f in sorted(ficheros):
             p = Path(carpeta) / f
             if f.startswith("."):
@@ -91,7 +92,7 @@ def arbol():
                 notas.append({"ruta": rel(p), "nombre": p.stem, "mtime": p.stat().st_mtime})
             elif p.suffix.lower() in ADJUNTOS:
                 adjuntos.append(rel(p))
-    return jsonify({"raiz": base.name, "notas": notas, "adjuntos": adjuntos})
+    return jsonify({"raiz": base.name, "notas": notas, "adjuntos": adjuntos, "carpetas": carpetas})
 
 
 @bp.get("/api/campana/nota")
@@ -124,7 +125,7 @@ def nueva():
     if p.exists():
         return jsonify({"ruta": rel(p), "existia": True})
     plantilla = PLANTILLAS.get(d.get("plantilla", "vacia"), "")
-    escribir(p, plantilla.format(nombre=nombre, hoy=time.strftime("%Y-%m-%d")) if plantilla else f"# {nombre}\n\n")
+    escribir(p, plantilla.format(nombre=nombre, hoy=time.strftime("%Y-%m-%d")) if plantilla else "")   # el título es el nombre de la nota
     return jsonify({"ruta": rel(p), "existia": False})
 
 
@@ -181,3 +182,112 @@ def archivo():
     if p.suffix.lower() not in ADJUNTOS:
         abort(400)
     return send_file(p)
+
+
+@bp.get("/api/campana/esquema")
+def esquema():
+    """Si la nota es una ficha del mundo (PJ/, PNJ/, Bestiario/… según su sistema), sus campos en orden, para el formulario de propiedades."""
+    p = dentro(request.args.get("ruta", ""))
+    try:
+        from database.services.system_state_service import get_active_system_id
+        from systems.registry import get_system
+        sistema = get_system(get_active_system_id())
+    except Exception:
+        return jsonify({"tipo": None})
+    carpeta = p.parent.relative_to(raiz()).as_posix() if p.parent != raiz() else ""
+    for tipo, hoja in (sistema.get("sheets") or {}).items():
+        if carpeta == hoja.get("folder"):
+            return jsonify({"tipo": tipo, "nombre": hoja.get("name", tipo), "campos": [
+                {"clave": c["key"], "nombre": c.get("label") or c["key"], "tipo": c.get("type", "text"), "grupo": c.get("group") or "",
+                 "opciones": c.get("options") or []} for c in hoja.get("fields") or [] if c.get("type") != "table"]})
+    return jsonify({"tipo": None})
+
+
+@bp.post("/api/campana/renombrar")
+def renombrar():
+    """Cambia el nombre de una nota y actualiza los [[enlaces]] que la apuntan en las demás notas del mundo."""
+    d = request.get_json(force=True)
+    p = dentro(d.get("ruta", ""))
+    nuevo = re.sub(r'[\\/:*?"<>|#^\[\]]', "", str(d.get("nombre", ""))).strip()[:120]
+    if not p.is_file() or p.suffix.lower() != ".md":
+        abort(404)
+    if not nuevo:
+        abort(400, "falta el nombre")
+    destino = p.with_name(nuevo + ".md")
+    if destino.exists() and destino.resolve() != p.resolve():
+        abort(409, "ya hay una nota con ese nombre en esa carpeta")
+    viejo = p.stem
+    p.rename(destino)
+    homonimas = [q for q in raiz().rglob(viejo + ".md") if not any(x in OCULTOS for x in q.parts)]
+    if homonimas:                                              # otra nota se llama igual: [[viejo]] puede ser de ella; no se toca
+        return jsonify({"ruta": rel(destino), "mtime": destino.stat().st_mtime, "enlaces_cambiados": 0,
+                        "aviso": f"hay otra nota llamada «{viejo}» ({rel(homonimas[0])}): los enlaces no se han cambiado"})
+    patron = re.compile(r"(!?\[\[)" + re.escape(viejo) + r"((?:#[^\]|]*)?(?:\|[^\]]*)?\]\])", re.I)
+    cambiadas = 0
+    for q in raiz().rglob("*.md"):
+        if any(x in OCULTOS for x in q.parts):
+            continue
+        try:
+            texto = q.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
+            continue
+        nuevo_texto = patron.sub(lambda m: m.group(1) + nuevo + m.group(2), texto)
+        if nuevo_texto != texto:
+            escribir(q, nuevo_texto)
+            cambiadas += 1
+    return jsonify({"ruta": rel(destino), "mtime": destino.stat().st_mtime, "enlaces_cambiados": cambiadas})
+
+
+@bp.get("/api/campana/personajes")
+def personajes():
+    """Los PJ y PNJ del mundo (las fichas de sus carpetas, según su sistema), para la sección «Personajes» de Campaña."""
+    try:
+        from database.services.system_state_service import get_active_system_id
+        from systems import fichas
+        from systems.registry import get_system
+        sistema = get_system(get_active_system_id())
+    except Exception:
+        return jsonify({"tipos": []})
+    salida = []
+    for tipo in ("pj", "pnj"):
+        hoja = (sistema.get("sheets") or {}).get(tipo)
+        if not hoja:
+            continue
+        carpeta = raiz() / hoja.get("folder", tipo.upper())
+        notas = []
+        if carpeta.is_dir():
+            for p in sorted(carpeta.glob("*.md"), key=lambda p: p.stem.lower()):
+                try:
+                    if fichas.es_ficha(p):
+                        notas.append({"ruta": rel(p), "nombre": p.stem})
+                except Exception:
+                    continue
+        salida.append({"tipo": tipo, "nombre": hoja.get("name", tipo), "carpeta": hoja.get("folder"), "notas": notas})
+    return jsonify({"tipos": salida})
+
+
+@bp.post("/api/campana/duplicar")
+def duplicar():
+    """Copia una nota en su misma carpeta con otro nombre (para usar una como plantilla: un PNJ, una sesión, un lugar…)."""
+    d = request.get_json(force=True)
+    p = dentro(d.get("ruta", ""))
+    if not p.is_file() or p.suffix.lower() != ".md":
+        abort(404)
+    nombre = re.sub(r'[\\/:*?"<>|#^\[\]]', "", str(d.get("nombre", ""))).strip()[:120]
+    if not nombre:
+        abort(400, "falta el nombre")
+    destino = p.with_name(nombre + ".md")
+    if destino.exists():
+        return jsonify({"error": "ya hay una nota con ese nombre en esa carpeta"}), 409
+    texto = p.read_text(encoding="utf-8")
+    m = re.match(r"^---\n(.*?)\n---\n", texto, re.S)                 # si la cabecera lleva «nombre:», pasa a ser el nuevo
+    if m and re.search(r"^nombre:", m.group(1), re.M):
+        cab = re.sub(r"^nombre:.*$", "nombre: " + yaml_texto(nombre), m.group(1), count=1, flags=re.M)
+        texto = f"---\n{cab}\n---\n" + texto[m.end():]
+    escribir(destino, texto)
+    return jsonify({"ruta": rel(destino)})
+
+
+def yaml_texto(v: str) -> str:
+    import yaml
+    return yaml.safe_dump(v, allow_unicode=True, default_flow_style=True).strip().removesuffix("\n...").removesuffix("...").strip()

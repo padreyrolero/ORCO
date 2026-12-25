@@ -14,6 +14,7 @@
   <div class="buscar"><i data-i="search"></i><input id="buscar" type="search" placeholder="Buscar notas y texto…" autocomplete="off"></div>
   <div id="resultados" hidden></div>
   <section id="accesos" aria-label="Accesos de la campaña"></section>
+  <section id="personajes" aria-label="Personajes del mundo"></section>
   <div class="cab"><span>Notas · <span id="raizNombre"></span></span><button id="nuevaBtn" class="boton-mini" title="Nueva nota (Ctrl+Alt+N)"><i data-i="plus"></i>Nueva</button></div>
   <nav id="arbol"></nav>
 </aside>
@@ -21,40 +22,82 @@
 <main id="centro">
   <div class="titulo">
     <div class="ruta" id="miga">Elige una nota a la izquierda</div>
-    <div class="pest" role="tablist">
-      <button id="modoEditar" aria-pressed="true"><i data-i="pencil"></i>Editar</button>
-      <button id="modoLeer" aria-pressed="false"><i data-i="eye"></i>Leer</button>
+    <div class="pest" role="group" aria-label="Cómo ver la nota">
+      <button data-modo="visual" aria-pressed="true" title="Editar viendo la nota ya formateada"><i data-i="pencil"></i>Visual</button>
+      <button data-modo="markdown" aria-pressed="false" title="El Markdown en bruto, con su cabecera"><i data-i="file-text"></i>Markdown</button>
+      <button data-modo="dividido" aria-pressed="false" title="Markdown a la izquierda y cómo queda a la derecha"><i data-i="list"></i>Dividido</button>
+      <button data-modo="leer" aria-pressed="false" title="Solo leer"><i data-i="eye"></i>Leer</button>
     </div>
+    <button id="duplicar" class="boton-mini" title="Hacer una copia de esta nota en su misma carpeta, con otro nombre"><i data-i="file-text"></i>Duplicar</button>
     <button id="proyectar" class="boton-mini" title="Enseñar la nota (o lo seleccionado) en la pantalla de jugadores"><i data-i="monitor"></i>Proyectar</button>
   </div>
-  <article class="hoja">
-    <div id="editor" hidden></div>
-    <div id="lectura" class="md" hidden></div>
-    <div id="vacio" class="vacio">
-      <h2>Campaña</h2>
-      <p>Las notas son ficheros Markdown de tu carpeta de campañas: lo que escribas aquí se ve igual en Obsidian, y al revés.</p>
-      <ul>
-        <li><b>[[</b> enlaza otra nota; clic en el enlace (o Ctrl+clic en la línea donde escribes) para abrirla.</li>
-        <li>Las marcas de Markdown se esconden salvo en la línea donde está el cursor.</li>
-        <li><b>- [ ]</b> crea una casilla que se marca con un clic.</li>
-        <li>Se guarda solo. Si Obsidian cambia la misma nota a la vez, te avisa.</li>
-      </ul>
-    </div>
-  </article>
+  <div id="herr" class="herr" role="toolbar" aria-label="Formato" hidden>
+    <select id="hBloque" title="Tipo de párrafo"><option value="p">Texto</option><option value="1">Título 1</option><option value="2">Título 2</option><option value="3">Título 3</option><option value="4">Título 4</option></select>
+    <span class="sep"></span>
+    <button data-a="b" title="Negrita (Ctrl+B)"><b>N</b></button><button data-a="i" title="Cursiva (Ctrl+I)"><i>C</i></button><button data-a="s" title="Tachado"><s>T</s></button><button data-a="code" title="Código">&lt;/&gt;</button>
+    <span class="sep"></span>
+    <button data-a="ul" title="Lista">• Lista</button><button data-a="ol" title="Lista numerada">1. Lista</button><button data-a="task" title="Casillas">☐ Casillas</button><button data-a="cita" title="Cita">❝ Cita</button>
+    <span class="sep"></span>
+    <button data-a="enlace" title="Enlace a otra nota ([[ ]])">[[ Enlace ]]</button><button data-a="imagen" title="Imagen de la carpeta del mundo (![[ ]])">Imagen</button>
+    <select id="hAviso" title="Insertar un aviso"><option value="">Aviso…</option></select>
+    <select id="hColumnas" title="Insertar columnas"><option value="">Columnas…</option><option value="2">2 columnas</option><option value="3">3 columnas</option></select>
+    <button data-a="tabla" title="Insertar una tabla">Tabla</button>
+    <span id="hTabla" class="grupo-tabla" hidden><button data-a="fila" title="Fila debajo">+ fila</button><button data-a="columnaTabla" title="Columna a la derecha">+ col.</button><button data-a="borrarFila" title="Quitar la fila">− fila</button><button data-a="borrarColumnaTabla" title="Quitar la columna">− col.</button><button data-a="borrarTabla" title="Quitar la tabla">✕ tabla</button></span>
+    <button data-a="hr" title="Separador">―</button>
+    <span class="sep"></span>
+    <button data-a="deshacer" title="Deshacer (Ctrl+Z)">↶</button><button data-a="rehacer" title="Rehacer (Ctrl+Y)">↷</button>
+  </div>
+  <div id="area" class="area">
+    <article class="hoja" id="hoja">
+      <div id="vacio" class="vacio">
+        <h2>Campaña</h2>
+        <p>Las notas son ficheros Markdown de la carpeta del mundo: lo que escribas aquí se ve igual en Obsidian, y al revés.</p>
+        <ul>
+          <li><b>Visual</b>: escribe como en un procesador de textos; la barra de arriba da formato, avisos, columnas y tablas. Escribir <code>[[Nota]]</code> enlaza otra nota.</li>
+          <li><b>Markdown</b>: el texto en bruto, con su cabecera; <b>Dividido</b>: el Markdown y cómo queda, a la vez.</li>
+          <li>Se guarda solo. Si Obsidian cambia la misma nota a la vez, te avisa.</li>
+        </ul>
+      </div>
+      <div id="nota" hidden>
+        <input id="tituloNota" class="tit-nota" aria-label="Nombre de la nota" title="El nombre de la nota (y de su fichero). Cambiarlo actualiza los [[enlaces]] que la apuntan." spellcheck="false">
+        <details id="propsCaja" class="props" open>
+          <summary><span>Propiedades</span><small id="propsTipo"></small></summary>
+          <div id="propsForm" class="props-form"></div>
+          <div class="props-pie"><button id="propsMas" class="boton-mini" type="button"><i data-i="plus"></i>Propiedad</button><span id="propsAviso"></span></div>
+        </details>
+        <div id="aviso_config" class="aviso-fiel" hidden>Esto es <b>configuración del mundo</b> (sistema de juego, equipo, categorías de PNJ), no una nota de campaña. Se gestiona mejor desde <a href="/ajustes">Ajustes</a> y la Mesa.</div>
+        <div id="aviso_visual" class="aviso-fiel" hidden>Esta nota tiene cosas que el modo Visual no conserva tal cual (alineación de tablas, HTML, líneas en blanco seguidas…). Si la editas aquí, cambiarán al guardar. <button id="aviso_md" type="button" class="boton-mini">Editar en Markdown</button></div>
+        <div id="visual"></div>
+        <div id="lectura" class="md" hidden></div>
+      </div>
+      <div id="crudo" hidden></div>
+    </article>
+    <article class="hoja md" id="previa" hidden></article>
+  </div>
 </main>
 
-<aside id="info" aria-label="Propiedades y enlaces">
-  <section>
-    <div class="cab"><span>Propiedades</span></div>
-    <div id="chips"></div>
-    <textarea id="props" spellcheck="false" placeholder="clave: valor&#10;tipo: PNJ&#10;lugar: &quot;[[Saloburgo]]&quot;"></textarea>
-    <p class="nota">El frontmatter YAML de la nota (lo que Obsidian llama propiedades).</p>
-  </section>
+<aside id="info" aria-label="Relaciones de la nota">
   <section>
     <div class="cab"><span>Enlazan aquí</span><b id="numEnlaces"></b></div>
-    <div id="entrantes"><p class="nota">—</p></div>
+    <div id="entrantes" class="lista"><p class="nota">—</p></div>
+  </section>
+  <section>
+    <div class="cab"><span>Enlaces de esta nota</span><b id="numSalientes"></b></div>
+    <div id="salientes" class="lista"><p class="nota">—</p></div>
+  </section>
+  <section>
+    <div class="cab"><span>Etiquetas</span></div>
+    <div id="etiquetas" class="etiquetas"><p class="nota">—</p></div>
   </section>
 </aside>
+
+<dialog id="dEnlace">
+  <h2>Enlace a una nota</h2>
+  <label>Nota <input id="eNota" list="eLista" autocomplete="off" placeholder="Nombre de la nota"></label>
+  <datalist id="eLista"></datalist>
+  <label>Texto que se ve (opcional) <input id="eTexto" autocomplete="off"></label>
+  <div class="pie"><span></span><button id="eCancelar" type="button">Cancelar</button><button id="eOk" class="fuerte" type="button">Insertar</button></div>
+</dialog>
 
 <dialog id="dNueva">
   <h2>Nueva nota</h2>

@@ -1,7 +1,7 @@
 """Categorías del PNJ rápido (Tabernero, Guardia…). Viven en `Sistema/Categorías de PNJ/` del mundo activo.
 
 El id de una categoría es el nombre de su nota en minúsculas y sin acentos («bandido-mercenario»). Un mundo sin
-categorías recibe las de ejemplo la primera vez que se piden.
+categorías no tiene ninguna hasta que se crean (o se piden las 4 de ejemplo con sembrar_ejemplo).
 """
 import random
 from dataclasses import dataclass, field
@@ -40,6 +40,23 @@ class Categoria:
                 if int(e.get("desde_dg") or 1) <= dg]
 
 
+def sembrar_ejemplo() -> int:
+    """Crea en el mundo activo las categorías de ejemplo que falten (y su equipo). Devuelve cuántas creó."""
+    with md.CERROJO:
+        existentes = {c["id"] for c in md.leer_categorias()}
+        creadas = 0
+        from database.seed import PNJ_CATEGORIAS_EJEMPLO
+        from database.services import equipo_service
+        for c in PNJ_CATEGORIAS_EJEMPLO:
+            if md.slug(md.nombre_fichero(c["nombre"])[:-3]) in existentes:
+                continue
+            for objeto, _ in c["equipo"]:
+                equipo_service.get_or_create_item(objeto)
+            md.escribir_categoria(None, c["nombre"], c["stats_config"], [{"objeto": o, "desde_dg": n} for o, n in c["equipo"]])
+            creadas += 1
+        return creadas
+
+
 def _sembrar_ejemplo() -> None:
     from database.seed import PNJ_CATEGORIAS_EJEMPLO
     from database.services import equipo_service
@@ -53,8 +70,6 @@ def _sembrar_ejemplo() -> None:
 def list_categorias(sistema: str | None = None) -> list[Categoria]:
     with md.CERROJO:
         try:
-            if not md.carpeta_categorias().exists():
-                _sembrar_ejemplo()
             datos = md.leer_categorias()
         except md.SinMundo:
             return []
@@ -83,7 +98,7 @@ def update_categoria(categoria_id: str, nombre: str | None = None, stats_config:
         cat = get_categoria(categoria_id)
         if not cat:
             return None
-        ruta = md.escribir_categoria(None, (nombre or "").strip() or cat.nombre,
+        ruta = md.escribir_categoria(None, (nombre or "").strip() or cat.nombre,   # ValueError si el nombre ya es de otra
                                      cat.stats_config if stats_config is None else stats_config, cat.equipo,
                                      cat.equipo_basico if equipo_basico is None else equipo_basico, cat.ruta)
         return get_categoria(md.slug(ruta.stem))

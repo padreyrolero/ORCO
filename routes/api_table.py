@@ -126,6 +126,17 @@ def api_presence_list():
     return jsonify({"success": True, "present": get_presence()})
 
 
+@bp.get("/sheet-pj/<slug>")
+def api_sheet_pj(slug: str):
+    """La ficha resumida de un PJ del mundo por su fichero, aunque no esté en la iniciativa (el móvil del jugador)."""
+    system_id = get_active_system_id()
+    system = get_system(system_id)
+    meta = fichas.jugador(system, slug)
+    if not meta:
+        return jsonify({"success": True, "sheet": None, "system": system_id})
+    return jsonify({"success": True, "system": system_id, "sheet": summarize(system_id, meta, False, hoja=system.get("sheets", {}).get("pj"))})
+
+
 @bp.get("/sheet/<int:char_id>")
 def api_sheet(char_id: int):
     ch = get_character(char_id)

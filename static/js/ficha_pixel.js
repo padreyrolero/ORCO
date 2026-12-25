@@ -55,8 +55,22 @@
   ];
   let demoCur = 0, demoRound = 1, demoMsgId = 0;
 
-  const meId = () => { const v = store.get('tpMe'); return v ? Number(v) : null; };
-  const meChar = () => chars.find(c => c.id === meId()) || null;
+  // Quién soy: la FICHA de mi PJ (tpPj = su fichero), no su entrada en la iniciativa. Si el máster me mete o me quita de
+  // la iniciativa, sigo siendo el mismo. Los personajes que el máster puso a mano (sin ficha) se recuerdan por su id (tpMe).
+  const meSlug = () => store.get('tpPj') || '';
+  function meChar() {
+    const s = meSlug();
+    if (s) return chars.find(c => c.type === 'player' && c.slug === s) || fueraDeMesa(s);
+    const v = store.get('tpMe'); return v ? chars.find(c => c.id === Number(v)) || null : null;
+  }
+  function fueraDeMesa(s) {                                       // mi PJ, que no está en la iniciativa
+    const p = (worldPjs || []).find(x => x.slug === s);
+    if (!p && worldPjs !== null) return null;
+    const pg = p ? parseInt(p._vida_max, 10) || 0 : 0;
+    return { id: null, slug: s, name: p ? p.nombre || s : s, portrait_path: p && p.portrait_path, hp: pg, max_hp: pg, type: 'player', fuera: true };
+  }
+  const meId = () => { const m = meChar(); return m && m.id != null ? m.id : null; };
+  const claveDe = me => me.id != null ? me.id : 'pj:' + me.slug;
   const pct = ch => (ch.max_hp > 0 ? Math.max(0, Math.min(100, (ch.hp / ch.max_hp) * 100)) : 0);
   const barCls = ch => { const p = pct(ch); return p <= 25 ? 'low' : p <= 50 ? 'mid' : ''; };
   const canAct = id => gm || meId() === id;
@@ -133,7 +147,7 @@
   }
   async function pollPeticiones() {
     const me = meChar();
-    if (demo || !me) return;
+    if (demo || !me || me.id == null) return;
     try {
       const d = await (await fetch(`/api/peticiones?char_id=${me.id}`, { cache: 'no-store' })).json();
       const antes = new Map(misPeticiones.map(p => [p.id, p.estado]));
@@ -242,7 +256,7 @@
     const root = $('tp-view-ficha');
     const me = meChar();
     if (!me) { fichaKey = 'pick'; renderPicker(root); return; }
-    const key = 'c' + me.id;
+    const key = 'c' + claveDe(me);
     if (fichaKey !== key || force) { buildFicha(root, me); fichaKey = key; }
     else refreshHero(me);
   }
@@ -258,7 +272,7 @@
   function renderPicker(root) {
     if (!demo && (worldPjs === null || Date.now() - worldPjsAt > 15000)) {
       if (worldPjs === null) root.innerHTML = '<div class="tp-empty">Cargando personajes…</div>';
-      loadWorldPjs().then(() => { if (!meChar()) renderPicker(root); });
+      loadWorldPjs().then(() => { if (!meChar()) renderPicker(root); else render(); });
       if (worldPjs === null) return;
     }
     const enMesa = chars.filter(c => c.type === 'player');
@@ -274,22 +288,21 @@
       <div class="tp-dice-head">¿Quién eres?</div>
       <div class="tp-sh-ro" style="margin-bottom:10px">Elige tu personaje para ver tu ficha, tirar dados y que el máster sepa que estás conectado.</div>
       <div class="tp-pick">${opciones.map((o, i) => `<button type="button" class="tp-pick-it" data-op="${i}">${tokenHtml(ficha(o), 's')}<span>${esc(o.nombre)}${o.ch ? onlineDot(o.ch) : ''}</span></button>`).join('')}</div>`;
-    root.querySelectorAll('[data-op]').forEach(b => b.onclick = () => {
+    root.querySelectorAll('[data-op]').forEach(b => b.onclick = () => {        // elegir NO mete al PJ en la iniciativa
       const o = opciones[Number(b.dataset.op)];
-      if (o.ch) chooseMe(o.ch.id); else unirse(o.pj, b);
+      if (o.pj) chooseMe({ slug: o.pj.slug }); else if (o.ch) chooseMe({ id: o.ch.id });
     });
   }
 
-  /** Un PJ del mundo que aún no está en la iniciativa entra en ella (con sus PG); el máster le pone la iniciativa. */
-  async function unirse(pj, boton) {
-    boton.disabled = true;
-    const pg = parseInt(pj._vida_max, 10) || 0;
+  /** Botón «Entrar en la iniciativa»: mi PJ entra (con sus PG); el máster le pone la iniciativa. */
+  async function unirse(me, boton) {
+    if (boton) boton.disabled = true;
     try {
-      const r = await post('/api/characters', { name: pj.nombre || pj.slug, initiative: 0, hp: pg, max_hp: pg, type: 'player', slug: pj.slug });
-      if (r && r.id) { await load(); chooseMe(r.id); return; }
+      const r = await post('/api/characters', { name: me.name, initiative: 0, hp: me.max_hp, max_hp: me.max_hp, type: 'player', slug: me.slug });
+      if (r && r.id) { await load(); fichaKey = ''; render(); return; }
     } catch (e) { /* abajo */ }
-    boton.disabled = false;
-    showToastText('No se pudo entrar en la partida. Prueba otra vez.');
+    if (boton) boton.disabled = false;
+    showToastText('No se pudo entrar en la iniciativa. Prueba otra vez.');
   }
 
   function buildFicha(root, me) {
@@ -309,8 +322,8 @@
         </div>
         <div class="tp-sh-hp"><small>${esc(CFG.hpLabel)}</small><span id="tp-hero-hp"></span></div>
         <div class="tp-bar"><i id="tp-hero-bar"></i></div>
-        ${hpControls(me.id)}
-        ${stress}
+        ${me.fuera ? `<div class="tp-fuera">No estás en la iniciativa. Puedes tirar dados y chatear igual.
+          <button type="button" id="tp-unirse">⚔ Entrar en la iniciativa</button></div>` : hpControls(me.id) + stress}
       </div>
       <div class="tp-pet"></div>
       <div id="tp-sheet-result"></div>
@@ -319,11 +332,12 @@
       <div class="tp-sh-tools">
         <button type="button" id="tp-change">↺ Cambiar de personaje</button>
       </div>`;
-    bindHp(root.querySelector('.tp-hero'), me.id);
+    if (me.fuera) $('tp-unirse').onclick = e => unirse(me, e.target);
+    else bindHp(root.querySelector('.tp-hero'), me.id);
     $('tp-open-dice').onclick = openDice;
     $('tp-open-hoja').onclick = () => setTab('hoja');
     $('tp-change').onclick = () => chooseMe(null);
-    if (CFG.hasStress) {
+    if (CFG.hasStress && !me.fuera) {
       $('tp-st-m').onclick = () => setStress(me.id, (chars.find(c => c.id === me.id).stress || 0) - 1);
       $('tp-st-p').onclick = () => setStress(me.id, (chars.find(c => c.id === me.id).stress || 0) + 1);
     }
@@ -340,13 +354,13 @@
       root.innerHTML = '<div class="tp-empty">Elige primero tu personaje en la pestaña «Ficha».</div>';
       return;
     }
-    if (!force && root.dataset.id === String(me.id)) return;
-    root.dataset.id = String(me.id);
+    if (!force && root.dataset.id === String(claveDe(me))) return;
+    root.dataset.id = String(claveDe(me));
     root.innerHTML = `
       <div class="tp-pet"></div>
       <div id="tp-sheet-result-h"></div>
       <div id="tp-sum" class="tp-sum"><div class="tp-sum-load">Cargando ficha…</div></div>`;
-    loadSummary(me.id, 'tp-sum');
+    loadSummary(claveDe(me), 'tp-sum');
     renderPeticiones();
   }
 
@@ -412,7 +426,7 @@
     refreshSheet();
     loadSummary(id, 'tp-sum2');
     bindHp($('tp-sheet-card'), id);
-    if ($('tp-me')) $('tp-me').onclick = () => { closeSheet(); chooseMe(id); };
+    if ($('tp-me')) $('tp-me').onclick = () => { closeSheet(); const c = chars.find(x => x.id === id); chooseMe(c && c.slug ? { slug: c.slug } : { id }); };
     $('tp-sh-close').onclick = closeSheet;
   }
 
@@ -446,7 +460,8 @@
       sheetCache.set(id, { t: Date.now(), sheet: s }); renderSummary(s, id, boxId); return;
     }
     try {
-      const data = await (await fetch(`/api/table/sheet/${id}`, { cache: 'no-store' })).json();
+      const url = String(id).startsWith('pj:') ? `/api/table/sheet-pj/${encodeURIComponent(String(id).slice(3))}` : `/api/table/sheet/${id}`;
+      const data = await (await fetch(url, { cache: 'no-store' })).json();
       sheetCache.set(id, { t: Date.now(), sheet: data.sheet });
       renderSummary(data.sheet, id, boxId);
     } catch (e) { const b = $(boxId); if (b) b.innerHTML = '<div class="tp-sum-load">No se pudo cargar la ficha.</div>'; }
@@ -587,13 +602,16 @@
   }
 
   async function doRoll(expr, label, target, charId, boxId) {
+    let who = '';                                                 // fuera de la iniciativa, la tirada va con mi nombre
+    if (typeof charId === 'string') charId = null;
+    if (charId == null && !gm) { const m = meChar(); if (m) who = m.name; }
     let roll = null;
     const ch = chars.find(c => c.id === charId);
     const box = () => $(boxId);
     try {
       if (demo) roll = localRoll(expr, ch ? ch.name : 'Máster', label, target);
       else {
-        const data = await post('/api/table/roll', { expr, label, target, char_id: charId, client_id: clientId });
+        const data = await post('/api/table/roll', { expr, label, target, char_id: charId, who, client_id: clientId });
         if (!data.success) { if (box()) box().innerHTML = `<div class="tp-sum-load">${esc(data.error || 'No se pudo tirar')}</div>`; return; }
         roll = data.roll;
       }
@@ -662,7 +680,7 @@
     const para = ($('tp-chat-para') || {}).value || null;
     if (demo) { addMessages([{ id: ++demoMsgId, kind: 'msg', who: ch ? ch.name : 'Máster', text, client: clientId }], false); return; }
     try {
-      const data = await post('/api/table/chat', { text, char_id: gm ? null : (ch ? ch.id : null), who: gm ? 'Máster' : '', client_id: clientId, para });
+      const data = await post('/api/table/chat', { text, char_id: gm ? null : (ch ? ch.id : null), who: gm ? 'Máster' : (ch ? ch.name : ''), client_id: clientId, para });
       if (data.success) addMessages([data.roll], false);
     } catch (e) { showToastText('Sin conexión con el servidor.'); }
   }
@@ -701,8 +719,9 @@
   }
 
   /* ---------------- Jugador activo ---------------- */
-  function chooseMe(id) {
-    if (id == null) store.del('tpMe'); else store.set('tpMe', String(id));
+  function chooseMe(quien) {                                     // {slug} = un PJ del mundo; {id} = uno puesto a mano; null = elegir otra vez
+    store.del('tpMe'); store.del('tpPj');
+    if (quien && quien.slug) store.set('tpPj', quien.slug); else if (quien && quien.id != null) store.set('tpMe', String(quien.id));
     prevCurId = null; dice.who = ''; fichaKey = '';
     beat();
     setTab('ficha');
@@ -710,7 +729,8 @@
   }
   async function beat() {
     if (demo) return;
-    try { await post('/api/table/presence', { client_id: clientId, char_id: meId(), role: gm ? 'gm' : 'player' }); } catch (e) { /* el siguiente latido lo recupera */ }
+    const m = meChar();
+    try { await post('/api/table/presence', { client_id: clientId, char_id: meId(), name: m ? m.name : '', role: gm ? 'gm' : 'player' }); } catch (e) { /* el siguiente latido lo recupera */ }
   }
   async function loadPresence() {
     if (demo) { present = new Set([1001, 1002]); return; }
@@ -860,7 +880,7 @@
   // Entrando por el QR (…/view/ficha?elegir=1) siempre se pregunta «¿Quién eres?» con los PJ del mundo;
   // después se quita el parámetro para que recargar la página conserve la elección.
   if (new URLSearchParams(location.search).has('elegir')) {
-    store.del('tpMe');
+    store.del('tpMe'); store.del('tpPj');
     try { history.replaceState(null, '', location.pathname); } catch (e) { /* sin historial: no pasa nada */ }
   }
   $('tp-mode').onclick = () => {
@@ -875,7 +895,8 @@
   document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (!$('tp-media').hidden) hideMedia(); else closeSheet(); } });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { poll(); beat(); } });
 
-  setTab(meId() || store.get('tpSkip') ? tab : 'ficha');
+  setTab(meChar() || store.get('tpSkip') ? tab : 'ficha');
+  if (!demo && meSlug()) loadWorldPjs().then(render);            // para reconocer mi PJ aunque no esté en la iniciativa
   load().then(() => { pollMessages(); pollScreen(); loadPresence(); beat(); });
   if (demo) addMessages([localRoll('1d20+2', 'Thorin Yunquebrasa', 'Ataque', null), { id: ++demoMsgId, kind: 'msg', who: 'Ysolde', text: '¡Cuidado con el lobo!', client: 'otro' }], false);
   setInterval(poll, 2000);

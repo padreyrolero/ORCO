@@ -289,6 +289,8 @@ def leer_categorias(raiz: Path | None = None) -> list[dict]:
 def escribir_categoria(raiz: Path | None, nombre: str, stats: dict, equipo: list[dict], equipo_basico: str = "",
                        ruta: Path | None = None) -> Path:
     destino = carpeta_categorias(raiz) / nombre_fichero(nombre)
+    if destino.exists() and (not ruta or destino.resolve() != Path(ruta).resolve()):
+        raise ValueError(f"ya hay una categoría llamada «{str(nombre).strip()}»")
     post = frontmatter.Post("", tipo="categoría de PNJ", nombre=str(nombre).strip(), caracteristicas=stats or {},
                             equipo=[{"objeto": e["objeto"], "desde_dg": int(e.get("desde_dg") or 1)} for e in equipo])
     post.content = f"# {str(nombre).strip()}\n" + (f"\n{equipo_basico.strip()}\n" if equipo_basico.strip() else "")

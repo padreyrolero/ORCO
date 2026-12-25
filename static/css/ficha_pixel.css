@@ -299,3 +299,6 @@ button.tp-it:active { transform: scale(.97); }
 .tp-pool .tp-pd { display: flex; flex-direction: column; gap: 4px; }
 .tp-pool .tp-pd-sub { padding: 7px 0; font-family: inherit; font-size: 20px; line-height: 1; color: var(--text); background: var(--chip, var(--panel2)); border: 1px solid var(--line); border-radius: 6px; cursor: pointer; }
 .tp-pool .tp-pd-sub:disabled { opacity: .25; cursor: default; }
+/* mi PJ no está en la iniciativa: aviso y botón para entrar */
+.tp-fuera { margin-top: 10px; padding: 10px; border: 1px dashed var(--line); border-radius: 6px; font-size: 13px; color: var(--muted); text-align: center; }
+.tp-fuera button { display: block; width: 100%; margin-top: 8px; padding: 10px; font: inherit; font-weight: 700; color: var(--text, inherit); background: transparent; border: 1px solid var(--line); border-radius: 6px; cursor: pointer; }

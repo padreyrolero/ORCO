@@ -278,4 +278,7 @@ body.theme-orco { background: var(--papel); color: var(--tinta); font-family: va
 .pnj-d30-ventana { width: min(980px, 94vw); height: min(760px, 90vh); display: flex; flex-direction: column; background: var(--hoja); border: 1px solid var(--regla); box-shadow: var(--sombra); }
 .pnj-d30-barra { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-bottom: 1px solid var(--regla); color: var(--tinta); }
 .pnj-d30-ayuda { flex: 1; font-size: 12px; color: var(--tenue); }
+.pnj-d30-barra { flex-wrap: wrap; }
+.pnj-d30-cat { display: flex; align-items: center; gap: 5px; font-size: 12px; color: var(--tenue); }
+.pnj-d30-cat select, .pnj-d30-cat input { padding: 3px 6px; font-size: 12px; }
 .pnj-d30-ventana iframe { flex: 1; width: 100%; border: 0; background: var(--papel); }
