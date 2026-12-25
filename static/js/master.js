@@ -418,6 +418,7 @@ function setupEventListeners() {
     btn.addEventListener('click', () => {
       openTab(btn.dataset.tab, btn);
       if (btn.dataset.tab === 'tabEquipo') equipoCargarCatalogo();
+      if (btn.dataset.tab === 'tabTablas') tablasCargar();
     });
   });
 
@@ -828,7 +829,45 @@ function showContentDetail(type, slug) {
     .catch(error => console.error("Error loading detail:", error));
 }
 
-// ========== GENERADORES EDITABLES (BD: GeneratorTable/GeneratorEntry) ==========
+// ========== PESTAÑA "🎲 TABLAS" (tablas aleatorias del mundo activo, en Tablas/) ==========
+
+let tablasCache = [];
+
+/** Carga la lista de tablas del mundo activo. */
+function tablasCargar() {
+  fetch('/api/mundos/tablas')
+    .then(r => r.json())
+    .then(d => { tablasCache = d.tablas || []; tablasPintar(d.error); })
+    .catch(err => console.error('Error cargando tablas:', err));
+}
+
+/** Pinta la lista (filtrada por el buscador); cada tarjeta abre la tabla para tirar. */
+function tablasPintar(error) {
+  const cont = document.getElementById('tablasListado');
+  if (!cont) return;
+  const q = (document.getElementById('tablasBuscador')?.value || '').toLowerCase();
+  const lista = tablasCache.filter(t => t.nombre.toLowerCase().includes(q));
+  cont.replaceChildren();
+  if (error || !lista.length) {
+    const p = document.createElement('p');
+    p.className = 'generator-empty';
+    p.textContent = error || (tablasCache.length ? 'Ninguna tabla con ese nombre.' : 'Este mundo aún no tiene tablas.');
+    cont.append(p);
+    return;
+  }
+  for (const t of lista) {
+    const card = document.createElement('div');
+    card.className = 'tarjeta';
+    card.dataset.ctype = 'tabla';
+    card.dataset.slug = t.slug;
+    const b = document.createElement('strong'); b.textContent = t.nombre;
+    const s = document.createElement('small'); s.textContent = ` d${t.dado} · ${t.entradas} entradas${t.usadas ? ` · ${t.usadas} usadas` : ''}`;
+    card.append(b, s);
+    cont.append(card);
+  }
+}
+
+// ========== GENERADORES EDITABLES (notas de Tablas/ del mundo) ==========
 
 /**
  * Tira/elige al azar sobre las entradas en base de datos de un generador
@@ -866,7 +905,7 @@ function generatorDbRoll(slug) {
  */
 function generatorResetUsados(slug) {
   fetch(`/api/generators/${slug}/reset`, { method: 'POST' })
-    .then(() => showContentDetail('rule', slug))
+    .then(() => showContentDetail(currentContentType === 'tabla' ? 'tabla' : 'rule', slug))
     .catch(err => console.error('Error reiniciando generador:', err));
 }
 
@@ -958,7 +997,7 @@ function generatorAddEntry(slug, input) {
     .then(data => {
       if (data.error) { alert(data.error); return; }
       input.value = '';
-      showContentDetail('rule', slug);
+      showContentDetail(currentContentType === 'tabla' ? 'tabla' : 'rule', slug);
     })
     .catch(err => console.error('Error añadiendo entrada:', err));
 }
@@ -1019,7 +1058,7 @@ function pnjGenerar() {
   const resultado = document.getElementById('pnjGenResultado');
 
   const body = { dg, genero, sistema: pnjSistemaActivo() };
-  if (!azar && select.value) body.categoria_id = parseInt(select.value, 10);
+  if (!azar && select.value) body.categoria_id = select.value;
 
   fetch('/api/pnj-categorias/generar', {
     method: 'POST',
@@ -1537,10 +1576,10 @@ function equipoRenderListado() {
       <summary>${cat} <small class="generator-empty">(${porCategoria.get(cat).length})</small></summary>
       ${porCategoria.get(cat).map(item => `
         <div class="pnj-cat-equipo-listado__item" data-equipo-id="${item.id}">
-          <span style="flex:1 1 auto;cursor:pointer;text-decoration:underline dotted;" onclick="equipoAbrirDetalle(${item.id})" title="Ver/editar descripción">${item.nombre}${item.descripcion ? ` <small class="generator-empty">— ${item.descripcion}</small>` : ''}</span>
+          <span style="flex:1 1 auto;cursor:pointer;text-decoration:underline dotted;" onclick="equipoAbrirDetalle('${item.id}')" title="Ver/editar descripción">${item.nombre}${item.descripcion ? ` <small class="generator-empty">— ${item.descripcion}</small>` : ''}</span>
           Precio <input type="number" class="search-box pnj-equipo-precio" value="${item.precio ?? ''}"
-            onchange="pnjActualizarPrecioEquipo(${item.id}, this.value)">
-          <button type="button" class="generator-entry__del" onclick="equipoBorrarItem(${item.id})" title="Eliminar">✕</button>
+            onchange="pnjActualizarPrecioEquipo('${item.id}', this.value)">
+          <button type="button" class="generator-entry__del" onclick="equipoBorrarItem('${item.id}')" title="Eliminar">✕</button>
         </div>
       `).join('')}
     </details>
@@ -1714,8 +1753,8 @@ function pnjCargarCategoriasListado() {
       listado.innerHTML = cats.map(c => `
         <div class="pnj-cat-listado__item">
           <strong>${c.nombre}</strong>
-          <button type="button" onclick="pnjEditarCategoria(${c.id})" title="Editar">✏️</button>
-          <button type="button" onclick="pnjBorrarCategoria(${c.id})" title="Eliminar">✕</button>
+          <button type="button" onclick="pnjEditarCategoria('${c.id}')" title="Editar">✏️</button>
+          <button type="button" onclick="pnjBorrarCategoria('${c.id}')" title="Eliminar">✕</button>
         </div>
       `).join('');
     })
@@ -1818,7 +1857,7 @@ function pnjCargarCatalogoEquipo(nivelesPorId) {
             </label>
             DG mín. <input type="number" class="search-box pnj-equipo-nivel" value="${nivel}" min="1">
             Precio <input type="number" class="search-box pnj-equipo-precio" value="${item.precio ?? ''}"
-              onchange="pnjActualizarPrecioEquipo(${item.id}, this.value)">
+              onchange="pnjActualizarPrecioEquipo('${item.id}', this.value)">
           </div>
         `;
       }).join('');
@@ -1899,7 +1938,7 @@ function pnjGuardarCategoria() {
     const marcadosAhora = new Set();
     const peticiones = [];
     document.querySelectorAll('.pnj-cat-equipo-listado__item').forEach(el => {
-      const equipoId = parseInt(el.dataset.equipoId, 10);
+      const equipoId = el.dataset.equipoId;
       const check = el.querySelector('.pnj-equipo-check');
       if (check.checked) {
         marcadosAhora.add(equipoId);
@@ -1938,11 +1977,11 @@ function _climaRenderEntradas(entries) {
   return entries.map((e, i) => `
     <div class="generator-entry ${e.usado ? 'generator-entry--usado' : ''}" data-entry-id="${e.id}">
       <label class="generator-entry__check">
-        <input type="checkbox" onchange="climaToggleUsado(${e.id}, this.checked)" ${e.usado ? 'checked' : ''}>
+        <input type="checkbox" onchange="climaToggleUsado('${e.id}', this.checked)" ${e.usado ? 'checked' : ''}>
       </label>
       <span class="generator-entry__num">${i + 1}</span>
-      <span class="generator-entry__texto" onclick="climaEditarEntrada(${e.id}, this)">${e.texto}</span>
-      <button type="button" class="generator-entry__del" onclick="climaBorrarEntrada(${e.id})" title="Eliminar">✕</button>
+      <span class="generator-entry__texto" onclick="climaEditarEntrada('${e.id}', this)">${e.texto}</span>
+      <button type="button" class="generator-entry__del" onclick="climaBorrarEntrada('${e.id}')" title="Eliminar">✕</button>
     </div>
   `).join('');
 }

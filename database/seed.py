@@ -157,19 +157,9 @@ def _seed_generators_from_markdown(app):
                 print(f"[seed_generators] {sistema}/{slug}: {len(textos)} entradas importadas")
 
 
-def _seed_pnj_categorias(app):
-    """
-    Migración única: crea categorías de PNJ de ejemplo (Tabernero, Guardia,
-    Mercader, Bandido) con estadísticas escaladas por Dados de Golpe y equipo
-    básico, para que el generador de PNJ Rápido tenga algo con lo que
-    funcionar desde el primer uso. No hace nada si ya hay categorías creadas
-    (para no pisar ediciones del usuario en reinicios).
-    """
-    with app.app_context():
-        if PnjCategoria.query.first() is not None:
-            return
-
-        categorias = [
+# Categorías de PNJ de ejemplo (Tabernero, Guardia, Mercader, Bandido): características por DG y equipo por nivel.
+# También las recibe cada mundo que aún no tiene categorías (utils/mundo_datos.py).
+PNJ_CATEGORIAS_EJEMPLO = [
             {
                 "nombre": "Tabernero",
                 "stats_config": {
@@ -246,6 +236,21 @@ def _seed_pnj_categorias(app):
                 ],
             },
         ]
+
+
+def _seed_pnj_categorias(app):
+    """
+    Migración única: crea categorías de PNJ de ejemplo (Tabernero, Guardia,
+    Mercader, Bandido) con estadísticas escaladas por Dados de Golpe y equipo
+    básico, para que el generador de PNJ Rápido tenga algo con lo que
+    funcionar desde el primer uso. No hace nada si ya hay categorías creadas
+    (para no pisar ediciones del usuario en reinicios).
+    """
+    with app.app_context():
+        if PnjCategoria.query.first() is not None:
+            return
+
+        categorias = PNJ_CATEGORIAS_EJEMPLO
 
         for c in categorias:
             cat = PnjCategoria(

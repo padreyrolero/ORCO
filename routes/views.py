@@ -267,9 +267,23 @@ def tablet_pnjs():
     return render_template("views/pnjs_tablet.html", system=system)
 
 
+def _tablas_mundo() -> list[dict]:
+    from utils import mundo_datos
+    try:
+        return mundo_datos.tablas_de(mundo_datos.carpeta())
+    except mundo_datos.SinMundo:
+        return []
+
+
 @bp.route("/content/<ctype>/<slug>")
 def get_content_detail(ctype, slug):
     system = _active_system()
+    if ctype == "tabla":                               # tabla aleatoria del mundo (Tablas/), sin regla en el grimorio
+        info = next((t for t in _tablas_mundo() if t["slug"] == slug), None)
+        if not info:
+            return '<div class="error">No encontrada</div>', 404
+        metadata = {"nombre": info["nombre"], "dado": info["dado"], "category": "Tabla del mundo"}
+        return render_template("generator_detail.html", metadata=metadata, entries=generator_service.list_entries(slug), slug=slug)
     dir_path = _content_dir(system, ctype)
     if not dir_path:
         return '<div class="error">Tipo no válido</div>', 400
@@ -303,10 +317,10 @@ def get_content_detail(ctype, slug):
             ]
         return render_template("generator_clima_detail.html", metadata=metadata, zonas=zonas)
 
-    # Los "rule" con category: Generador se editan/tiran como listas en BD
-    # (GeneratorTable/GeneratorEntry), no como markdown estático.
+    # Los "rule" con category: Generador se editan/tiran como listas: viven en Tablas/ del mundo activo (la primera
+    # vez se copia ahí la tabla de la regla).
     if ctype == "rule" and metadata.get("category") == "Generador":
-        entries = generator_service.list_entries(slug)
+        entries = generator_service.list_entries(slug, rules_dir=dir_path)
         return render_template("generator_detail.html", metadata=metadata, entries=entries, slug=slug)
 
     return render_template("content_detail.html", metadata=metadata, contenido=html, type=ctype)

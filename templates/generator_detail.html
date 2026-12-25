@@ -115,11 +115,11 @@
     {% for entry in entries %}
     <div class="generator-entry {% if entry.usado %}generator-entry--usado{% endif %}" data-entry-id="{{ entry.id }}">
       <label class="generator-entry__check">
-        <input type="checkbox" onchange="generatorToggleUsado({{ entry.id }}, this.checked)" {% if entry.usado %}checked{% endif %}>
+        <input type="checkbox" onchange="generatorToggleUsado('{{ entry.id }}', this.checked)" {% if entry.usado %}checked{% endif %}>
       </label>
       <span class="generator-entry__num">{{ loop.index }}</span>
-      <span class="generator-entry__texto" onclick="generatorEditEntry({{ entry.id }}, this)">{{ entry.texto }}</span>
-      <button type="button" class="generator-entry__del" onclick="generatorDeleteEntry({{ entry.id }})" title="Eliminar">✕</button>
+      <span class="generator-entry__texto" onclick="generatorEditEntry('{{ entry.id }}', this)">{{ entry.texto }}</span>
+      <button type="button" class="generator-entry__del" onclick="generatorDeleteEntry('{{ entry.id }}')" title="Eliminar">✕</button>
     </div>
     {% else %}
     <p class="generator-empty">Sin entradas todavía. Añade la primera abajo.</p>

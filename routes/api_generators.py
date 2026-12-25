@@ -23,11 +23,11 @@ def add_entry(slug):
         return jsonify({"error": "texto requerido"}), 400
     entry = svc.add_entry(slug, texto)
     if not entry:
-        return jsonify({"error": "tabla no encontrada"}), 404
+        return jsonify({"error": "no hay ningún mundo activo"}), 409
     return jsonify(_entry_to_dict(entry)), 201
 
 
-@bp.route("/entries/<int:entry_id>", methods=["PUT"])
+@bp.route("/entries/<path:entry_id>", methods=["PUT"])
 def update_entry(entry_id):
     data = request.get_json(silent=True) or {}
     entry = svc.update_entry(entry_id, texto=data.get("texto"), usado=data.get("usado"))
@@ -36,7 +36,7 @@ def update_entry(entry_id):
     return jsonify(_entry_to_dict(entry))
 
 
-@bp.route("/entries/<int:entry_id>", methods=["DELETE"])
+@bp.route("/entries/<path:entry_id>", methods=["DELETE"])
 def delete_entry(entry_id):
     ok = svc.delete_entry(entry_id)
     if not ok:

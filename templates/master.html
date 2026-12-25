@@ -512,6 +512,7 @@
       <button class="tab-btn" data-tab="tabPlayers">👥 Jugadores</button>
       <button class="tab-btn" data-tab="tabCampaigns">📖 Campañas</button>
       <button class="tab-btn" data-tab="tabEquipo">🎒 Equipo</button>
+      <button class="tab-btn" data-tab="tabTablas">🎲 Tablas</button>
     </div>
 
     <div id="tabMonsters" class="tab-content active">
@@ -785,6 +786,12 @@
           </div>
         </div>
       </div>
+    </div>
+
+    <div id="tabTablas" class="tab-content">
+      <input type="text" id="tablasBuscador" class="search-box" placeholder="🔎 Buscar tabla..." style="width:100%;box-sizing:border-box;margin-bottom:6px;" oninput="tablasPintar()">
+      <div class="card-list" id="tablasListado"><p class="generator-empty">Cargando...</p></div>
+      <p class="generator-empty" style="margin-top:8px;">Las tablas son del mundo activo. Se crean, rellenan y borran en <a href="/mundos">Mundos</a> → <b>Tablas</b>.</p>
     </div>
 
     <div id="tabEquipo" class="tab-content">

@@ -36,10 +36,12 @@ def add_equipo():
         sistema=data.get("sistema", "adnd2e"),
         categoria=data.get("categoria"),
     )
+    if not item:
+        return jsonify({"error": "no hay ningún mundo activo"}), 409
     return jsonify(_item_to_dict(item)), 201
 
 
-@bp.route("/<int:item_id>", methods=["PUT"])
+@bp.route("/<item_id>", methods=["PUT"])
 def update_equipo(item_id):
     data = request.get_json(silent=True) or {}
     item = svc.update_item(item_id, nombre=data.get("nombre"), descripcion=data.get("descripcion"),
@@ -49,34 +51,35 @@ def update_equipo(item_id):
     return jsonify(_item_to_dict(item))
 
 
-@bp.route("/<int:item_id>", methods=["DELETE"])
+@bp.route("/<item_id>", methods=["DELETE"])
 def delete_equipo(item_id):
     if not svc.delete_item(item_id):
         return jsonify({"error": "no encontrado"}), 404
     return jsonify({"ok": True})
 
 
-@bp.route("/categoria/<int:categoria_id>", methods=["GET"])
+@bp.route("/categoria/<categoria_id>", methods=["GET"])
 def list_asignaciones(categoria_id):
     asignaciones = svc.list_asignaciones_categoria(categoria_id)
     return jsonify([
-        {"equipo_id": a.equipo_id, "nombre": a.equipo.nombre, "nivel_minimo": a.nivel_minimo}
+        {"equipo_id": a.equipo_id, "nombre": a.nombre, "nivel_minimo": a.nivel_minimo}
         for a in asignaciones
     ])
 
 
-@bp.route("/categoria/<int:categoria_id>/asignar", methods=["POST"])
+@bp.route("/categoria/<categoria_id>/asignar", methods=["POST"])
 def asignar(categoria_id):
     data = request.get_json(silent=True) or {}
     equipo_id = data.get("equipo_id")
     nivel_minimo = int(data.get("nivel_minimo", 1))
     if not equipo_id:
         return jsonify({"error": "equipo_id requerido"}), 400
-    svc.asignar_a_categoria(categoria_id, equipo_id, nivel_minimo)
+    if not svc.asignar_a_categoria(categoria_id, str(equipo_id), nivel_minimo):
+        return jsonify({"error": "categoría u objeto no encontrados"}), 404
     return jsonify({"ok": True})
 
 
-@bp.route("/categoria/<int:categoria_id>/desasignar/<int:equipo_id>", methods=["DELETE"])
+@bp.route("/categoria/<categoria_id>/desasignar/<equipo_id>", methods=["DELETE"])
 def desasignar(categoria_id, equipo_id):
     if not svc.desasignar_de_categoria(categoria_id, equipo_id):
         return jsonify({"error": "no encontrada"}), 404

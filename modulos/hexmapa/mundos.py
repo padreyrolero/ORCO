@@ -358,6 +358,9 @@ EXPLICACIONES = {
     "Adjuntos": "Imágenes y otros ficheros que usan las notas del mundo.",
     "Viajes": "El diario de viaje: lo que va pasando cada día de viaje.",
     "Viajes/Diario de viaje.md": "El diario de viaje, una entrada por día.",
+    "Tablas": "Las tablas aleatorias del mundo (rumores, clima, encuentros…), una nota por tabla. Se tiran y se editan desde el Grimorio de la Mesa o en Obsidian.",
+    "Sistema/Equipo.md": "El catálogo de equipo del mundo, como una tabla. Se edita en la Mesa (pestaña Equipo) o en Obsidian.",
+    "Sistema/Categorías de PNJ": "Las categorías del PNJ rápido (Tabernero, Guardia…): características según los DG y equipo según el nivel. Una nota por categoría.",
 }
 FICHAS_DE = {"Bestiario": "criatura", "PJ": "personaje jugador", "PNJ": "personaje no jugador"}
 
@@ -400,6 +403,10 @@ def explicar(mundo: dict, rel: str, ruta: Path) -> str:
         return "Una nota, no una ficha: sin cabecera (---) con datos propios se ignora en la Mesa."
     if partes[0] == "Mapas" and partes[1:2] == ["Fichas"]:
         return "Descripción de un hex."
+    if partes[0] == "Tablas" and len(partes) == 2 and ruta.suffix == ".md":
+        return "Una tabla aleatoria: cada línea «- [ ] …» es una entrada ([x] = ya usada en mesa); el «^t3» del final es su identificador, no lo borres."
+    if partes[:2] == ["Sistema", "Categorías de PNJ"] and len(partes) == 3:
+        return "Una categoría del PNJ rápido: su cabecera lleva las características (base, bonus por DG y tope) y el equipo con el DG desde el que aparece."
     if partes[0] == "Sistema":
         return "Parte de la copia del sistema de juego."
     return ""

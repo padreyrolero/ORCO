@@ -1,5 +1,24 @@
 # Changelog de O.R.C.O.
 
+## [2.27] — 2026-12-25 — Tablas aleatorias propias de cada mundo, con generador
+
+### Contexto
+Tercer paso de los mundos portables: lo que vivía en la base de datos del programa (tablas aleatorias, equipo y categorías del PNJ rápido) pasa a ser parte del mundo, como notas Markdown que viajan con su carpeta. Y cada mundo, sea del género que sea, puede tener sus propias tablas.
+
+### Añadido
+- **Botón «Tablas» en cada mundo** (pantalla de mundos): lista sus tablas y permite crearlas, editarlas y borrarlas. Cada tabla tiene nombre, dado (d4 a d100), tipo y género; las entradas se escriben una por línea y un contador avisa si sobran o faltan para el dado. Al editar, las entradas que ya estaban conservan su marca de «usada». Borrar manda la nota a la papelera de la carpeta de trabajo.
+- **✨ Proponer entradas:** rellena un borrador para el dado elegido según el tipo (rumores, ganchos de aventura, encuentros, detalles de lugar, PNJ, objetos curiosos o libre) y el género (fantasía, contemporáneo, ciencia ficción, terror, postapocalíptico), combinando plantillas con piezas propias de cada género. Funciona sin internet. Si tienes instalada la IA, aparece la opción «con IA» con un tema opcional.
+- **Pestaña «🎲 Tablas» en la Mesa** con las tablas del mundo activo: se abren y se tiran como los generadores del grimorio (tirar, marcar usadas, reiniciar), sin necesitar una regla.
+- El botón «Archivos» explica las carpetas nuevas, y `INSTALAR.md` cuenta cómo son las tablas.
+
+### Cambiado
+- **Las tablas aleatorias viven en `Tablas/` del mundo**, una nota por tabla. Cada entrada es una línea `- [ ] texto ^t3`: `[x]` marca las ya usadas en mesa y el `^t3` es su identificador (las líneas que escribas a mano lo reciben solas). La primera vez que se abre una regla «Generador» del grimorio, su tabla se copia al mundo.
+- **El equipo** pasa a `Sistema/Equipo.md` (una tabla Markdown) y **las categorías del PNJ rápido** a `Sistema/Categorías de PNJ/`, una nota por categoría con sus características por DG y su equipo por nivel. Renombrar o borrar un objeto lo cambia también en las categorías. Un mundo sin categorías recibe las de ejemplo.
+- **Si vienes de una versión anterior**, lo que tuvieras en la base de datos (tablas, equipo y categorías) pasa una sola vez al primer mundo que abras.
+
+### Ficheros modificados
+- `utils/mundo_datos.py` (nuevo), `utils/generador_tablas.py` (nuevo), `database/services/generator_service.py`, `database/services/equipo_service.py`, `database/services/pnj_categoria_service.py`, `database/seed.py`, `routes/mundos.py`, `routes/views.py`, `routes/api_generators.py`, `routes/api_equipo.py`, `routes/api_pnj_categorias.py`, `modulos/hexmapa/mundos.py`, `modulos/hexmapa/servidor.py`, `templates/mundos.html`, `templates/master.html`, `templates/generator_detail.html`, `static/js/master.js`, `static/js/tablet_pnjs.js`, `INSTALAR.md`, `version.py`, `CHANGELOG.md`
+
 ## [2.26] — 2026-12-22 — Elegir la carpeta de trabajo
 
 ### Contexto

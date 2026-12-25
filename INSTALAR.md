@@ -43,7 +43,9 @@ sus campañas; todos viven dentro de la carpeta madre (`ORCO_CAMPANAS` en `.env`
   ```
   Mi mundo/
     MUNDO.md             la marca del mundo
-    Sistema/             la copia del sistema de juego (sistema.yaml)
+    Sistema/             la copia del sistema de juego (sistema.yaml), el catálogo de equipo (Equipo.md)
+                         y las categorías del PNJ rápido (Categorías de PNJ/)
+    Tablas/              tablas aleatorias (rumores, clima…): una nota por tabla
     Mapas/               <nombre>-hex.json (opcional) y Fichas/ de los hexes
     Bestiario/ PJ/ PNJ/  una ficha .md por criatura, personaje jugador o no jugador
     Campañas/            una carpeta por campaña con su CAMPANA.md
@@ -54,6 +56,14 @@ sus campañas; todos viven dentro de la carpeta madre (`ORCO_CAMPANAS` en `.env`
   Si una carpeta tiene varias de esas subcarpetas pero le falta el `MUNDO.md`, la pantalla de mundos te avisa y ofrece **Convertir en
   mundo** (le añade `MUNDO.md` y lo que falte). Una nota cualquiera dentro de `Bestiario/`, `PJ/` o `PNJ/` solo cuenta como ficha si su
   cabecera (frontmatter) tiene datos propios (`nombre`, `dg`, `ca`…); sin cabecera, o con solo etiquetas, se ignora.
+- **Tablas aleatorias:** el botón **Tablas** de cada mundo las crea, edita y borra (rumores, ganchos, encuentros, detalles de lugar, PNJ,
+  objetos o libres; con el dado que quieras). **✨ Proponer entradas** rellena un borrador según el tipo y el género (fantasía, contemporáneo,
+  ciencia ficción, terror, postapocalíptico) a partir de plantillas, o con IA si la tienes instalada; luego lo retocas. En la Mesa se tiran
+  desde la pestaña **🎲 Tablas**, que marca las ya usadas y las reinicia.
+- **Tablas, equipo y categorías de PNJ** son notas del mundo, así que viajan con él y se pueden editar también en Obsidian. En una tabla,
+  cada entrada es una línea `- [ ] texto ^t3`: la `[x]` marca las ya usadas en mesa y el `^t3` es su identificador (no lo borres; las líneas
+  nuevas que escribas a mano lo reciben solas). Un mundo sin categorías de PNJ recibe las de ejemplo la primera vez que las pide. Si vienes
+  de una versión anterior, lo que estuviera en la base de datos pasa una sola vez al primer mundo que abras.
 - **Carpeta de trabajo:** es la carpeta de la que cuelgan todos tus mundos. Arriba de la pantalla de mundos, **Cambiar…** abre un explorador de
   carpetas del ordenador donde está instalado O.R.C.O. (con **Carpeta nueva** para estrenar una) y la elegida se recuerda entre arranques;
   `ORCO_CAMPANAS` en `.env` solo es la carpeta inicial. **Copiar ruta** te da la ruta para abrirla con tu editor de Markdown (los mundos son

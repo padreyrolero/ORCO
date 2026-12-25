@@ -37,10 +37,12 @@ def add_categoria():
         equipo_basico=data.get("equipo_basico") or "",
         sistema=data.get("sistema", "adnd2e"),
     )
+    if not cat:
+        return jsonify({"error": "no hay ningún mundo activo"}), 409
     return jsonify(_cat_to_dict(cat)), 201
 
 
-@bp.route("/<int:categoria_id>", methods=["PUT"])
+@bp.route("/<categoria_id>", methods=["PUT"])
 def update_categoria(categoria_id):
     data = request.get_json(silent=True) or {}
     cat = svc.update_categoria(
@@ -54,7 +56,7 @@ def update_categoria(categoria_id):
     return jsonify(_cat_to_dict(cat))
 
 
-@bp.route("/<int:categoria_id>", methods=["DELETE"])
+@bp.route("/<categoria_id>", methods=["DELETE"])
 def delete_categoria(categoria_id):
     if not svc.delete_categoria(categoria_id):
         return jsonify({"error": "no encontrada"}), 404
@@ -86,7 +88,7 @@ def generar_pnj():
             return jsonify({"error": "no hay categorías de PNJ creadas todavía"}), 404
         categoria_id = cat.id
 
-    resultado = svc.generar_pnj(categoria_id, dg)
+    resultado = svc.generar_pnj(str(categoria_id), dg)
     if not resultado:
         return jsonify({"error": "categoría no encontrada"}), 404
 

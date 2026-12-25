@@ -1,61 +1,110 @@
-import json
+"""Categorías del PNJ rápido (Tabernero, Guardia…). Viven en `Sistema/Categorías de PNJ/` del mundo activo.
+
+El id de una categoría es el nombre de su nota en minúsculas y sin acentos («bandido-mercenario»). Un mundo sin
+categorías recibe las de ejemplo la primera vez que se piden.
+"""
 import random
+from dataclasses import dataclass, field
+from pathlib import Path
 
-from extensions import db
-from database.models.pnj_categoria import PnjCategoria
-
-
-def list_categorias(sistema: str = "adnd2e") -> list[PnjCategoria]:
-    return PnjCategoria.query.filter_by(sistema=sistema).order_by(PnjCategoria.nombre.asc()).all()
+from utils import mundo_datos as md
 
 
-def get_categoria(categoria_id: int) -> PnjCategoria | None:
-    return PnjCategoria.query.get(categoria_id)
+@dataclass
+class Categoria:
+    id: str
+    nombre: str
+    sistema: str
+    stats_config: dict
+    equipo_basico: str
+    equipo: list = field(default_factory=list)
+    ruta: Path | None = None
+
+    def stats_dict(self) -> dict:
+        return dict(self.stats_config or {})
+
+    def calcular_stats(self, dg: int) -> dict:
+        """Valor de cada característica = min(base + bonus_dg * DG, tope)."""
+        resultado = {}
+        for attr, cfg in self.stats_dict().items():
+            cfg = cfg or {}
+            valor = cfg.get("base", 0) + cfg.get("bonus_dg", 0) * dg
+            if cfg.get("tope") is not None:
+                valor = min(valor, cfg["tope"])
+            resultado[attr] = valor
+        return resultado
+
+    def equipo_por_dg(self, dg: int) -> list[str]:
+        """Objetos de la categoría cuyo nivel mínimo sea <= DG, por nivel."""
+        return [e["objeto"] for e in sorted(self.equipo, key=lambda e: int(e.get("desde_dg") or 1))
+                if int(e.get("desde_dg") or 1) <= dg]
 
 
-def add_categoria(nombre: str, stats_config: dict, equipo_basico: str, sistema: str = "adnd2e") -> PnjCategoria:
-    cat = PnjCategoria(
-        nombre=nombre.strip(),
-        sistema=sistema,
-        stats_config=json.dumps(stats_config, ensure_ascii=False),
-        equipo_basico=equipo_basico or "",
-    )
-    db.session.add(cat)
-    db.session.commit()
-    return cat
+def _sembrar_ejemplo() -> None:
+    from database.seed import PNJ_CATEGORIAS_EJEMPLO
+    from database.services import equipo_service
+    for c in PNJ_CATEGORIAS_EJEMPLO:
+        for objeto, _ in c["equipo"]:
+            equipo_service.get_or_create_item(objeto)
+        md.escribir_categoria(None, c["nombre"], c["stats_config"],
+                              [{"objeto": o, "desde_dg": n} for o, n in c["equipo"]])
 
 
-def update_categoria(categoria_id: int, nombre: str | None = None, stats_config: dict | None = None,
-                      equipo_basico: str | None = None) -> PnjCategoria | None:
-    cat = PnjCategoria.query.get(categoria_id)
-    if not cat:
-        return None
-    if nombre is not None:
-        cat.nombre = nombre.strip()
-    if stats_config is not None:
-        cat.stats_config = json.dumps(stats_config, ensure_ascii=False)
-    if equipo_basico is not None:
-        cat.equipo_basico = equipo_basico
-    db.session.commit()
-    return cat
+def list_categorias(sistema: str | None = None) -> list[Categoria]:
+    with md.CERROJO:
+        try:
+            if not md.carpeta_categorias().exists():
+                _sembrar_ejemplo()
+            datos = md.leer_categorias()
+        except md.SinMundo:
+            return []
+    sistema_mundo = (md.mundo() or {}).get("sistema") or ""
+    return [Categoria(c["id"], c["nombre"], sistema_mundo, c["stats_config"], c["equipo_basico"], c["equipo"], c["ruta"])
+            for c in datos]
 
 
-def delete_categoria(categoria_id: int) -> bool:
-    cat = PnjCategoria.query.get(categoria_id)
-    if not cat:
-        return False
-    db.session.delete(cat)
-    db.session.commit()
-    return True
+def get_categoria(categoria_id: str) -> Categoria | None:
+    return next((c for c in list_categorias() if c.id == str(categoria_id)), None)
 
 
-def categoria_al_azar(sistema: str = "adnd2e") -> PnjCategoria | None:
-    cats = list_categorias(sistema)
+def add_categoria(nombre: str, stats_config: dict, equipo_basico: str, sistema: str | None = None) -> Categoria | None:
+    with md.CERROJO:
+        try:
+            list_categorias()
+            ruta = md.escribir_categoria(None, nombre, stats_config or {}, [], equipo_basico or "")
+        except md.SinMundo:
+            return None
+        return get_categoria(md.slug(ruta.stem))
+
+
+def update_categoria(categoria_id: str, nombre: str | None = None, stats_config: dict | None = None,
+                     equipo_basico: str | None = None) -> Categoria | None:
+    with md.CERROJO:
+        cat = get_categoria(categoria_id)
+        if not cat:
+            return None
+        ruta = md.escribir_categoria(None, (nombre or "").strip() or cat.nombre,
+                                     cat.stats_config if stats_config is None else stats_config, cat.equipo,
+                                     cat.equipo_basico if equipo_basico is None else equipo_basico, cat.ruta)
+        return get_categoria(md.slug(ruta.stem))
+
+
+def delete_categoria(categoria_id: str) -> bool:
+    with md.CERROJO:
+        cat = get_categoria(categoria_id)
+        if not cat or not cat.ruta:
+            return False
+        cat.ruta.unlink(missing_ok=True)
+        return True
+
+
+def categoria_al_azar(sistema: str | None = None) -> Categoria | None:
+    cats = list_categorias()
     return random.choice(cats) if cats else None
 
 
-def generar_pnj(categoria_id: int, dg: int) -> dict | None:
-    cat = PnjCategoria.query.get(categoria_id)
+def generar_pnj(categoria_id: str, dg: int) -> dict | None:
+    cat = get_categoria(categoria_id)
     if not cat:
         return None
     return {

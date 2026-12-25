@@ -64,7 +64,7 @@ function pnjTabletGenerar() {
   const resultado = document.getElementById('pnj-result');
 
   const body = { dg, genero, sistema: SYSTEM_ID };
-  if (!azar && select.value) body.categoria_id = parseInt(select.value, 10);
+  if (!azar && select.value) body.categoria_id = select.value;
 
   fetch('/api/pnj-categorias/generar', {
     method: 'POST',

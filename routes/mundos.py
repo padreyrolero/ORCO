@@ -6,6 +6,11 @@
   GET  /api/mundos/campanas  las campañas del mundo activo (con sus grupos, fecha y la nota para abrirla en Campaña)
   POST /api/mundos/campanas/nueva  {nombre, grupo?, descripcion?}: campaña nueva en el mundo, con un grupo propio en su mapa
   GET  /api/mundos/bestiario-foundry.json  el bestiario del mundo activo (sus .md) en el JSON que importa la macro de Foundry
+  GET  /api/mundos/tablas?id=        las tablas aleatorias del mundo (y los tipos y géneros del generador)
+  GET  /api/mundos/tablas/<slug>?id= una tabla con sus entradas
+  POST /api/mundos/tablas/guardar    {id, slug?, nombre, dado, tipo?, genero?, entradas: [texto]}: crea o rehace una tabla
+  POST /api/mundos/tablas/borrar     {id, slug}: la nota pasa a la papelera de la carpeta de trabajo
+  POST /api/mundos/tablas/proponer   {tipo, genero, n, tema?, ia?}: borrador de entradas (plantillas o IA)
   GET  /mundos               la pantalla de inicio (elegir o crear un mundo)
 El mundo activo es uno solo para todos los dispositivos conectados (Mesa, Mapa, pantalla de jugadores).
 """
@@ -17,7 +22,7 @@ from flask import Blueprint, Response, abort, current_app, jsonify, render_templ
 from database.services.system_state_service import get_active_system_id, set_active_system_id
 from systems import bestiario, cargador
 from systems.registry import get_system
-from utils import carpeta_trabajo
+from utils import carpeta_trabajo, generador_tablas, mundo_datos
 from modulos.hexmapa import mundos, servidor as hexmapa
 
 bp = Blueprint("mundos", __name__, url_prefix="/api/mundos")
@@ -238,6 +243,74 @@ def nuevo():
         cargador.poner_nombre(m["ruta"] / cargador.CARPETA_MUNDO, f"Sistema de {m['nombre']}")
     _activar(m)
     return jsonify({"ok": True, "activo": m["id"], "mundo": _vista(m), "abrir": "/sistema" if disenar else "/mapa/"}), 201
+
+
+def _ia_disponible() -> bool:
+    return "api_assistant" in current_app.blueprints
+
+
+@bp.get("/tablas")
+def tablas():
+    m = _mundo_o_404(request.args.get("id")) if request.args.get("id") else hexmapa.MUNDO   # sin id: el mundo activo (la Mesa)
+    if not m:
+        return jsonify({"error": "no hay ningún mundo activo"}), 404
+    return jsonify({"mundo": m["nombre"], "genero": mundos._frontmatter(m["ruta"] / "MUNDO.md").get("genero") or "",
+                    "tablas": mundo_datos.tablas_de(m["ruta"]), "tipos": list(generador_tablas.TIPOS.items()), "generos": list(generador_tablas.GENEROS.items()),
+                    "dados": mundo_datos.DADOS, "ia": _ia_disponible()})
+
+
+@bp.get("/tablas/<slug>")
+def tabla(slug):
+    m = _mundo_o_404(request.args.get("id"))
+    hallada = mundo_datos.tabla_de(m["ruta"], slug)
+    if not hallada:
+        return jsonify({"error": "esa tabla no existe"}), 404
+    ruta, post, _, filas = hallada
+    info = next((t for t in mundo_datos.tablas_de(m["ruta"]) if t["slug"] == slug), {})
+    return jsonify({**info, "entradas": [{"texto": e["texto"], "usado": e["usado"]} for e in filas]})
+
+
+@bp.post("/tablas/guardar")
+def tabla_guardar():
+    _solo_local()
+    d = request.get_json(silent=True) or {}
+    m = _mundo_o_404(d.get("id"))
+    nombre = str(d.get("nombre") or "").strip()
+    if not nombre:
+        return jsonify({"error": "la tabla necesita un nombre"}), 400
+    try:
+        dado = int(d.get("dado") or 30)
+    except (TypeError, ValueError):
+        return jsonify({"error": "el dado tiene que ser un número"}), 400
+    entradas = d.get("entradas") or []
+    if not isinstance(entradas, list):
+        return jsonify({"error": "entradas tiene que ser una lista"}), 400
+    with mundo_datos.CERROJO:
+        slug = mundo_datos.guardar_tabla(m["ruta"], d.get("slug") or None, nombre, dado, [str(t) for t in entradas][:500],
+                                         str(d.get("tipo") or ""), str(d.get("genero") or ""))
+    return jsonify({"ok": True, "slug": slug})
+
+
+@bp.post("/tablas/borrar")
+def tabla_borrar():
+    _solo_local()
+    d = request.get_json(silent=True) or {}
+    m = _mundo_o_404(d.get("id"))
+    with mundo_datos.CERROJO:
+        if not mundo_datos.borrar_tabla(m["ruta"], str(d.get("slug") or ""), hexmapa.PARTIDAS / mundos.PAPELERA):
+            return jsonify({"error": "esa tabla no existe"}), 404
+    return jsonify({"ok": True})
+
+
+@bp.post("/tablas/proponer")
+def tabla_proponer():
+    _solo_local()
+    d = request.get_json(silent=True) or {}
+    tipo = str(d.get("tipo") or "rumores")
+    if tipo not in generador_tablas.TIPOS:
+        return jsonify({"error": "tipo de tabla desconocido"}), 400
+    return jsonify(generador_tablas.proponer(tipo, str(d.get("genero") or "fantasia"), d.get("n") or 20, str(d.get("tema") or ""),
+                                             usar_ia=bool(d.get("ia")) and _ia_disponible()))
 
 
 def _campanas() -> list[dict]:
