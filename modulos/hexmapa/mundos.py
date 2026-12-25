@@ -358,7 +358,7 @@ EXPLICACIONES = {
     "Adjuntos": "Imágenes y otros ficheros que usan las notas del mundo.",
     "Viajes": "El diario de viaje: lo que va pasando cada día de viaje.",
     "Viajes/Diario de viaje.md": "El diario de viaje, una entrada por día.",
-    "Tablas": "Las tablas aleatorias del mundo (rumores, clima, encuentros…), una nota por tabla. Se tiran y se editan desde el Grimorio de la Mesa o en Obsidian.",
+    "Tablas": "Las tablas aleatorias del mundo (rumores, clima, encuentros…), una nota por tabla. Se crean y editan en Ajustes → Tablas aleatorias (o en Obsidian) y se tiran en la Mesa, pestaña «🎲 Tablas».",
     "Sistema/Equipo.md": "El catálogo de equipo del mundo, como una tabla. Se edita en la Mesa (pestaña Equipo) o en Obsidian.",
     "Sistema/Categorías de PNJ": "Las categorías del PNJ rápido (Tabernero, Guardia…): características según los DG y equipo según el nivel. Una nota por categoría.",
 }
@@ -481,3 +481,104 @@ def borrar(raiz: Path, mundo: dict) -> Path:
     destino.parent.mkdir(parents=True, exist_ok=True)
     shutil.move(str(carpeta), str(destino))
     return destino
+
+
+# ───────────────────────────────── ajustes del mundo (cabecera de MUNDO.md)
+# Herramientas de la Mesa que cada mundo enciende o apaga: id → (nombre, para qué sirve, solo si el sistema lo permite)
+HERRAMIENTAS = {
+    "antorcha": ("Antorcha", "Cuenta atrás de la luz en la Mesa y la llama en la pantalla de jugadores.", None),
+    "encuentros": ("Encuentros", "Pestaña «⚔️ Encuentro» de la Mesa: tira en las tablas de Encuentros/ del mundo, con número, ficha, "
+                   "reacción, distancia y sorpresa, y lleva el grupo a la iniciativa.", None),
+    "tablas": ("Tablas aleatorias", "Pestaña «🎲 Tablas» de la Mesa, con las tablas de este mundo.", None),
+    "equipo": ("Equipo", "Pestaña «🎒 Equipo» de la Mesa: el catálogo de equipo del mundo.", None),
+    "pnj_d30": ("PNJ rápido (d30)", "Botón para generar PNJ con las tablas d30 y guardarlos en el mundo.", None),
+    "calculadora_px": ("Calculadora de PX", "Botón «🏆 Calculadora de PX» de la Mesa: reparte los PX de las criaturas vencidas entre los PJ.", "px"),
+}
+
+
+def _sistema_yaml(mundo: dict) -> dict:
+    try:
+        datos = yaml.safe_load((Path(mundo["ruta"]) / "Sistema" / "sistema.yaml").read_text(encoding="utf-8"))
+    except (OSError, yaml.YAMLError):
+        return {}
+    return datos if isinstance(datos, dict) else {}
+
+
+def _requisito(mundo: dict, requiere: str | None) -> str:
+    """«» si el sistema del mundo tiene lo que necesita la herramienta; si no, por qué no."""
+    if requiere == "px":                                   # PX en la ficha de criatura y en la de PJ (papel «px»)
+        fichas_ = _sistema_yaml(mundo).get("fichas") or {}
+        con_px = lambda t: any(isinstance(c, dict) and c.get("papel") == "px" for c in ((fichas_.get(t) or {}).get("campos") or []))
+        if not (con_px("criatura") and con_px("pj")):
+            return "Tu sistema no tiene un campo de PX (papel «px») en la ficha de criatura y en la de PJ: añádelo en Sistema."
+    return ""
+
+
+def herramientas_sugeridas(mundo: dict) -> dict:
+    """Lo que sugiere el sistema del mundo (clave «herramientas» de su sistema.yaml); lo que no diga, encendido."""
+    sug = _sistema_yaml(mundo).get("herramientas") or {}
+    return {h: bool(sug.get(h, True)) if isinstance(sug, dict) else True for h in HERRAMIENTAS}
+
+
+def herramientas(mundo: dict | None) -> dict:
+    """Qué herramientas tiene encendidas el mundo: lo de su MUNDO.md manda sobre lo que sugiere el sistema."""
+    if not mundo:
+        return {h: True for h in HERRAMIENTAS}
+    propias = _frontmatter(Path(mundo["ruta"]) / "MUNDO.md").get("herramientas") or {}
+    salida = herramientas_sugeridas(mundo)
+    if isinstance(propias, dict):
+        salida.update({h: bool(v) for h, v in propias.items() if h in HERRAMIENTAS})
+    for h, (_, _, requiere) in HERRAMIENTAS.items():
+        if _requisito(mundo, requiere):
+            salida[h] = False
+    return salida
+
+
+def ajustes(raiz: Path, mundo: dict) -> dict:
+    fm = _frontmatter(Path(mundo["ruta"]) / "MUNDO.md")
+    return {"id": mundo["id"], "nombre": mundo["nombre"], "descripcion": mundo["descripcion"], "genero": str(fm.get("genero") or ""),
+            "sistema": mundo["sistema"], "sistema_nombre": nombre_sistema(mundo, raiz), "carpeta": Path(mundo["ruta"]).name,
+            "herramientas": herramientas(mundo), "sugeridas": herramientas_sugeridas(mundo),
+            "catalogo": [{"id": h, "nombre": n, "ayuda": a, "disponible": not _requisito(mundo, r), "motivo": _requisito(mundo, r)}
+                         for h, (n, a, r) in HERRAMIENTAS.items()]}
+
+
+def guardar_ajustes(mundo: dict, nombre: str | None = None, descripcion: str | None = None, genero: str | None = None,
+                    herramientas_: dict | None = None) -> None:
+    """Cambia la cabecera de MUNDO.md (nombre, descripción, género, herramientas) sin tocar el resto de la nota."""
+    ruta = Path(mundo["ruta"]) / "MUNDO.md"
+    texto = ruta.read_text(encoding="utf-8") if ruta.exists() else f"---\n---\n\n# {mundo['nombre']}\n\nNotas del mundo.\n"
+    m = re.match(r"^---\s*\n(.*?)\n?---\s*(\n|$)", texto, re.S)
+    try:
+        fm = (yaml.safe_load(m.group(1)) if m else {}) or {}
+    except yaml.YAMLError:
+        raise ValueError("la cabecera de MUNDO.md no se puede leer: corrígela a mano en Obsidian")
+    if not isinstance(fm, dict):
+        fm = {}
+    cuerpo = texto[m.end():] if m else texto
+    if nombre is not None:
+        nombre = re.sub(r"\s+", " ", str(nombre)).strip()[:60]
+        if not nombre:
+            raise ValueError("el mundo necesita un nombre")
+        fm["nombre"] = nombre
+    if descripcion is not None:
+        fm["descripcion"] = str(descripcion).strip()[:300]
+    if genero is not None:
+        if genero:
+            fm["genero"] = str(genero)
+        else:
+            fm.pop("genero", None)
+    if herramientas_ is not None:
+        sug = herramientas_sugeridas(mundo)
+        previas = fm.get("herramientas") if isinstance(fm.get("herramientas"), dict) else {}
+        pedidas = {**{h: bool(v) for h, v in previas.items() if h in HERRAMIENTAS},
+                   **{h: bool(v) for h, v in herramientas_.items() if h in HERRAMIENTAS and not _requisito(mundo, HERRAMIENTAS[h][2])}}
+        propias = {h: v for h, v in pedidas.items() if v != sug[h]}
+        if propias:
+            fm["herramientas"] = propias                     # solo lo que cambia respecto a lo que sugiere el sistema
+        else:
+            fm.pop("herramientas", None)
+    cabecera = yaml.safe_dump(fm, allow_unicode=True, sort_keys=False)
+    tmp = ruta.with_suffix(".md.tmp")
+    tmp.write_text(f"---\n{cabecera}---\n{cuerpo if cuerpo.startswith(chr(10)) else chr(10) + cuerpo}", encoding="utf-8")
+    tmp.replace(ruta)

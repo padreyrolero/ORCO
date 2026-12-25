@@ -177,7 +177,7 @@
     <div class="controls-row">
       <button data-action="reset-game" class="danger" style="flex:1">Reset</button>
     </div>
-    {% if system.rag_pdf_filter == 'adnd2e' %}
+    {% if herramientas.calculadora_px %}
     <div class="controls-row">
       <button type="button" id="btnXpCalc" style="flex:1">🏆 Calculadora de PX</button>
     </div>
@@ -212,7 +212,7 @@
       <button data-action="clear-screen" style="background:#444;">🧹</button>
     </div>
 
-    {% if system.initiative_ascending %}
+    {% if herramientas.antorcha %}
     <div class="row-tight" id="torchControls" style="align-items:center;">
       <span style="font-size:16px;">🔥</span>
       <input type="number" id="torchMinutes" value="60" min="1" max="999" title="Minutos" style="width:52px;">
@@ -506,13 +506,13 @@
       <button class="tab-btn active" data-tab="tabMonsters">{{ system.tab_labels.monsters }}</button>
       <button class="tab-btn" data-tab="tabSpells">{{ system.tab_labels.spells }}</button>
       <button class="tab-btn" data-tab="tabRules">{{ system.tab_labels.rules }}</button>
-      {% if system.has_encounter_gen %}
+      {% if herramientas.encuentros %}
       <button class="tab-btn" data-tab="tabEncounter">⚔️ Encuentro</button>
       {% endif %}
       <button class="tab-btn" data-tab="tabPlayers">👥 Jugadores</button>
       <button class="tab-btn" data-tab="tabCampaigns">📖 Campañas</button>
-      <button class="tab-btn" data-tab="tabEquipo">🎒 Equipo</button>
-      <button class="tab-btn" data-tab="tabTablas">🎲 Tablas</button>
+      {% if herramientas.equipo %}<button class="tab-btn" data-tab="tabEquipo">🎒 Equipo</button>{% endif %}
+      {% if herramientas.tablas %}<button class="tab-btn" data-tab="tabTablas">🎲 Tablas</button>{% endif %}
     </div>
 
     <div id="tabMonsters" class="tab-content active">
@@ -608,65 +608,14 @@
       </div>
     </div>
 
-    {% if system.has_encounter_gen %}
+    {% if herramientas.encuentros %}
     <div id="tabEncounter" class="tab-content">
-      <div style="padding:6px 2px 4px 2px;">
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px;">
-          <label style="font-size:11px;color:var(--muted,#aaa);">Nivel
-            <input id="enc-level" type="number" min="1" max="20" value="1"
-              style="width:100%;margin-top:2px;background:var(--input-bg,#1a1a1a);border:1px solid var(--line,#333);color:var(--text,#ccc);padding:4px 6px;border-radius:3px;font-size:13px;">
-          </label>
-          <label style="font-size:11px;color:var(--muted,#aaa);">Jugadores
-            <input id="enc-size" type="number" min="1" max="10" value="4"
-              style="width:100%;margin-top:2px;background:var(--input-bg,#1a1a1a);border:1px solid var(--line,#333);color:var(--text,#ccc);padding:4px 6px;border-radius:3px;font-size:13px;">
-          </label>
+      <div class="enc-osr">
+        <div class="pnj-gen-panel__row" style="flex-wrap:wrap;">
+          <select id="encTabla" class="search-box" style="flex:1;min-width:160px;" title="Tabla de encuentros (carpeta Encuentros/ del mundo)"><option value="">Cargando tablas…</option></select>
+          <button type="button" id="encTirar" class="generator-roll__btn">🎲 Tirar encuentro</button>
         </div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px;">
-          <label style="font-size:11px;color:var(--muted,#aaa);">Dificultad
-            <select id="enc-difficulty"
-              style="width:100%;margin-top:2px;background:var(--input-bg,#1a1a1a);border:1px solid var(--line,#333);color:var(--text,#ccc);padding:4px 6px;border-radius:3px;font-size:13px;">
-              <option value="easy">Fácil</option>
-              <option value="medium" selected>Media</option>
-              <option value="hard">Difícil</option>
-              <option value="deadly">Mortal</option>
-            </select>
-          </label>
-          <label style="font-size:11px;color:var(--muted,#aaa);">CR máx. (opcional)
-            <input id="enc-maxcr" type="text" placeholder="ej: 5, 1/4…"
-              style="width:100%;margin-top:2px;background:var(--input-bg,#1a1a1a);border:1px solid var(--line,#333);color:var(--text,#ccc);padding:4px 6px;border-radius:3px;font-size:13px;">
-          </label>
-        </div>
-        <label style="font-size:11px;color:var(--muted,#aaa);display:block;margin-bottom:8px;">Ecología
-          <select id="enc-ecology"
-            style="width:100%;margin-top:2px;background:var(--input-bg,#1a1a1a);border:1px solid var(--line,#333);color:var(--text,#ccc);padding:4px 6px;border-radius:3px;font-size:13px;">
-            <option value="">— Cualquiera —</option>
-            <option value="bosque">🌲 Bosque</option>
-            <option value="pradera">🌾 Pradera / Llanura</option>
-            <option value="montana">⛰️ Montaña</option>
-            <option value="pantano">🌿 Pantano</option>
-            <option value="costa">🌊 Costa / Acuático</option>
-            <option value="artico">❄️ Ártico</option>
-            <option value="desierto">🏜️ Desierto</option>
-            <option value="urbano">🏰 Urbano</option>
-            <option value="mazmorra">⚰️ Mazmorra / Subterráneo</option>
-            <option value="paramo">💀 Páramo / Colinas</option>
-            <option value="inframundo">🔥 Planos / Inframundo</option>
-          </select>
-        </label>
-        <button id="enc-generate-btn" class="primary" style="width:100%;padding:7px;">Generar encuentro</button>
-
-        <div id="enc-result" style="margin-top:10px;display:none;">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-            <span id="enc-difficulty-badge" style="font-size:12px;font-weight:bold;padding:2px 8px;border-radius:3px;"></span>
-            <span id="enc-xp-info" style="font-size:11px;color:var(--muted,#aaa);"></span>
-          </div>
-          <div id="enc-monster-list" style="display:flex;flex-direction:column;gap:4px;"></div>
-          <div style="margin-top:8px;font-size:11px;color:var(--muted,#aaa);text-align:center;">
-            XP ajustado: <strong id="enc-adjusted-xp"></strong>
-            (×<span id="enc-multiplier"></span> · <span id="enc-n-monsters"></span> monstruos)
-          </div>
-        </div>
-        <div id="enc-error" style="display:none;color:#c0392b;font-size:12px;margin-top:8px;text-align:center;"></div>
+        <div id="encResultado" class="generator-empty" style="margin-top:8px;">Elige una tabla y tira.</div>
       </div>
     </div>
     {% endif %}
@@ -721,7 +670,7 @@
 
       <div id="playersSubtabPNJs" class="players-subtab" style="display:none;">
         <div style="display:flex;justify-content:flex-end;gap:4px;margin-bottom:8px;">
-          <button type="button" class="btn-sm" style="font-size:11px;padding:3px 8px;" onclick="pnjD30Abrir()" title="Generar un PNJ con las tablas d30 y guardarlo en el mundo">🎲 PNJ rápido (d30)</button>
+          {% if herramientas.pnj_d30 %}<button type="button" class="btn-sm" style="font-size:11px;padding:3px 8px;" onclick="pnjD30Abrir()" title="Generar un PNJ con las tablas d30 y guardarlo en el mundo">🎲 PNJ rápido (d30)</button>{% endif %}
           <button type="button" class="btn-sm primary" style="font-size:11px;padding:3px 8px;" onclick="pnjNuevo()" title="Crear un PNJ en el mundo">+ Nuevo</button>
         </div>
         <div class="card-list" id="jugadoresPnjList">
@@ -1411,115 +1360,56 @@
       console.error('fabric.js no cargado — pizarra no disponible');
     }
   </script>
-  {% if system.has_encounter_gen %}
+  {% if herramientas.encuentros %}
   <script>
+  /* Encuentros en clave OSR: tabla de Encuentros/ del mundo → criatura, número, ficha, reacción, distancia y sorpresa. */
   (() => {
-    const DIFF_COLORS = {
-      'Fácil': '#27ae60', 'Media': '#2980b9', 'Difícil': '#e67e22', 'Mortal': '#c0392b'
-    };
-
-    // Último encuentro generado; los botones ➕ referencian por índice
-    let encLastResult = [];
-
-    document.getElementById('enc-generate-btn').addEventListener('click', async () => {
-      const level      = document.getElementById('enc-level').value;
-      const size       = document.getElementById('enc-size').value;
-      const difficulty = document.getElementById('enc-difficulty').value;
-      const maxCr      = document.getElementById('enc-maxcr').value.trim();
-      const ecology    = document.getElementById('enc-ecology').value;
-
-      document.getElementById('enc-result').style.display = 'none';
-      document.getElementById('enc-error').style.display  = 'none';
-      document.getElementById('enc-generate-btn').disabled = true;
-      document.getElementById('enc-generate-btn').textContent = 'Generando…';
-
-      try {
-        let url = `/api/encounter/generate?level=${level}&size=${size}&difficulty=${difficulty}`;
-        if (maxCr)   url += `&max_cr=${encodeURIComponent(maxCr)}`;
-        if (ecology) url += `&ecology=${encodeURIComponent(ecology)}`;
-
-        const r = await fetch(url);
-        const data = await r.json();
-
-        if (!r.ok || data.error) {
-          document.getElementById('enc-error').textContent = data.error || 'Error al generar el encuentro.';
-          document.getElementById('enc-error').style.display = 'block';
-          return;
-        }
-
-        encLastResult = data.encounter;
-
-        // Badge de dificultad
-        const badge = document.getElementById('enc-difficulty-badge');
-        badge.textContent = data.difficulty;
-        badge.style.background = DIFF_COLORS[data.difficulty] || '#555';
-        badge.style.color = '#fff';
-
-        document.getElementById('enc-xp-info').textContent =
-          `Presupuesto: ${data.xp_budget.toLocaleString()} XP · Nv.${data.level} · ${data.party_size} jug.`;
-
-        // Lista de monstruos — botón ➕ referencia por índice, sin JSON en onclick
-        const list = document.getElementById('enc-monster-list');
-        list.innerHTML = data.encounter.map((m, i) => `
-          <div style="display:flex;align-items:center;gap:6px;padding:5px 6px;background:var(--card,#1e1e1e);border:1px solid var(--line,#333);border-radius:3px;">
-            <span style="font-size:17px;cursor:pointer;flex-shrink:0;" title="Abrir ficha"
-              onclick="showContentDetail('monster','${m.slug}')">📖</span>
-            <div style="flex:1;min-width:0;overflow:hidden;">
-              <strong style="font-size:13px;color:var(--text,#ccc);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
-                ${m.count > 1 ? m.count + '× ' : ''}${m.nombre}
-              </strong>
-              <span style="font-size:11px;color:var(--muted,#aaa);">CR ${m.cr} · ${m.xp_total.toLocaleString()} XP${m.tipo ? ' · ' + m.tipo.split(' ')[0] : ''}</span>
-            </div>
-            <button title="Añadir a iniciativa" data-enc-idx="${i}"
-              style="font-size:16px;background:transparent;border:none;cursor:pointer;padding:2px 4px;flex-shrink:0;">➕</button>
-          </div>
-        `).join('');
-
-        // Delegación de eventos en el contenedor para los botones ➕
-        list.querySelectorAll('[data-enc-idx]').forEach(btn => {
-          btn.addEventListener('click', () => encAddToInit(parseInt(btn.dataset.encIdx)));
-        });
-
-        document.getElementById('enc-adjusted-xp').textContent = data.adjusted_xp.toLocaleString() + ' XP';
-        document.getElementById('enc-multiplier').textContent = data.multiplier;
-        const total = data.encounter.reduce((s, m) => s + m.count, 0);
-        document.getElementById('enc-n-monsters').textContent = total;
-
-        document.getElementById('enc-result').style.display = 'block';
-
-      } catch (e) {
-        document.getElementById('enc-error').textContent = 'Error de red al contactar con el servidor.';
-        document.getElementById('enc-error').style.display = 'block';
-      } finally {
-        document.getElementById('enc-generate-btn').disabled = false;
-        document.getElementById('enc-generate-btn').textContent = 'Generar encuentro';
-      }
-    });
-
-    // Añade las instancias del monstruo [idx] a la iniciativa vía API
-    function encAddToInit(idx) {
-      const m = encLastResult[idx];
-      if (!m) return;
-      const tasks = [];
-      for (let i = 0; i < m.count; i++) {
-        tasks.push(fetch('/api/characters', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            name: m.nombre,
-            initiative: Math.floor(Math.random() * 20) + 1,
-            hp: parseInt(m.hp) || 10,
-            max_hp: parseInt(m.hp) || 10,
-            stress: 0,
-            max_stress: 0,
-            type: 'monster',
-          }),
-        }));
-      }
-      Promise.all(tasks).then(() => {
-        if (typeof loadGameState === 'function') loadGameState();
-      });
+    const sel = document.getElementById('encTabla'), out = document.getElementById('encResultado'), btn = document.getElementById('encTirar');
+    let ultimo = null;
+    const h = (tag, props = {}, ...hijos) => { const e = Object.assign(document.createElement(tag), props); hijos.flat().forEach(x => x != null && e.append(x)); return e; };
+    function cargar() {
+      fetch('/api/orco/encuentros').then(r => r.json()).then(d => {
+        sel.replaceChildren(...(d.tablas.length ? d.tablas.map(t => h('option', { value: t.id, textContent: `${t.nombre} (${t.dado})` }))
+                                                : [h('option', { value: '', textContent: 'Este mundo no tiene tablas en Encuentros/' })]));
+        btn.disabled = !d.tablas.length;
+      }).catch(e => { out.textContent = 'No se pudieron leer las tablas: ' + e.message; });
     }
+    function linea(etq, txt) { return h('div', { style: 'margin:2px 0;' }, h('b', { textContent: etq + ': ' }), txt); }
+    function pintar(r) {
+      ultimo = r;
+      const f = r.ficha || {};
+      const datos = [['DG', f.dg], ['CA', f.ca], ['GAC0', f.thac0], ['Ataques', f.ataques], ['Daño', f.danio], ['Moral', f.moral], ['Mov.', f.movimiento], ['PX', f.xp]]
+        .filter(([, v]) => v !== undefined && v !== null && v !== '').map(([k, v]) => `${k} ${v}`).join(' · ');
+      out.className = 'enc-res';
+      out.replaceChildren(
+        h('div', { style: 'font-size:12px;color:var(--muted,#888);' }, `${r.tabla} · ${r.tirada}`),
+        h('div', { style: 'font-size:16px;font-weight:700;margin:4px 0;' }, r.encuentro + (r.numero ? ` — ${r.numero}` : '')),
+        r.notas ? h('div', { style: 'font-style:italic;margin-bottom:4px;' }, r.notas) : null,
+        r.cuantos > 0 ? h('div', { style: 'font-size:12px;margin-bottom:4px;' },
+          f.encontrado ? datos || 'Ficha encontrada.' : 'Sin ficha en el bestiario: se añadirán con 1 DG.',
+          f.encontrado && f.slug ? h('a', { href: '#', textContent: ' · ver ficha', onclick: ev => { ev.preventDefault(); showContentDetail('monster', f.slug); } }) : null) : null,
+        linea('Reacción', r.reaccion), linea('Distancia', r.distancia), linea('Sorpresa', r.sorpresa),
+        r.grupo.length ? h('button', { type: 'button', className: 'generator-roll__btn', style: 'margin-top:6px;', textContent: `⚔️ A la iniciativa (${r.grupo.length})`,
+                                        onclick: ev => aIniciativa(ev.target) }) : null);
+    }
+    async function aIniciativa(b) {
+      b.disabled = true;
+      const slug = (ultimo.ficha || {}).slug;
+      for (const m of ultimo.grupo) {
+        await fetch('/api/characters', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
+          name: m.nombre, initiative: 1 + Math.floor(Math.random() * 10), hp: m.pg, max_hp: m.pg, type: 'monster', slug: slug || undefined, stress: 0, max_stress: 0 }) });
+      }
+      b.textContent = `En la iniciativa: ${ultimo.grupo.length}`;
+      if (typeof loadGameState === 'function') loadGameState();
+    }
+    btn.addEventListener('click', () => {
+      if (!sel.value) return;
+      btn.disabled = true;
+      fetch('/api/orco/encuentro', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tabla: sel.value }) })
+        .then(r => r.json()).then(r => { if (r.error) { out.textContent = r.error; return; } pintar(r); })
+        .catch(e => { out.textContent = 'Error: ' + e.message; }).finally(() => { btn.disabled = false; });
+    });
+    document.querySelector('[data-tab="tabEncounter"]')?.addEventListener('click', () => { if (!sel.dataset.cargado) { sel.dataset.cargado = 1; cargar(); } });
   })();
   </script>
   {% endif %}

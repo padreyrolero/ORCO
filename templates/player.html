@@ -152,7 +152,7 @@
   <script src="{{ url_for('static', filename='js/player.js') }}?v=3"></script>
   <script src="{{ url_for('static', filename='js/dice_anim.js') }}?v=1"></script>
   <script src="{{ url_for('static', filename='js/table_feed.js') }}?v=2" data-mode="screen"></script>
-  {% if system is defined and system and system.initiative_ascending %}
+  {% if herramientas is defined and herramientas.antorcha %}
   <script src="{{ url_for('static', filename='js/torch.js') }}"></script>
   {% endif %}
   <script>

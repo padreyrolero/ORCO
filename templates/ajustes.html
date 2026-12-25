@@ -1,0 +1,367 @@
+<!doctype html>
+<html lang="es" data-modo="{{ orco_modo }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ajustes · {{ mundo.nombre }} · O.R.C.O.</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/orco.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/ajustes.css') }}">
+</head>
+<body data-mundo="{{ mundo.id }}">
+{% set orco_activo = "ajustes" %}{% include "layout/orco_barra.html" %}
+
+<aside id="secciones" aria-label="Apartados de los ajustes">
+  <div class="cab">Ajustes del mundo<b id="cabNombre">{{ mundo.nombre }}</b></div>
+  <nav id="indice">
+    <a href="#general">General<small>Nombre, descripción, género</small></a>
+    <a href="#sistema">Sistema de juego<small>Reglas, dados y fichas</small></a>
+    <a href="#herramientas">Herramientas de la Mesa<small>Qué se enseña al dirigir</small></a>
+    <a href="#campanas">Campañas<small>Grupos, fechas y diarios</small></a>
+    <a href="#tablas">Tablas aleatorias<small>Rumores, ganchos, PNJ…</small></a>
+    <a href="#encuentros">Encuentros<small>Tablas por terreno</small></a>
+    <a href="#archivos">Archivos<small>La carpeta del mundo</small></a>
+    <a href="#borrar" class="peligro">Borrar mundo</a>
+  </nav>
+</aside>
+
+<main id="hoja">
+  <header class="cabeza">
+    <h1>Ajustes de <span id="titNombre">{{ mundo.nombre }}</span></h1>
+    <span id="estado" class="estado" role="status"></span>
+    <a class="celda" href="/mundos" title="Volver a la pantalla de mundos">Mundos</a>
+  </header>
+  <div class="contenido">
+
+    <section id="general">
+      <h2>General</h2>
+      <form id="frmGeneral">
+        <div class="rejilla">
+          <div class="fila"><label class="etq" for="gNombre">Nombre</label><input id="gNombre" type="text" maxlength="60" required autocomplete="off">
+            <small>La carpeta del mundo (<span class="mono" id="gCarpeta"></span>) no cambia de nombre.</small></div>
+          <div class="fila"><label class="etq" for="gGenero">Género</label><select id="gGenero"></select>
+            <small>Es el que proponen por defecto las tablas aleatorias.</small></div>
+        </div>
+        <div class="fila"><label class="etq" for="gDesc">Descripción</label><textarea id="gDesc" maxlength="300"></textarea></div>
+        <div class="botones"><button class="accion" id="gGuardar" type="submit">Guardar</button></div>
+        <div class="error" id="gError"></div>
+      </form>
+    </section>
+
+    <section id="sistema">
+      <h2>Sistema de juego</h2>
+      <p class="intro">Las reglas del mundo: dados, iniciativa, nombres de los campos y fichas de PJ, PNJ y criaturas. Es una copia propia
+        del mundo (en <span class="mono">Sistema/</span>): cambiarla no afecta a otros mundos.</p>
+      <div class="item"><b id="sNombre"></b><a class="celda" href="/sistema">Editar el sistema</a><a class="celda" href="/sistemas">Biblioteca de sistemas</a></div>
+    </section>
+
+    <section id="herramientas">
+      <h2>Herramientas de la Mesa</h2>
+      <p class="intro">Enciende solo lo que uses en este mundo. Se guarda al marcar, en la cabecera de <span class="mono">MUNDO.md</span>.</p>
+      <div id="hLista"></div>
+      <div class="error" id="hError"></div>
+    </section>
+
+    <section id="campanas">
+      <h2>Campañas</h2>
+      <p class="intro">Cada campaña tiene su grupo en el mapa, su fecha y su diario. Varias campañas pueden compartir mundo.</p>
+      <div id="cLista"></div>
+      <form id="frmCamp" style="margin-top:12px">
+        <div class="rejilla">
+          <div class="fila"><label class="etq" for="cNombre">Nueva campaña</label><input id="cNombre" type="text" maxlength="60" required autocomplete="off" placeholder="Nombre de la campaña"></div>
+          <div class="fila"><label class="etq" for="cGrupo">Su grupo (opcional)</label><input id="cGrupo" type="text" maxlength="60" autocomplete="off" placeholder="Nombre del grupo"></div>
+        </div>
+        <div class="botones"><button class="celda" id="cCrear" type="submit">Crear campaña</button></div>
+        <div class="error" id="cError"></div>
+      </form>
+    </section>
+
+    <section id="tablas">
+      <h2>Tablas aleatorias</h2>
+      <p class="intro">Una nota por tabla en <span class="mono">Tablas/</span>. En la Mesa se tiran desde la pestaña <b>🎲 Tablas</b>. Al crear una,
+        <b>✨ Proponer entradas</b> te da un borrador según el tipo y el género, que luego retocas.</p>
+      <div id="tLista"></div>
+      <div class="botones" style="margin-top:10px"><button class="celda" type="button" id="tNueva">+ Nueva tabla</button></div>
+      <div class="error" id="tListaError"></div>
+      <form id="tabEditor" hidden>
+        <div class="rejilla">
+          <div class="fila"><label class="etq" for="tabNombre">Nombre</label><input id="tabNombre" type="text" maxlength="80" required autocomplete="off" placeholder="Rumores del puerto…"></div>
+          <div class="fila"><label class="etq" for="tabDado">Dado</label><select id="tabDado"></select></div>
+          <div class="fila"><label class="etq" for="tabTipo">Tipo</label><select id="tabTipo"></select></div>
+          <div class="fila"><label class="etq" for="tabGenero">Género</label><select id="tabGenero"></select></div>
+        </div>
+        <div class="proponer">
+          <input id="tabTema" type="text" maxlength="120" autocomplete="off" placeholder="Tema o lugar (opcional, para la IA)">
+          <label id="tabIaCaja" hidden><input id="tabIa" type="checkbox"> con IA</label>
+          <button type="button" class="celda" id="tabProponer">✨ Proponer entradas</button>
+        </div>
+        <label class="etq" for="tabEntradas">Entradas (una por línea)</label>
+        <textarea id="tabEntradas" spellcheck="true" placeholder="Escribe una entrada por línea, o pulsa «Proponer entradas»."></textarea>
+        <div class="cuenta" id="tabCuenta"></div>
+        <div class="error" id="tabError"></div>
+        <div class="botones"><button type="button" class="celda" id="tabVolver">Cancelar</button><button class="accion" id="tabGuardar" type="submit">Guardar tabla</button></div>
+      </form>
+    </section>
+
+    <section id="encuentros">
+      <h2>Encuentros</h2>
+      <p class="intro">Las tablas de <span class="mono">Encuentros/</span> que usan el Mapa (al viajar) y la Mesa (pestaña <b>⚔️ Encuentro</b>).
+        Son notas Markdown con una tabla <span class="mono">| 2d10 | Encuentro | Número | Notas |</span>; se editan en Obsidian o con <b>Archivos</b>.</p>
+      <div id="eLista"></div>
+    </section>
+
+    <section id="archivos">
+      <h2>Archivos</h2>
+      <p class="intro">Un mundo es una carpeta. Pulsa una carpeta para entrar y un fichero de texto para leerlo; aquí solo se mira.</p>
+      <div class="miga" id="archMiga"></div>
+      <div class="quees" id="archQuees"></div>
+      <div id="archVista"></div>
+    </section>
+
+    <section id="borrar">
+      <h2>Borrar mundo</h2>
+      <div id="bCuerpo"></div>
+      <div class="fila" style="max-width:420px"><label class="etq" for="bNombre">Para confirmar, escribe el nombre del mundo</label><input id="bNombre" type="text" autocomplete="off"></div>
+      <div class="botones"><button class="celda peligro" id="bBorrar" type="button" disabled>Borrar mundo</button></div>
+      <div class="error" id="bError"></div>
+    </section>
+  </div>
+</main>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const ID = document.body.dataset.mundo;
+  const q = s => encodeURIComponent(s);
+  function el(tag, props = {}, ...hijos) {
+    const e = Object.assign(document.createElement(tag), props);
+    hijos.flat().forEach(h => h != null && h !== "" && e.append(h));
+    return e;
+  }
+  async function api(ruta, cuerpo) {
+    const r = await fetch(ruta, cuerpo ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cuerpo) } : {});
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || ("Error " + r.status));
+    return j;
+  }
+  const opciones = (sel, pares, valor) => sel.replaceChildren(...pares.map(([v, t]) => el("option", { value: v, textContent: t, selected: String(v) === String(valor) })));
+  const tam = n => n == null ? "" : n < 1024 ? n + " B" : n < 1048576 ? (n / 1024).toFixed(1) + " KB" : (n / 1048576).toFixed(1) + " MB";
+  let avisoT = null;
+  function estado(txt, mal) { $("estado").textContent = txt; $("estado").classList.toggle("mal", !!mal); clearTimeout(avisoT); if (!mal) avisoT = setTimeout(() => $("estado").textContent = "", 3000); }
+
+  // ───────── general, sistema y herramientas
+  let aj = null;
+  async function cargarAjustes() {
+    aj = await api("/api/mundos/ajustes?id=" + q(ID));
+    $("gNombre").value = aj.nombre; $("gDesc").value = aj.descripcion; $("gCarpeta").textContent = aj.carpeta;
+    opciones($("gGenero"), [["", "Sin indicar"], ...aj.generos], aj.genero);
+    $("sNombre").textContent = aj.sistema_nombre;
+    $("hLista").replaceChildren(...aj.catalogo.map(h => {
+      const caja = el("input", { type: "checkbox", checked: !!aj.herramientas[h.id], disabled: !h.disponible });
+      caja.onchange = () => guardarHerramienta(h.id, caja);
+      return el("label", { className: "herr" + (h.disponible ? "" : " no") }, caja,
+        el("span", {}, el("b", { textContent: h.nombre }), el("small", { textContent: h.disponible ? h.ayuda : h.ayuda + " " + h.motivo })));
+    }));
+  }
+  async function guardarHerramienta(id, caja) {
+    $("hError").textContent = "";
+    try { aj = { ...aj, ...(await api("/api/mundos/ajustes", { id: ID, herramientas: { [id]: caja.checked } })) }; estado("Guardado"); }
+    catch (e) { caja.checked = !caja.checked; $("hError").textContent = e.message; }
+  }
+  $("frmGeneral").onsubmit = async e => {
+    e.preventDefault(); $("gGuardar").disabled = true; $("gError").textContent = "";
+    try {
+      const r = await api("/api/mundos/ajustes", { id: ID, nombre: $("gNombre").value, descripcion: $("gDesc").value, genero: $("gGenero").value });
+      aj = { ...aj, ...r };
+      for (const x of ["cabNombre", "titNombre"]) $(x).textContent = r.nombre;
+      document.title = `Ajustes · ${r.nombre} · O.R.C.O.`;
+      estado("Guardado");
+    } catch (err) { $("gError").textContent = err.message; }
+    $("gGuardar").disabled = false;
+  };
+
+  // ───────── campañas
+  const diaDe = c => c.dia ? "día " + c.dia + (c.mes ? ", mes " + c.mes : "") : "";
+  async function cargarCampanas(lista) {
+    lista = lista || (await api("/api/mundos/campanas")).campanas;
+    const caja = $("cLista"); caja.replaceChildren();
+    if (!lista.length) caja.append(el("p", { className: "vacio", textContent: "Este mundo aún no tiene campañas." }));
+    for (const c of lista) caja.append(el("div", { className: "item" },
+      el("b", { textContent: c.nombre }),
+      el("span", {}, ...(c.grupos.length ? c.grupos.map(g => el("span", { className: "chip" }, el("i", { style: "background:" + g.color }), g.nombre))
+                                         : [el("span", { className: "chip", textContent: "sin grupo" })])),
+      el("small", { textContent: diaDe(c) }),
+      c.nota ? el("a", { className: "celda", href: "/campana#" + q(c.nota), textContent: "Notas" }) : null));
+  }
+  $("frmCamp").onsubmit = async e => {
+    e.preventDefault(); $("cCrear").disabled = true; $("cError").textContent = "";
+    try { const r = await api("/api/mundos/campanas/nueva", { nombre: $("cNombre").value, grupo: $("cGrupo").value }); $("frmCamp").reset(); cargarCampanas(r.campanas); estado("Campaña creada"); }
+    catch (err) { $("cError").textContent = err.message; }
+    $("cCrear").disabled = false;
+  };
+
+  // ───────── tablas aleatorias
+  let tabInfo = null, tabSlug = null;
+  async function cargarTablas() {
+    tabInfo = await api("/api/mundos/tablas?id=" + q(ID));
+    tabInfo.tiposL = tabInfo.tipos; tabInfo.generosL = tabInfo.generos;
+    tabInfo.tipos = Object.fromEntries(tabInfo.tiposL); tabInfo.generos = Object.fromEntries(tabInfo.generosL);
+    const caja = $("tLista"); caja.replaceChildren();
+    if (!tabInfo.tablas.length) caja.append(el("p", { className: "vacio", textContent: "Este mundo aún no tiene tablas." }));
+    for (const t of tabInfo.tablas) {
+      const extra = [tabInfo.tipos[t.tipo], tabInfo.generos[t.genero]].filter(Boolean).join(" · ");
+      caja.append(el("div", { className: "item" },
+        el("b", { textContent: t.nombre }),
+        el("small", { textContent: `d${t.dado} · ${t.entradas} entradas${t.entradas !== t.dado ? " (el dado pide " + t.dado + ")" : ""}${extra ? " · " + extra : ""}` }),
+        el("button", { type: "button", className: "celda", textContent: "Editar", onclick: () => editarTabla(t.slug) }),
+        el("button", { type: "button", className: "celda peligro", textContent: "Borrar", onclick: () => borrarTabla(t) })));
+    }
+  }
+  function prepararEditor(t) {
+    opciones($("tabDado"), tabInfo.dados.map(d => [d, "d" + d]), t.dado || 20);
+    opciones($("tabTipo"), tabInfo.tiposL, t.tipo || "rumores");
+    opciones($("tabGenero"), tabInfo.generosL, t.genero || tabInfo.genero || "fantasia");
+    $("tabNombre").value = t.nombre || ""; $("tabTema").value = "";
+    $("tabEntradas").value = (t.entradas || []).map(e => e.texto).join("\n");
+    $("tabIaCaja").hidden = !tabInfo.ia; $("tabIa").checked = false;
+    $("tabError").textContent = ""; contar(); $("tabEditor").hidden = false; $("tNueva").hidden = true;
+    $("tabEditor").scrollIntoView({ block: "start" }); $("tabNombre").focus();
+  }
+  function cerrarEditor() { $("tabEditor").hidden = true; $("tNueva").hidden = false; }
+  async function editarTabla(slug) {
+    try { tabSlug = slug; prepararEditor(await api(`/api/mundos/tablas/${q(slug)}?id=${q(ID)}`)); }
+    catch (e) { $("tListaError").textContent = e.message; }
+  }
+  const lineas = () => $("tabEntradas").value.split("\n").map(l => l.trim()).filter(Boolean);
+  function contar() {
+    const n = lineas().length, d = Number($("tabDado").value);
+    $("tabCuenta").textContent = `${n} entradas` + (n === d ? ` · justo para un d${d}` : n < d ? ` · faltan ${d - n} para un d${d} (al tirar se elige entre las que haya)` : ` · sobran ${n - d} para un d${d} (al tirar se elige entre todas)`);
+    $("tabCuenta").classList.toggle("mal", n !== d);
+  }
+  async function borrarTabla(t) {
+    if (!confirm(`¿Borrar la tabla «${t.nombre}»? La nota pasa a la papelera de la carpeta de trabajo.`)) return;
+    try { await api("/api/mundos/tablas/borrar", { id: ID, slug: t.slug }); await cargarTablas(); estado("Tabla borrada"); }
+    catch (e) { $("tListaError").textContent = e.message; }
+  }
+  $("tNueva").onclick = () => { tabSlug = null; prepararEditor({}); };
+  $("tabVolver").onclick = cerrarEditor;
+  $("tabEntradas").oninput = contar;
+  $("tabDado").onchange = contar;
+  $("tabProponer").onclick = async () => {
+    const actuales = lineas(), n = Number($("tabDado").value);
+    if (actuales.length && !confirm("Ya hay entradas. ¿Añado las propuestas debajo? (Cancelar = no tocar nada)")) return;
+    $("tabProponer").disabled = true; $("tabError").textContent = $("tabIa").checked ? "Pidiendo la tabla a la IA…" : "";
+    try {
+      const r = await api("/api/mundos/tablas/proponer", { tipo: $("tabTipo").value, genero: $("tabGenero").value, tema: $("tabTema").value,
+        n: Math.max(1, n - actuales.length) || n, ia: $("tabIa").checked });
+      $("tabEntradas").value = actuales.concat(r.entradas).join("\n");
+      $("tabError").textContent = r.aviso || (r.fuente !== "ia" && $("tabIa").checked ? "La IA no respondió: van propuestas de plantilla." : "");
+      if (!$("tabNombre").value.trim()) $("tabNombre").value = tabInfo.tipos[$("tabTipo").value] + " (" + tabInfo.generos[$("tabGenero").value].toLowerCase() + ")";
+      contar();
+    } catch (e) { $("tabError").textContent = e.message; }
+    $("tabProponer").disabled = false;
+  };
+  $("tabEditor").onsubmit = async e => {
+    e.preventDefault(); $("tabGuardar").disabled = true; $("tabError").textContent = "";
+    try {
+      const r = await api("/api/mundos/tablas/guardar", { id: ID, slug: tabSlug, nombre: $("tabNombre").value, dado: Number($("tabDado").value),
+        tipo: $("tabTipo").value, genero: $("tabGenero").value, entradas: lineas() });
+      tabSlug = r.slug; cerrarEditor(); await cargarTablas(); estado("Tabla guardada");
+    } catch (err) { $("tabError").textContent = err.message; }
+    $("tabGuardar").disabled = false;
+  };
+
+  // ───────── encuentros
+  async function cargarEncuentros() {
+    const r = await api("/api/orco/encuentros");
+    const caja = $("eLista"); caja.replaceChildren();
+    if (!r.tablas.length) caja.append(el("p", { className: "vacio", textContent: "Este mundo no tiene tablas en Encuentros/." }));
+    for (const t of r.tablas) caja.append(el("div", { className: "item" }, el("b", { textContent: t.nombre }),
+      el("small", { textContent: `${t.dado} · ${t.filas} filas` }),
+      el("button", { type: "button", className: "celda", textContent: "Ver", onclick: () => { verArchivo({ ruta: "Encuentros/" + t.id + ".md", explicacion: "" }); location.hash = "#archivos"; } })));
+  }
+
+  // ───────── archivos
+  async function abrirArchivos(ruta = "") {
+    try {
+      const r = await api(`/api/mundos/explorar?id=${q(ID)}&ruta=${q(ruta)}`);
+      const miga = $("archMiga"); miga.replaceChildren(el("button", { type: "button", textContent: (aj ? aj.carpeta : "mundo") + "/", onclick: () => abrirArchivos("") }));
+      let acum = "";
+      for (const parte of ruta.split("/").filter(Boolean)) {
+        acum += (acum ? "/" : "") + parte; const destino = acum;
+        miga.append(el("button", { type: "button", textContent: parte + "/", onclick: () => abrirArchivos(destino) }));
+      }
+      miga.append(el("span", { style: "flex:1" }),
+        el("button", { type: "button", textContent: "Copiar ruta", onclick: async () => { try { await navigator.clipboard.writeText(r.carpeta); estado("Ruta copiada"); } catch { prompt("Copia la ruta:", r.carpeta); } } }),
+        r.puede_abrir ? el("button", { type: "button", textContent: "Abrir en el explorador", onclick: () => api("/api/mundos/carpeta/abrir", { id: ID }).catch(e => alert(e.message)) }) : null);
+      $("archQuees").textContent = r.explicacion || "Esta carpeta no tiene una función especial en O.R.C.O.";
+      const lista = el("div", { className: "listado" });
+      if (!r.entradas.length) lista.append(el("p", { className: "vacio", style: "padding:0 10px", textContent: "Carpeta vacía." }));
+      for (const e of r.entradas) {
+        const carpeta = e.tipo === "carpeta";
+        lista.append(el("div", { className: "arch" },
+          el("button", { type: "button", className: "nom" + (carpeta || e.legible ? "" : " nolee"), textContent: (carpeta ? "📁 " : "📄 ") + e.nombre + (carpeta ? "/" : ""),
+                         onclick: () => carpeta ? abrirArchivos(e.ruta) : e.legible ? verArchivo(e) : null }),
+          el("span", { className: "exp", textContent: e.explicacion }),
+          el("span", { className: "tam", textContent: carpeta ? e.n + (e.n === 1 ? " elemento" : " elementos") : tam(e.tam) })));
+      }
+      $("archVista").replaceChildren(lista);
+    } catch (err) { $("archVista").replaceChildren(el("p", { className: "error", textContent: "No se pudo ver la carpeta: " + err.message })); }
+  }
+  async function verArchivo(e) {
+    try {
+      const r = await api(`/api/mundos/archivo?id=${q(ID)}&ruta=${q(e.ruta)}`);
+      const volver = e.ruta.includes("/") ? e.ruta.slice(0, e.ruta.lastIndexOf("/")) : "";
+      $("archQuees").textContent = e.explicacion || "Un fichero de texto del mundo.";
+      $("archVista").replaceChildren(
+        el("div", { className: "miga" }, el("button", { type: "button", textContent: "← Volver", onclick: () => abrirArchivos(volver) }), el("span", { textContent: e.ruta + " · " + tam(r.tam) })),
+        el("pre", { className: "texto", textContent: r.texto + (r.truncado ? "\n\n… (solo se enseña el principio)" : "") }));
+    } catch (err) { alert("No se pudo leer: " + err.message); }
+  }
+
+  // ───────── borrar
+  let nombreBorrar = "";
+  async function prepararBorrado() {
+    const r = await api("/api/mundos/borrado?id=" + q(ID));
+    nombreBorrar = r.nombre || (aj && aj.nombre) || "";
+    const cuenta = Object.entries(r.fichas || {}).filter(([, n]) => n).map(([c, n]) => `${n} en ${c}`).join(", ");
+    const lista = el("ul", {},
+      el("li", { textContent: `${r.ficheros} ficheros (${tam(r.bytes)})` }),
+      cuenta ? el("li", { textContent: "Fichas: " + cuenta }) : null,
+      r.mapas ? el("li", { textContent: "Su mapa y todo lo dibujado" }) : null,
+      r.campanas.length ? el("li", { textContent: "Campañas: " + r.campanas.join(", ") }) : null);
+    const cuerpo = [el("div", { className: "peligro-aviso" }, el("b", { textContent: "Se quita de O.R.C.O. todo esto:" }), lista),
+      el("p", { className: "intro", textContent: "La carpeta no se destruye: pasa a la carpeta «.trash» de tu carpeta de trabajo, de donde puedes recuperarla copiándola de nuevo. Si esa carpeta está sincronizada (Obsidian, WebDAV, la nube), el cambio también se sincroniza." })];
+    if (r.campanas_fuera.length) cuerpo.push(el("div", { className: "peligro-aviso", textContent: "Estas campañas declaran este mundo pero están fuera de su carpeta: no se mueven y se quedarán sin mundo: " + r.campanas_fuera.join(", ") + "." }));
+    $("bCuerpo").replaceChildren(...cuerpo);
+  }
+  $("bNombre").oninput = () => { $("bBorrar").disabled = $("bNombre").value.trim() !== (aj ? aj.nombre : nombreBorrar); };
+  $("bBorrar").onclick = async () => {
+    $("bBorrar").disabled = true; $("bError").textContent = "";
+    try {
+      const r = await api("/api/mundos/borrar", { id: ID, confirmar: $("bNombre").value });
+      alert("Mundo quitado. La carpeta está en: " + r.guardado_en);
+      location.href = "/mundos";
+    } catch (err) { $("bError").textContent = err.message; $("bBorrar").disabled = false; }
+  };
+
+  // ───────── índice: marca el apartado visible
+  const enlaces = [...document.querySelectorAll("#indice a")];
+  const vigia = new IntersectionObserver(es => es.forEach(e => {
+    if (e.isIntersecting) enlaces.forEach(a => a.setAttribute("aria-current", a.getAttribute("href") === "#" + e.target.id));
+  }), { root: $("hoja"), rootMargin: "-10% 0px -70% 0px" });
+  document.querySelectorAll("main section").forEach(s => vigia.observe(s));
+
+  const fallo = donde => e => { const p = el("p", { className: "error", textContent: `No se pudo cargar ${donde}: ${e.message}` }); return p; };
+  cargarAjustes().then(() => abrirArchivos("")).catch(e => estado(e.message, true));
+  cargarCampanas().catch(e => $("cLista").replaceChildren(fallo("las campañas")(e)));
+  cargarTablas().catch(e => $("tLista").replaceChildren(fallo("las tablas")(e)));
+  cargarEncuentros().catch(e => $("eLista").replaceChildren(fallo("los encuentros")(e)));
+  prepararBorrado().catch(e => $("bCuerpo").replaceChildren(fallo("el aviso de borrado")(e)));
+  if (location.hash) setTimeout(() => document.querySelector(location.hash)?.scrollIntoView(), 300);
+})();
+</script>
+<script src="{{ url_for('static', filename='js/orco-iconos.js') }}"></script>
+<script>orcoPintarIconos(document.querySelector(".orco-barra"));</script>
+<script src="{{ url_for('static', filename='js/orco-tema.js') }}"></script>
+</body>
+</html>

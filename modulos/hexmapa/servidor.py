@@ -36,7 +36,7 @@ try:
 except ImportError:                 # arrancado suelto (python modulos/hexmapa/servidor.py)
     import mundos
 
-VERSION = "0.23"
+VERSION = "0.24"
 # En O.R.C.O. todo se configura en .env; sin .env, los datos de ejemplo del paquete (ejemplo/Partidas)
 _EJEMPLO = Path(__file__).resolve().parent.parent.parent / "ejemplo"
 try:

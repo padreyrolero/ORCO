@@ -22,7 +22,6 @@ try:                                                          # asistente con IA
 except ImportError as _e:
     api_assistant_bp = None
     print(f"O.R.C.O.: asistente con IA desactivado ({_e}); instala requirements-ia.txt para usarlo", flush=True)
-from routes.api_encounter import bp as api_encounter_bp
 from routes.api_players import bp as api_players_bp
 from routes.api_campaigns import bp as api_campaigns_bp
 from routes.api_generators import bp as api_generators_bp
@@ -68,7 +67,6 @@ def create_app():
     else:
         from routes.api_assistant_apagado import bp as api_assistant_apagado_bp
         app.register_blueprint(api_assistant_apagado_bp)
-    app.register_blueprint(api_encounter_bp)
     app.register_blueprint(api_players_bp)
     app.register_blueprint(api_campaigns_bp)
     app.register_blueprint(api_generators_bp)
@@ -95,7 +93,8 @@ def create_app():
     @app.context_processor
     def _mundo_activo():                                         # el mundo en el que se está, disponible en todas las plantillas
         from modulos.hexmapa import servidor as hexmapa
-        return {"mundo_activo": hexmapa.MUNDO}
+        from modulos.hexmapa import mundos
+        return {"mundo_activo": hexmapa.MUNDO, "herramientas": mundos.herramientas(hexmapa.MUNDO)}
 
     return app
 

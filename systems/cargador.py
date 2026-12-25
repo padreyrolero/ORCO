@@ -143,6 +143,7 @@ def a_app(datos: dict, origen: str = "") -> dict:
                        "rules": str(pest.get("reglas") or "Reglas")},
         "character_types": list(datos.get("tipos_personaje") or ["jugador", "monstruo"]),
         "rag_pdf_filter": str(asis.get("biblioteca") or sid),
+        "tool_hints": {str(k): bool(v) for k, v in (datos.get("herramientas") or {}).items()} if isinstance(datos.get("herramientas"), dict) else {},
         "assistant_name": str(asis.get("nombre") or "Asistente"),
         "assistant_icon": str(asis.get("icono") or "🤖"),
         "player_fields": campos,
@@ -179,6 +180,8 @@ def a_fichero(sistema: dict) -> dict:
                    for tipo, h in (sistema.get("sheets") or {"pj": {"name": "Personaje jugador", "folder": "PJ",
                                                                      "fields": sistema.get("player_fields", [])}}).items()},
     }
+    if sistema.get("tool_hints"):                          # herramientas que el sistema sugiere a sus mundos (antorcha…)
+        datos["herramientas"] = dict(sistema["tool_hints"])
     return datos
 
 

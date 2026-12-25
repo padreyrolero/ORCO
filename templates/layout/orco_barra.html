@@ -7,8 +7,8 @@
     <a href="/campana"{% if orco_activo == "campana" %} aria-current="page"{% endif %} title="Notas de la campaña"><i data-i="scroll-text"></i><span>Campaña</span></a>
     <a href="/mapa/"{% if orco_activo == "mapa" %} aria-current="page"{% endif %} title="Mapa: hexes, regiones, grupos, viaje y encuentros"><i data-i="map"></i><span>Mapa</span></a>
     <a href="/player/screen" target="_blank" rel="noopener" title="La pantalla de los jugadores (se abre en otra ventana)"><i data-i="monitor"></i><span>Pantalla</span></a>
-    <a href="/sistema"{% if orco_activo == "sistema" %} aria-current="page"{% endif %} title="Sistema de juego del mundo: dados, iniciativa y campos de las fichas"><i data-i="list"></i><span>Sistema</span></a>
     <a href="/jugadores"{% if orco_activo == "jugadores" %} aria-current="page"{% endif %} title="Códigos QR para que los jugadores entren desde el móvil"><i data-i="users"></i><span>Jugadores</span></a>
+    <a href="/ajustes"{% if orco_activo == "ajustes" %} aria-current="page"{% endif %} title="Ajustes del mundo: herramientas de la Mesa, campañas, tablas, archivos…"><i data-i="settings"></i><span>Ajustes</span></a>
     <a href="/mundos"{% if orco_activo == "mundos" %} aria-current="page"{% endif %} title="Elegir o crear otro mundo{% if mundo_activo %} (ahora: {{ mundo_activo.nombre }}){% endif %}"><i data-i="globe"></i><span>{{ mundo_activo.nombre if mundo_activo else "Mundos" }}</span></a>
   </nav>
   <div class="hueco"></div>

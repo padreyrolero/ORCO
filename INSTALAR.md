@@ -56,7 +56,18 @@ sus campañas; todos viven dentro de la carpeta madre (`ORCO_CAMPANAS` en `.env`
   Si una carpeta tiene varias de esas subcarpetas pero le falta el `MUNDO.md`, la pantalla de mundos te avisa y ofrece **Convertir en
   mundo** (le añade `MUNDO.md` y lo que falte). Una nota cualquiera dentro de `Bestiario/`, `PJ/` o `PNJ/` solo cuenta como ficha si su
   cabecera (frontmatter) tiene datos propios (`nombre`, `dg`, `ca`…); sin cabecera, o con solo etiquetas, se ignora.
-- **Tablas aleatorias:** el botón **Tablas** de cada mundo las crea, edita y borra (rumores, ganchos, encuentros, detalles de lugar, PNJ,
+- **Ajustes del mundo** (página `/ajustes`): se llega con el botón **Ajustes** de cada tarjeta de mundo (que lo activa) o con **Ajustes**
+  en la barra de arriba cuando ya estás dentro. Reúne todo lo del mundo en una sola página: **General** (nombre, descripción y género, el
+  que proponen por defecto las tablas), **Sistema de juego** (abrir su editor), **Herramientas de la Mesa** (antorcha, encuentros, tablas
+  aleatorias, equipo, PNJ rápido d30 y calculadora de PX, que necesita un campo de PX en las fichas de criatura y de PJ; se guardan al marcar), **Campañas**, **Tablas aleatorias**,
+  **Encuentros**, **Archivos** y **Borrar mundo**. Lo general y las herramientas van en la cabecera de su `MUNDO.md` (`genero:` y
+  `herramientas:`, solo lo que cambies). Un sistema puede sugerir herramientas por defecto con una clave `herramientas:` en su
+  `sistema.yaml`; lo que no diga, encendido.
+- **Encuentros (Mesa → ⚔️ Encuentro):** elige una tabla de `Encuentros/` del mundo (Markdown con una tabla `| 2d10 | Encuentro | Número | Notas |`;
+  la primera celda de la cabecera es el dado) y pulsa **Tirar encuentro**: sale la fila, cuántos aparecen, su ficha del bestiario (DG, CA,
+  GAC0, ataques, moral, PX), la reacción, la distancia y la sorpresa (con las reglas de AD&D 2e si el sistema es de esa familia; si no, las
+  de B/X), y **A la iniciativa** añade el grupo con sus PG tirados.
+- **Tablas aleatorias:** **Ajustes → Tablas aleatorias** las crea, edita y borra (rumores, ganchos, encuentros, detalles de lugar, PNJ,
   objetos o libres; con el dado que quieras). **✨ Proponer entradas** rellena un borrador según el tipo y el género (fantasía, contemporáneo,
   ciencia ficción, terror, postapocalíptico) a partir de plantillas, o con IA si la tienes instalada; luego lo retocas. En la Mesa se tiran
   desde la pestaña **🎲 Tablas**, que marca las ya usadas y las reinicia.
@@ -69,11 +80,11 @@ sus campañas; todos viven dentro de la carpeta madre (`ORCO_CAMPANAS` en `.env`
   `ORCO_CAMPANAS` en `.env` solo es la carpeta inicial. **Copiar ruta** te da la ruta para abrirla con tu editor de Markdown (los mundos son
   carpetas y ficheros normales, también compatibles con Obsidian) o para copiarla y pasársela a alguien; si abres O.R.C.O. en el propio ordenador,
   **Abrir en el explorador** la abre directamente. Elegir carpeta solo se puede desde tu red local o Tailscale, no por internet.
-- **Archivos:** el botón **Archivos** de cada tarjeta enseña la carpeta del mundo con una explicación de cada cosa (qué es `MUNDO.md`,
+- **Archivos:** **Ajustes → Archivos** enseña la carpeta del mundo con una explicación de cada cosa (qué es `MUNDO.md`,
   para qué sirve `Sistema/`, `Bestiario/`…) y deja leer los ficheros de texto. Solo se mira; para editar, usa O.R.C.O. u Obsidian.
-- **Borrar un mundo:** el botón **Borrar** avisa de lo que se quita (ficheros, fichas, campañas, mapa) y pide escribir el nombre del mundo.
+- **Borrar un mundo:** **Ajustes → Borrar mundo…** avisa de lo que se quita (ficheros, fichas, campañas, mapa) y pide escribir el nombre del mundo.
   La carpeta no se destruye: pasa a `.trash` dentro de tu carpeta de trabajo y se recupera copiándola de vuelta.
-- **Campañas:** el botón **Campañas** de cada tarjeta lista las campañas del mundo (con sus grupos y su fecha) y crea otras. Varias
+- **Campañas:** **Ajustes → Campañas** lista las campañas del mundo (con sus grupos y su fecha) y crea otras. Varias
   campañas pueden compartir mundo: cada una lleva su propio grupo en el mapa, su fecha y su diario. Una campaña es un `CAMPANA.md`; es de un
   mundo si está dentro de su carpeta (normalmente en `Campañas/`) o si declara `mundo: Nombre` en su cabecera, aunque esté en otro sitio.
 - **Calendario:** cada mundo tiene el suyo en `Calendario.json`. Se edita en el Mapa, panel **Viaje** → **Calendario…**: meses con sus
@@ -103,7 +114,7 @@ sus campañas; todos viven dentro de la carpeta madre (`ORCO_CAMPANAS` en `.env`
 Sin configurar nada, O.R.C.O. arranca con **datos de ejemplo** (carpeta `ejemplo/`):
 
 - **Mapa:** el continente de Aethelgard y El Gris, con el grupo de ejemplo en Saloburgo.
-- **Campaña:** «El vado de las sales», dentro del mundo (botón **Campañas** de su tarjeta; las notas, en el módulo Campaña).
+- **Campaña:** «El vado de las sales», dentro del mundo (**Ajustes → Campañas**; las notas, en el módulo Campaña).
 - **Encuentros y bestiario:** las tablas de encuentros por terreno y el bestiario, para llevar encuentros a la Mesa.
 
 Prueba esto:

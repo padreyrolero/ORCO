@@ -1,5 +1,28 @@
 # Changelog de O.R.C.O.
 
+## [2.28] — 2026-12-25 — Ajustes del mundo, herramientas de la Mesa y encuentros OSR
+
+### Contexto
+Cada mundo necesitaba un sitio propio para todo lo suyo, y poder decidir qué herramientas usa: hasta ahora la antorcha salía o no según la iniciativa del sistema, y el generador de encuentros (heredado de D&D 5e) no aparecía nunca.
+
+### Añadido
+- **Página «Ajustes del mundo».** Reúne en una sola página todo lo del mundo, con un índice a la izquierda: **General** (nombre, descripción y género), **Sistema de juego** (abrir su editor o la biblioteca), **Herramientas de la Mesa**, **Campañas**, **Tablas aleatorias** (con su editor y ✨ Proponer entradas), **Encuentros**, **Archivos** y **Borrar mundo**. Se llega con el botón **Ajustes** de cada mundo en la pantalla de mundos, o con **⚙ Ajustes** en la barra de arriba cuando ya estás dentro.
+- **Herramientas de la Mesa con interruptor, por mundo:** antorcha (también la llama de la pantalla de jugadores), encuentros, tablas aleatorias, equipo, PNJ rápido (d30) y calculadora de PX. La Mesa solo enseña lo encendido. Se guardan en la cabecera de `MUNDO.md` (solo lo que cambies); un sistema puede sugerir valores por defecto con una clave `herramientas:` en su `sistema.yaml`.
+- **Encuentros en clave OSR** (Mesa → ⚔️ Encuentro): eliges una tabla de `Encuentros/` del mundo y al tirar sale la criatura, cuántos aparecen, su ficha del bestiario (DG, CA, GAC0, ataques, moral, PX), la reacción, la distancia y la sorpresa (reglas de AD&D 2e si el sistema es de esa familia; si no, de B/X). **A la iniciativa** añade el grupo con sus PG tirados.
+- El género del mundo es el que proponen por defecto las tablas aleatorias.
+
+### Cambiado
+- La pantalla de mundos queda para elegir y crear mundos y para la carpeta de trabajo: cada mundo tiene **Entrar**, **Mapa** y **Ajustes**; campañas, tablas, archivos y borrar están ahora en Ajustes.
+- **«Sistema» sale de la barra de arriba:** se abre desde Ajustes, y el editor tiene un enlace para volver.
+- La **calculadora de PX** ya no es solo de AD&D 2e: sirve en cualquier sistema que tenga un campo de PX en la ficha de criatura y en la de PJ (el bono del +10 % sigue siendo de AD&D).
+- La antorcha ya no depende de que la iniciativa sea ascendente.
+
+### Quitado
+- El generador de encuentros de D&D 5e (presupuesto de PX por dificultad y valor de desafío), que no aparecía en ningún sistema.
+
+### Ficheros modificados
+- `templates/ajustes.html` (nuevo), `static/css/ajustes.css` (nuevo), `routes/mundos.py`, `routes/orco.py`, `routes/api_encounter.py` (borrado), `modulos/hexmapa/mundos.py`, `modulos/hexmapa/servidor.py`, `systems/cargador.py`, `app.py`, `templates/mundos.html`, `templates/master.html`, `templates/player.html`, `templates/sistema.html`, `templates/layout/orco_barra.html`, `static/js/orco-iconos.js`, `INSTALAR.md`, `version.py`, `CHANGELOG.md`
+
 ## [2.27] — 2026-12-25 — Tablas aleatorias propias de cada mundo, con generador
 
 ### Contexto

@@ -53,25 +53,12 @@
     .marcas label { display: flex; align-items: center; gap: 8px; text-transform: none; letter-spacing: 0; font-size: .92rem; margin: .5rem 0 0; }
     .pie { display: flex; justify-content: flex-end; gap: 10px; margin-top: 1.1rem; }
     .error { color: #ff8a6a; min-height: 1.2em; margin-top: .6rem; font-size: .9rem; }
-    .camp { padding: .7rem .8rem; margin: .5rem 0; border: 1px solid #4a3320; border-radius: 5px; background: rgba(0, 0, 0, .25); }
-    .camp b { font-size: 1.05rem; }
-    .camp .fila2 { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
     .chip { display: inline-flex; align-items: center; gap: 6px; margin: .3rem .6rem 0 0; font-size: .82rem; color: #e0d2a8; }
     .chip i { width: 11px; height: 11px; border-radius: 50%; display: inline-block; border: 1px solid rgba(255, 255, 255, .5); }
     .vacio { color: rgba(241, 228, 189, .6); font-size: .9rem; margin: .6rem 0; }
     .aviso-carpeta { max-width: 760px; margin: 0 0 .8rem; padding: .7rem 1rem; border: 1px solid #c33b24; border-radius: 6px; background: rgba(60, 14, 8, .6); display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; line-height: 1.4; }
     dialog.ancho { max-width: 640px; }
     dialog.grande { max-width: 860px; }
-    .tabla-fila { display: flex; align-items: center; gap: 8px; padding: .55rem .7rem; margin: .4rem 0; border: 1px solid #4a3320; border-radius: 5px; background: rgba(0, 0, 0, .25); }
-    .tabla-fila b { flex: 1; font-size: 1.02rem; }
-    .tabla-fila small { color: rgba(241, 228, 189, .6); }
-    .tabla-fila button { padding: 5px 10px; }
-    #tabEntradas { min-height: 260px; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .85rem; line-height: 1.5; }
-    .cuenta { font-size: .8rem; color: rgba(241, 228, 189, .65); margin-top: .3rem; }
-    .cuenta.mal { color: #ffb08a; }
-    .proponer { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: .8rem; padding: .6rem .7rem; border: 1px dashed #6b4a2a; border-radius: 5px; }
-    .proponer label[hidden] { display: none; }
-    .proponer label { margin: 0; display: flex; align-items: center; gap: 6px; text-transform: none; letter-spacing: 0; font-size: .9rem; }
     button.mini { padding: 2px 9px; font-size: .78rem; margin-left: 4px; vertical-align: middle; }
     button.mini[hidden] { display: none; }
     .carp { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-bottom: 1px solid #3a2a1a; cursor: pointer; background: none; border-left: 0; border-right: 0; border-top: 0; border-radius: 0; width: 100%; text-align: left; font-size: .9rem; }
@@ -88,18 +75,11 @@
     .miga { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin: .4rem 0 .6rem; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .85rem; }
     .miga button { padding: 3px 8px; font-size: .85rem; }
     .quees { padding: .6rem .8rem; margin: 0 0 .6rem; border-left: 3px solid #c8902a; background: rgba(0, 0, 0, .25); font-size: .9rem; line-height: 1.45; }
-    .arch { display: grid; grid-template-columns: minmax(130px, 220px) 1fr auto; gap: 4px 12px; align-items: baseline; padding: 6px 8px; border-bottom: 1px solid #3a2a1a; }
-    .arch:hover { background: rgba(255, 255, 255, .04); }
-    .arch .nom { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .88rem; overflow-wrap: anywhere; background: none; border: 0; padding: 0; text-align: left; color: #ffb08a; cursor: pointer; }
-    .arch .nom.nolee { color: #f1e4bd; cursor: default; }
-    .arch .exp { font-size: .84rem; color: #d8c79a; }
-    .arch .tam { font-size: .78rem; color: rgba(241, 228, 189, .55); white-space: nowrap; }
     .listado { max-height: 46vh; overflow: auto; border: 1px solid #4a3320; border-radius: 5px; background: rgba(0, 0, 0, .2); }
     pre.texto { max-height: 52vh; overflow: auto; margin: 0; padding: .8rem; font-size: .8rem; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere;
                 background: #0e0a07; border: 1px solid #4a3320; border-radius: 5px; color: #f1e4bd; }
     .peligro-aviso { margin: .6rem 0; padding: .7rem .9rem; border: 1px solid #c33b24; border-radius: 6px; background: rgba(60, 14, 8, .6); font-size: .9rem; line-height: 1.5; }
     .peligro-aviso ul { margin: .3rem 0 0; padding-left: 1.2rem; }
-    @media (max-width: 640px) { .arch { grid-template-columns: 1fr auto; } .arch .exp { grid-column: 1 / -1; } }
     .nueva { margin-top: 1rem; padding-top: .8rem; border-top: 1px solid #4a3320; }
   </style>
 </head>
@@ -131,73 +111,6 @@
     <div class="quees" id="carpetaInfo"></div>
     <div class="error" id="carpetaError"></div>
     <div class="pie"><button type="button" id="carpetaNo">Cancelar</button><button type="button" class="fuerte" id="carpetaSi">Usar esta carpeta</button></div>
-  </dialog>
-
-  <dialog id="dlgArch" class="grande">
-    <h3 id="archTitulo">Archivos</h3>
-    <p class="intro">Un mundo es una <b>carpeta</b>. Su marca es <code>MUNDO.md</code>; cada cosa tiene su sitio: <code>Sistema/</code> (las reglas),
-      <code>Mapas/</code> (el mapa, opcional), <code>Bestiario/</code>, <code>PJ/</code> y <code>PNJ/</code> (una ficha <code>.md</code> cada una),
-      <code>Campañas/</code> y <code>Encuentros/</code>. Pulsa una carpeta para entrar y un fichero de texto para leerlo; aquí solo se mira,
-      para editar usa O.R.C.O. u Obsidian.</p>
-    <div class="miga" id="archMiga"></div>
-    <div class="quees" id="archQuees"></div>
-    <div id="archVista"></div>
-    <div class="pie"><button type="button" id="archCerrar">Cerrar</button></div>
-  </dialog>
-
-  <dialog id="dlgTablas" class="grande">
-    <div id="tabLista">
-      <h3 id="tabTitulo">Tablas</h3>
-      <p class="intro">Tablas aleatorias del mundo (rumores, ganchos, encuentros…), una nota <code>.md</code> en <code>Tablas/</code>. En la Mesa se tiran
-        desde la pestaña <b>🎲 Tablas</b>. Al crear una, O.R.C.O. te propone las entradas según el tipo y el género, y tú las retocas.</p>
-      <div id="tabFilas"></div>
-      <div class="error" id="tabListaError"></div>
-      <div class="pie"><button type="button" id="tabCerrar">Cerrar</button><button type="button" class="fuerte" id="tabNueva">+ Nueva tabla</button></div>
-    </div>
-    <form id="tabEditor" hidden>
-      <h3 id="tabEdTitulo">Nueva tabla</h3>
-      <div class="fila">
-        <div style="flex:2"><label for="tabNombre">Nombre</label><input id="tabNombre" type="text" maxlength="80" required autocomplete="off" placeholder="Rumores del puerto, Encuentros en la autopista…"></div>
-        <div><label for="tabDado">Dado</label><select id="tabDado"></select></div>
-      </div>
-      <div class="fila">
-        <div><label for="tabTipo">Tipo</label><select id="tabTipo"></select></div>
-        <div><label for="tabGenero">Género</label><select id="tabGenero"></select></div>
-      </div>
-      <div class="proponer">
-        <input id="tabTema" type="text" maxlength="120" autocomplete="off" placeholder="Tema o lugar (opcional, para la IA): la ciudad portuaria, la estación minera…" style="flex:1;min-width:220px">
-        <label id="tabIaCaja" hidden><input id="tabIa" type="checkbox"> con IA</label>
-        <button type="button" id="tabProponer">✨ Proponer entradas</button>
-      </div>
-      <label for="tabEntradas">Entradas (una por línea)</label>
-      <textarea id="tabEntradas" spellcheck="true" placeholder="Escribe una entrada por línea, o pulsa «Proponer entradas»."></textarea>
-      <div class="cuenta" id="tabCuenta"></div>
-      <div class="error" id="tabError"></div>
-      <div class="pie"><button type="button" id="tabVolver">← Volver</button><button class="fuerte" id="tabGuardar" type="submit">Guardar tabla</button></div>
-    </form>
-  </dialog>
-
-  <dialog id="dlgBorrar" class="ancho">
-    <h3 id="borrarTitulo">Borrar mundo</h3>
-    <div id="borrarCuerpo"></div>
-    <label for="borrarNombre">Para confirmar, escribe el nombre del mundo</label>
-    <input id="borrarNombre" type="text" autocomplete="off">
-    <div class="error" id="borrarError"></div>
-    <div class="pie"><button type="button" id="borrarNo">Cancelar</button><button type="button" class="peligro fuerte" id="borrarSi" disabled>Borrar mundo</button></div>
-  </dialog>
-
-  <dialog id="dlgCamp" class="ancho">
-    <h3 id="campTitulo">Campañas</h3>
-    <div id="campLista"></div>
-    <form id="frmCamp" class="nueva">
-      <label for="campNombre">Nueva campaña</label>
-      <div class="fila">
-        <div><input id="campNombre" type="text" maxlength="60" required autocomplete="off" placeholder="Nombre de la campaña"></div>
-        <div><input id="campGrupo" type="text" maxlength="60" autocomplete="off" placeholder="Nombre de su grupo (opcional)"></div>
-      </div>
-      <div class="error" id="campError"></div>
-      <div class="pie"><button type="button" id="campCerrar">Cerrar</button><button class="fuerte" id="campCrear" type="submit">Crear campaña</button></div>
-    </form>
   </dialog>
 
   <dialog id="dlg">
@@ -268,11 +181,8 @@
         el("div", { className: "meta", textContent: meta }),
         el("div", { className: "acciones" },
           el("button", { className: "fuerte", textContent: "Entrar", onclick: () => entrar(m.id, "/master") }),
-          el("button", { textContent: "Campañas", title: "Las campañas de este mundo", onclick: () => abrirCampanas(m) }),
           m.sin_mapa ? "" : el("button", { textContent: "Mapa", title: "Abrir directamente el mapa de este mundo", onclick: () => entrar(m.id, "/mapa/") }),
-          el("button", { textContent: "Tablas", title: "Tablas aleatorias del mundo: crearlas, rellenarlas y quitarlas", onclick: () => abrirTablas(m) }),
-          el("button", { textContent: "Archivos", title: "Ver qué hay en la carpeta del mundo y para qué sirve cada cosa", onclick: () => abrirArchivos(m) }),
-          el("button", { className: "peligro", textContent: "Borrar", title: "Quitar este mundo (la carpeta pasa a la papelera)", onclick: () => abrirBorrar(m) }))));
+          el("button", { textContent: "Ajustes", title: "Nombre, sistema, herramientas de la Mesa, campañas, tablas, archivos…", onclick: () => entrar(m.id, "/ajustes") }))));
     }
     const nuevo = el("article", { className: "tarjeta nuevo", tabIndex: 0, role: "button", onclick: abrirNuevo,
                                   onkeydown: e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); abrirNuevo(); } } },
@@ -320,19 +230,6 @@
   }
 
   let mundoCamp = null;
-  const MESES_DIA = (c) => (c.dia ? "día " + c.dia + (c.mes ? ", mes " + c.mes : "") : "");
-  function pintarCampanas(lista) {
-    const caja = $("campLista"); caja.replaceChildren();
-    if (!lista.length) caja.append(el("p", { className: "vacio", textContent: "Este mundo aún no tiene campañas. Crea la primera abajo: lleva su propio grupo, su fecha y su diario." }));
-    for (const c of lista) {
-      caja.append(el("div", { className: "camp" },
-        el("div", { className: "fila2" }, el("b", { textContent: c.nombre }),
-          c.nota ? el("button", { textContent: "Notas", title: "Abrir la campaña en el módulo Campaña", onclick: () => { location.href = "/campana#" + encodeURIComponent(c.nota); } }) : ""),
-        el("div", {}, ...c.grupos.map(g => el("span", { className: "chip" }, el("i", { style: "background:" + g.color }), g.nombre)),
-          c.grupos.length ? "" : el("span", { className: "chip", textContent: "sin grupo" })),
-        el("div", { className: "meta", textContent: MESES_DIA(c) })));
-    }
-  }
   // ── elegir la carpeta de trabajo
   let carpetaActual = null;
   $("btnCopiarRuta").onclick = async () => {
@@ -376,185 +273,6 @@
     $("carpetaSi").disabled = true;
     try { await api("/api/mundos/carpeta/elegir", { ruta: carpetaActual.ruta }); $("dlgCarpeta").close(); await cargar(); }
     catch (e) { $("carpetaError").textContent = e.message; $("carpetaSi").disabled = false; }
-  };
-
-  // ── explorar la carpeta de un mundo
-  const tam = n => n == null ? "" : n < 1024 ? n + " B" : n < 1048576 ? (n / 1024).toFixed(1) + " KB" : (n / 1048576).toFixed(1) + " MB";
-  let mundoArch = null;
-  async function abrirArchivos(m, ruta = "") {
-    mundoArch = m;
-    try {
-      const r = await api(`/api/mundos/explorar?id=${encodeURIComponent(m.id)}&ruta=${encodeURIComponent(ruta)}`);
-      $("archTitulo").textContent = "Archivos de " + m.nombre;
-      const miga = $("archMiga"); miga.replaceChildren(el("button", { textContent: m.nombre + "/", onclick: () => abrirArchivos(m, "") }));
-      let acum = "";
-      for (const parte of ruta.split("/").filter(Boolean)) {
-        acum += (acum ? "/" : "") + parte; const destino = acum;
-        miga.append(el("button", { textContent: parte + "/", onclick: () => abrirArchivos(m, destino) }));
-      }
-      miga.append(el("span", { style: "flex:1" }),
-        el("button", { className: "mini", textContent: "Copiar ruta", title: "Copia la ruta de la carpeta del mundo para abrirla con tu editor de Markdown o hacerle una copia",
-                       onclick: async () => { try { await navigator.clipboard.writeText(r.carpeta); } catch { prompt("Copia la ruta:", r.carpeta); } } }),
-        r.puede_abrir ? el("button", { className: "mini", textContent: "Abrir en el explorador", onclick: () => api("/api/mundos/carpeta/abrir", { id: m.id }).catch(e => alert(e.message)) }) : "");
-      $("archQuees").textContent = r.explicacion || "Esta carpeta no tiene una función especial en O.R.C.O.";
-      const lista = el("div", { className: "listado" });
-      if (!r.entradas.length) lista.append(el("p", { className: "vacio", textContent: "Carpeta vacía." }));
-      for (const e of r.entradas) {
-        const carpeta = e.tipo === "carpeta";
-        lista.append(el("div", { className: "arch" },
-          el("button", { className: "nom" + (carpeta || e.legible ? "" : " nolee"), textContent: (carpeta ? "📁 " : "📄 ") + e.nombre + (carpeta ? "/" : ""),
-                         title: carpeta ? "Entrar" : e.legible ? "Leer" : "No se puede leer aquí (no es de texto)",
-                         onclick: () => carpeta ? abrirArchivos(m, e.ruta) : e.legible ? verArchivo(m, e) : null }),
-          el("span", { className: "exp", textContent: e.explicacion }),
-          el("span", { className: "tam", textContent: carpeta ? e.n + (e.n === 1 ? " elemento" : " elementos") : tam(e.tam) })));
-      }
-      $("archVista").replaceChildren(lista);
-      if (!$("dlgArch").open) $("dlgArch").showModal();
-    } catch (err) { alert("No se pudo ver la carpeta: " + err.message); }
-  }
-  async function verArchivo(m, e) {
-    try {
-      const r = await api(`/api/mundos/archivo?id=${encodeURIComponent(m.id)}&ruta=${encodeURIComponent(e.ruta)}`);
-      const volver = e.ruta.includes("/") ? e.ruta.slice(0, e.ruta.lastIndexOf("/")) : "";
-      $("archQuees").textContent = e.explicacion || "Un fichero de texto del mundo.";
-      $("archVista").replaceChildren(
-        el("div", { className: "miga" }, el("button", { textContent: "← Volver", onclick: () => abrirArchivos(m, volver) }), el("span", { textContent: e.ruta + " · " + tam(r.tam) })),
-        el("pre", { className: "texto", textContent: r.texto + (r.truncado ? "\n\n… (solo se enseña el principio)" : "") }));
-    } catch (err) { alert("No se pudo leer: " + err.message); }
-  }
-  $("archCerrar").onclick = () => $("dlgArch").close();
-
-  // ── borrar un mundo (con advertencias; la carpeta pasa a .trash, no se destruye)
-  let mundoBorrar = null;
-  async function abrirBorrar(m) {
-    mundoBorrar = m;
-    try {
-      const r = await api("/api/mundos/borrado?id=" + encodeURIComponent(m.id));
-      $("borrarTitulo").textContent = "Borrar «" + m.nombre + "»";
-      const cuenta = Object.entries(r.fichas || {}).filter(([, n]) => n).map(([c, n]) => `${n} en ${c}`).join(", ");
-      const lista = el("ul", {},
-        el("li", { textContent: `${r.ficheros} ficheros (${tam(r.bytes)})` }),
-        cuenta ? el("li", { textContent: "Fichas: " + cuenta }) : "",
-        r.mapas ? el("li", { textContent: "Su mapa y todo lo dibujado" }) : "",
-        r.campanas.length ? el("li", { textContent: "Campañas: " + r.campanas.join(", ") }) : "");
-      const cuerpo = [
-        el("div", { className: "peligro-aviso" }, el("b", { textContent: "Se quita de O.R.C.O. todo esto:" }), lista),
-        el("p", { className: "intro", textContent: "La carpeta no se destruye: pasa a la carpeta «.trash» de tu carpeta de trabajo, de donde puedes recuperarla copiándola de nuevo. Pero deja de aparecer aquí, y si esa carpeta está sincronizada (Obsidian, WebDAV, la nube) el cambio también se sincroniza." })];
-      if (r.campanas_fuera.length) cuerpo.push(el("div", { className: "peligro-aviso", textContent: "Estas campañas declaran este mundo pero están fuera de su carpeta: no se mueven y se quedarán sin mundo: " + r.campanas_fuera.join(", ") + "." }));
-      if (r.activo) cuerpo.push(el("p", { className: "intro", textContent: "Es el mundo activo: al borrarlo pasarás a otro (o a ninguno si no queda ninguno)." }));
-      $("borrarCuerpo").replaceChildren(...cuerpo);
-      $("borrarNombre").value = ""; $("borrarSi").disabled = true; $("borrarError").textContent = "";
-      $("dlgBorrar").showModal(); $("borrarNombre").focus();
-    } catch (err) { alert("No se pudo preparar el borrado: " + err.message); }
-  }
-  $("borrarNombre").oninput = () => { $("borrarSi").disabled = $("borrarNombre").value.trim() !== mundoBorrar.nombre; };
-  $("borrarNo").onclick = () => $("dlgBorrar").close();
-  $("borrarSi").onclick = async () => {
-    $("borrarSi").disabled = true; $("borrarError").textContent = "";
-    try {
-      const r = await api("/api/mundos/borrar", { id: mundoBorrar.id, confirmar: $("borrarNombre").value });
-      $("dlgBorrar").close(); await cargar();
-      alert("Mundo quitado. La carpeta está en: " + r.guardado_en);
-    } catch (err) { $("borrarError").textContent = err.message; $("borrarSi").disabled = false; }
-  };
-
-  async function abrirCampanas(m) {
-    try {
-      await api("/api/mundos/activar", { id: m.id });                  // para ver sus campañas, el mundo pasa a ser el activo
-      mundoCamp = m;
-      $("campTitulo").textContent = "Campañas de " + m.nombre; $("campError").textContent = ""; $("frmCamp").reset();
-      pintarCampanas((await api("/api/mundos/campanas")).campanas);
-      $("dlgCamp").showModal();
-    } catch (e) { alert("No se pudieron leer las campañas: " + e.message); }
-  }
-  $("campCerrar").onclick = () => { $("dlgCamp").close(); cargar(); };
-  $("dlgCamp").addEventListener("close", cargar);
-  $("frmCamp").onsubmit = async e => {
-    e.preventDefault(); $("campCrear").disabled = true; $("campError").textContent = "";
-    try {
-      const r = await api("/api/mundos/campanas/nueva", { nombre: $("campNombre").value, grupo: $("campGrupo").value });
-      $("frmCamp").reset(); pintarCampanas(r.campanas);
-    } catch (err) { $("campError").textContent = err.message; }
-    $("campCrear").disabled = false;
-  };
-
-  // ───────── tablas aleatorias del mundo
-  let tabMundo = null, tabInfo = null, tabSlug = null;
-  const opciones = (sel, pares, valor) => sel.replaceChildren(...pares.map(([v, t]) => el("option", { value: v, textContent: t, selected: String(v) === String(valor) })));
-  function tabVista(editor) { $("tabLista").hidden = editor; $("tabEditor").hidden = !editor; }
-  async function abrirTablas(m) {
-    tabMundo = m; $("tabTitulo").textContent = "Tablas de " + m.nombre; $("tabListaError").textContent = "";
-    tabVista(false);
-    try { await pintarTablas(); $("dlgTablas").showModal(); }
-    catch (e) { alert("No se pudieron leer las tablas: " + e.message); }
-  }
-  async function pintarTablas() {
-    tabInfo = await api("/api/mundos/tablas?id=" + encodeURIComponent(tabMundo.id));
-    tabInfo.tiposL = tabInfo.tipos; tabInfo.generosL = tabInfo.generos;          // [valor, nombre] en su orden
-    tabInfo.tipos = Object.fromEntries(tabInfo.tiposL); tabInfo.generos = Object.fromEntries(tabInfo.generosL);
-    const cont = $("tabFilas"); cont.replaceChildren();
-    if (!tabInfo.tablas.length) cont.append(el("p", { className: "intro", textContent: "Este mundo aún no tiene tablas." }));
-    for (const t of tabInfo.tablas) {
-      const extra = [tabInfo.tipos[t.tipo], tabInfo.generos[t.genero]].filter(Boolean).join(" · ");
-      cont.append(el("div", { className: "tabla-fila" },
-        el("b", { textContent: t.nombre }),
-        el("small", { textContent: `d${t.dado} · ${t.entradas} entradas${t.entradas !== t.dado ? " (el dado pide " + t.dado + ")" : ""}${extra ? " · " + extra : ""}` }),
-        el("button", { textContent: "Editar", onclick: () => editarTabla(t.slug) }),
-        el("button", { className: "peligro", textContent: "Borrar", onclick: () => borrarTabla(t) })));
-    }
-  }
-  function prepararEditor(t) {
-    opciones($("tabDado"), tabInfo.dados.map(d => [d, "d" + d]), t.dado || 20);
-    opciones($("tabTipo"), tabInfo.tiposL, t.tipo || "rumores");
-    opciones($("tabGenero"), tabInfo.generosL, t.genero || tabInfo.genero || "fantasia");
-    $("tabNombre").value = t.nombre || ""; $("tabTema").value = "";
-    $("tabEntradas").value = (t.entradas || []).map(e => e.texto).join("\n");
-    $("tabIaCaja").hidden = !tabInfo.ia; $("tabIa").checked = false;
-    $("tabEdTitulo").textContent = tabSlug ? "Editar tabla" : "Nueva tabla";
-    $("tabError").textContent = ""; contarEntradas(); tabVista(true); $("tabNombre").focus();
-  }
-  async function editarTabla(slug) {
-    try { tabSlug = slug; prepararEditor(await api(`/api/mundos/tablas/${encodeURIComponent(slug)}?id=${encodeURIComponent(tabMundo.id)}`)); }
-    catch (e) { $("tabListaError").textContent = e.message; }
-  }
-  function lineasEntradas() { return $("tabEntradas").value.split("\n").map(l => l.trim()).filter(Boolean); }
-  function contarEntradas() {
-    const n = lineasEntradas().length, d = Number($("tabDado").value);
-    $("tabCuenta").textContent = `${n} entradas` + (n === d ? ` · justo para un d${d}` : n < d ? ` · faltan ${d - n} para un d${d} (al tirar se elige entre las que haya)` : ` · sobran ${n - d} para un d${d} (al tirar se elige entre todas)`);
-    $("tabCuenta").classList.toggle("mal", n !== d);
-  }
-  async function borrarTabla(t) {
-    if (!confirm(`¿Borrar la tabla «${t.nombre}»? La nota pasa a la papelera de la carpeta de trabajo.`)) return;
-    try { await api("/api/mundos/tablas/borrar", { id: tabMundo.id, slug: t.slug }); await pintarTablas(); }
-    catch (e) { $("tabListaError").textContent = e.message; }
-  }
-  $("tabNueva").onclick = () => { tabSlug = null; prepararEditor({}); };
-  $("tabVolver").onclick = async () => { tabVista(false); await pintarTablas(); };
-  $("tabCerrar").onclick = () => $("dlgTablas").close();
-  $("tabEntradas").oninput = contarEntradas;
-  $("tabDado").onchange = contarEntradas;
-  $("tabProponer").onclick = async () => {
-    const actuales = lineasEntradas(), n = Number($("tabDado").value);
-    if (actuales.length && !confirm("Ya hay entradas. ¿Añado las propuestas debajo? (Cancelar = no tocar nada)")) return;
-    $("tabProponer").disabled = true; $("tabError").textContent = $("tabIa").checked ? "Pidiendo la tabla a la IA…" : "";
-    try {
-      const r = await api("/api/mundos/tablas/proponer", { tipo: $("tabTipo").value, genero: $("tabGenero").value, tema: $("tabTema").value,
-        n: Math.max(1, n - actuales.length) || n, ia: $("tabIa").checked });
-      $("tabEntradas").value = actuales.concat(r.entradas).join("\n");
-      $("tabError").textContent = r.aviso || (r.fuente !== "ia" && $("tabIa").checked ? "La IA no respondió: van propuestas de plantilla." : "");
-      if (!$("tabNombre").value.trim()) $("tabNombre").value = tabInfo.tipos[$("tabTipo").value] + " (" + tabInfo.generos[$("tabGenero").value].toLowerCase() + ")";
-      contarEntradas();
-    } catch (e) { $("tabError").textContent = e.message; }
-    $("tabProponer").disabled = false;
-  };
-  $("tabEditor").onsubmit = async e => {
-    e.preventDefault(); $("tabGuardar").disabled = true; $("tabError").textContent = "";
-    try {
-      const r = await api("/api/mundos/tablas/guardar", { id: tabMundo.id, slug: tabSlug, nombre: $("tabNombre").value, dado: Number($("tabDado").value),
-        tipo: $("tabTipo").value, genero: $("tabGenero").value, entradas: lineasEntradas() });
-      tabSlug = r.slug; tabVista(false); await pintarTablas();
-    } catch (err) { $("tabError").textContent = err.message; }
-    $("tabGuardar").disabled = false;
   };
 
   $("cancelar").onclick = () => $("dlg").close();

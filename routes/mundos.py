@@ -6,6 +6,8 @@
   GET  /api/mundos/campanas  las campañas del mundo activo (con sus grupos, fecha y la nota para abrirla en Campaña)
   POST /api/mundos/campanas/nueva  {nombre, grupo?, descripcion?}: campaña nueva en el mundo, con un grupo propio en su mapa
   GET  /api/mundos/bestiario-foundry.json  el bestiario del mundo activo (sus .md) en el JSON que importa la macro de Foundry
+  GET  /api/mundos/ajustes?id=       nombre, descripción, género, sistema y herramientas de la Mesa del mundo
+  POST /api/mundos/ajustes           {id, nombre?, descripcion?, genero?, herramientas?}: los guarda en la cabecera de MUNDO.md
   GET  /api/mundos/tablas?id=        las tablas aleatorias del mundo (y los tipos y géneros del generador)
   GET  /api/mundos/tablas/<slug>?id= una tabla con sus entradas
   POST /api/mundos/tablas/guardar    {id, slug?, nombre, dado, tipo?, genero?, entradas: [texto]}: crea o rehace una tabla
@@ -17,7 +19,7 @@ El mundo activo es uno solo para todos los dispositivos conectados (Mesa, Mapa, 
 import json
 from pathlib import Path
 
-from flask import Blueprint, Response, abort, current_app, jsonify, render_template, request
+from flask import Blueprint, Response, abort, current_app, jsonify, redirect, render_template, request
 
 from database.services.system_state_service import get_active_system_id, set_active_system_id
 from systems import bestiario, cargador
@@ -245,6 +247,32 @@ def nuevo():
     return jsonify({"ok": True, "activo": m["id"], "mundo": _vista(m), "abrir": "/sistema" if disenar else "/mapa/"}), 201
 
 
+@bp.get("/ajustes")
+def ajustes():
+    m = _mundo_o_404(request.args.get("id"))
+    from utils import generador_tablas as gt
+    return jsonify({**mundos.ajustes(hexmapa.PARTIDAS, m), "generos": list(gt.GENEROS.items()),
+                    "activo": bool(hexmapa.MUNDO and hexmapa.MUNDO["id"] == m["id"])})
+
+
+@bp.post("/ajustes")
+def ajustes_guardar():
+    _solo_local()
+    d = request.get_json(silent=True) or {}
+    m = _mundo_o_404(d.get("id"))
+    herr = d.get("herramientas")
+    if herr is not None and not isinstance(herr, dict):
+        return jsonify({"error": "herramientas tiene que ser un objeto"}), 400
+    try:
+        mundos.guardar_ajustes(m, d.get("nombre"), d.get("descripcion"), d.get("genero"), herr)
+    except (ValueError, OSError) as e:
+        return jsonify({"error": str(e)}), 400
+    nuevo = mundos.buscar_mundo(hexmapa.PARTIDAS, m["id"])
+    if hexmapa.MUNDO and hexmapa.MUNDO["id"] == m["id"] and nuevo:      # el activo: que la barra y la Mesa vean el nombre nuevo
+        hexmapa.MUNDO["nombre"], hexmapa.MUNDO["descripcion"] = nuevo["nombre"], nuevo["descripcion"]
+    return jsonify({"ok": True, **mundos.ajustes(hexmapa.PARTIDAS, nuevo or m)})
+
+
 def _ia_disponible() -> bool:
     return "api_assistant" in current_app.blueprints
 
@@ -342,6 +370,14 @@ def campana_nueva():
     except (ValueError, KeyError, TypeError) as e:
         return jsonify({"error": str(e)}), 400
     return jsonify({"ok": True, "campanas": _campanas()}), 201
+
+
+@pagina.get("/ajustes")
+def pagina_ajustes():
+    """Los ajustes del mundo activo: general, sistema, herramientas, campañas, tablas, encuentros, archivos y borrar."""
+    if not hexmapa.MUNDO:
+        return redirect("/mundos")
+    return render_template("ajustes.html", mundo=hexmapa.MUNDO)
 
 
 @pagina.get("/mundos")
