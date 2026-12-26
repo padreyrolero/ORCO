@@ -356,6 +356,8 @@ EXPLICACIONES = {
     "Encuentros": "Tablas de encuentros por terreno, en Markdown.",
     "Calendario.json": "El calendario del mundo: meses, semana, lunas y soles. Se edita en el Mapa, panel Viaje.",
     "Adjuntos": "Imágenes y otros ficheros que usan las notas del mundo.",
+    "Mesa": "El historial de la mesa: el chat y las tiradas de este mundo (registro.jsonl) y las sesiones guardadas como nota desde la Mesa.",
+    "Mesa/registro.jsonl": "Cada tirada y cada mensaje del chat de la mesa de este mundo, una línea por cosa. Lo escribe O.R.C.O.; se consulta en Mesa → 🎲 Mesa → Historial.",
     "Adjuntos/Retratos": "Los retratos de las fichas del mundo (PJ, PNJ y criaturas), una subcarpeta por tipo. Los pone O.R.C.O. al subir una imagen a una ficha.",
     "Viajes": "El diario de viaje: lo que va pasando cada día de viaje.",
     "Viajes/Diario de viaje.md": "El diario de viaje, una entrada por día.",
@@ -583,3 +585,80 @@ def guardar_ajustes(mundo: dict, nombre: str | None = None, descripcion: str | N
     tmp = ruta.with_suffix(".md.tmp")
     tmp.write_text(f"---\n{cabecera}---\n{cuerpo if cuerpo.startswith(chr(10)) else chr(10) + cuerpo}", encoding="utf-8")
     tmp.replace(ruta)
+
+
+# ───────────────────────────────── exportar e importar un mundo como .zip
+GRIMORIO_EN_ZIP = "_Grimorio"                                     # dentro del .zip: _Grimorio/<id>/ (opcional)
+MAX_ZIP = 1024 ** 3                                               # 1 GB descomprimido, como mucho
+
+
+def exportar(mundo: dict, destino: Path, grimorio: Path | None = None) -> Path:
+    """Escribe en `destino` un .zip con la carpeta del mundo (y, si se pide, el grimorio de su sistema en _Grimorio/<id>/)."""
+    import zipfile
+    base = Path(mundo["ruta"])
+    with zipfile.ZipFile(destino, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as z:
+        for p in sorted(base.rglob("*")):
+            rel_ = p.relative_to(base)
+            if any(parte.startswith(".") for parte in rel_.parts) or p.is_symlink() or not p.is_file() or p.suffix in (".tmp",):
+                continue
+            z.write(p, Path(base.name) / rel_)
+        if grimorio and grimorio.is_dir():
+            for p in sorted(grimorio.rglob("*")):
+                if p.is_file() and not p.is_symlink() and not any(x.startswith(".") for x in p.relative_to(grimorio).parts):
+                    z.write(p, Path(GRIMORIO_EN_ZIP) / grimorio.name / p.relative_to(grimorio))
+    return destino
+
+
+def importar(raiz: Path, origen_zip: Path, grimorios: Path | None) -> dict:
+    """Mete en la carpeta de trabajo el mundo de un .zip hecho con «Descargar el mundo» (o cualquier .zip con una carpeta de mundo).
+    Devuelve {"id", "nombre", "carpeta", "grimorio": "instalado" | "ya_estaba" | None}."""
+    import zipfile
+    raiz = Path(raiz)
+    with zipfile.ZipFile(origen_zip) as z:
+        nombres = [i for i in z.infolist() if not i.is_dir()]
+        if sum(i.file_size for i in nombres) > MAX_ZIP:
+            raise ValueError("el .zip es demasiado grande (más de 1 GB descomprimido)")
+        for i in nombres:                                           # nada de rutas absolutas, «..» ni enlaces
+            partes = Path(i.filename).parts
+            if i.filename.startswith(("/", "\\")) or ".." in partes or (i.external_attr >> 16) & 0o170000 == 0o120000:
+                raise ValueError(f"el .zip tiene una ruta no permitida: {i.filename}")
+        mundo = [i for i in nombres if not i.filename.startswith(GRIMORIO_EN_ZIP + "/")]
+        raices = {Path(i.filename).parts[0] for i in mundo if len(Path(i.filename).parts) > 1}
+        if len(raices) != 1:
+            raise ValueError("el .zip tiene que traer una sola carpeta de mundo")
+        carpeta_zip = raices.pop()
+        if not any(Path(i.filename).parts[1:] in (("MUNDO.md",),) or (len(Path(i.filename).parts) == 3 and Path(i.filename).parts[1] == "Mapas"
+                   and i.filename.endswith("-hex.json")) for i in mundo):
+            raise ValueError("eso no parece un mundo de O.R.C.O. (no trae MUNDO.md)")
+        nombre, n = carpeta_zip, 2
+        while (raiz / nombre).exists():
+            nombre, n = f"{carpeta_zip} ({n})", n + 1
+        destino = raiz / nombre
+        tmp = raiz / f".importando-{nombre}"
+        if tmp.exists():
+            shutil.rmtree(tmp)
+        for i in mundo:
+            rel_ = Path(*Path(i.filename).parts[1:])
+            salida = (tmp / rel_)
+            salida.parent.mkdir(parents=True, exist_ok=True)
+            with z.open(i) as f, open(salida, "wb") as g:
+                shutil.copyfileobj(f, g)
+        estado_grimorio = None
+        en_zip = [i for i in nombres if i.filename.startswith(GRIMORIO_EN_ZIP + "/") and len(Path(i.filename).parts) > 2]
+        if en_zip and grimorios is not None:
+            sid = Path(en_zip[0].filename).parts[1]
+            dest_g = Path(grimorios) / sid
+            if dest_g.exists():
+                estado_grimorio = "ya_estaba"
+            else:
+                for i in en_zip:
+                    if Path(i.filename).parts[1] != sid:
+                        continue
+                    salida = dest_g / Path(*Path(i.filename).parts[2:])
+                    salida.parent.mkdir(parents=True, exist_ok=True)
+                    with z.open(i) as f, open(salida, "wb") as g:
+                        shutil.copyfileobj(f, g)
+                estado_grimorio = "instalado"
+    tmp.rename(destino)
+    m = _como_mundo(raiz, destino)
+    return {"id": m["id"] if m else nombre, "nombre": m["nombre"] if m else nombre, "carpeta": nombre, "grimorio": estado_grimorio}

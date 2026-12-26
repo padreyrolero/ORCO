@@ -17,9 +17,10 @@
 El mundo activo es uno solo para todos los dispositivos conectados (Mesa, Mapa, pantalla de jugadores).
 """
 import json
+import time
 from pathlib import Path
 
-from flask import Blueprint, Response, abort, current_app, jsonify, redirect, render_template, request
+from flask import Blueprint, Response, abort, current_app, jsonify, redirect, render_template, request, send_file
 
 from database.services.system_state_service import get_active_system_id, set_active_system_id
 from systems import bestiario, cargador
@@ -187,6 +188,47 @@ def borrado():
     m = _mundo_o_404(request.args.get("id"))
     return jsonify({"nombre": m["nombre"], "activo": bool(hexmapa.MUNDO and hexmapa.MUNDO["id"] == m["id"]),
                     **mundos.resumen(hexmapa.PARTIDAS, m)})
+
+
+@bp.get("/exportar")
+def exportar():
+    """Descarga el mundo como .zip (con ?grimorio=1, también el grimorio de su sistema, en _Grimorio/<id>/)."""
+    _solo_local()
+    import tempfile
+    from utils import grimorio as _g
+    m = _mundo_o_404(request.args.get("id"))
+    sid = (mundos._sistema_yaml(m).get("id") or m.get("sistema") or "")
+    g = _g.carpeta(hexmapa.PARTIDAS, sid) if request.args.get("grimorio") == "1" and _g.rutas(hexmapa.PARTIDAS, sid) else None
+    tmp = Path(tempfile.mkstemp(suffix=".zip", prefix="orco-mundo-")[1])
+    try:
+        mundos.exportar(m, tmp, g)
+    except OSError as e:
+        tmp.unlink(missing_ok=True)
+        return jsonify({"error": f"no se pudo crear el .zip: {e}"}), 500
+    nombre = f"{m['ruta'].name}{' (con grimorio)' if g else ''} - {time.strftime('%Y-%m-%d')}.zip"
+    r = send_file(tmp, as_attachment=True, download_name=nombre, mimetype="application/zip")
+    r.call_on_close(lambda: tmp.unlink(missing_ok=True))
+    return r
+
+
+@bp.post("/importar")
+def importar():
+    """Mete en la carpeta de trabajo un mundo desde un .zip (el de «Descargar el mundo»). No pisa nada: si el nombre existe, «(2)»."""
+    _solo_local()
+    import tempfile
+    from utils import grimorio as _g
+    f = request.files.get("fichero")
+    if not f or not (f.filename or "").lower().endswith(".zip"):
+        return jsonify({"error": "elige un fichero .zip"}), 400
+    tmp = Path(tempfile.mkstemp(suffix=".zip", prefix="orco-importar-")[1])
+    try:
+        f.save(tmp)
+        r = mundos.importar(hexmapa.PARTIDAS, tmp, _g.base(hexmapa.PARTIDAS))
+    except Exception as e:                                       # zip roto, ruta peligrosa, no es un mundo…
+        return jsonify({"error": f"no se pudo importar: {e}"}), 400
+    finally:
+        tmp.unlink(missing_ok=True)
+    return jsonify({"ok": True, **r})
 
 
 @bp.post("/borrar")

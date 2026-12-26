@@ -1,5 +1,21 @@
 # Changelog de O.R.C.O.
 
+## [2.31] — 2026-12-26 — Copia del mundo en .zip e historial de la mesa por mundo
+
+### Contexto
+Cierre de los mundos portables: poder llevarse un mundo entero (copia de seguridad o pasárselo a alguien) y que el chat y las tiradas de cada partida se queden en su mundo.
+
+### Añadido
+- **Copia del mundo (.zip):** en **Ajustes → Copia del mundo**, «Descargar el mundo» baja la carpeta entera (notas, fichas, mapa, tablas, retratos, historial). Una casilla añade el grimorio del sistema (desmarcada por defecto: puede llevar material con derechos de autor).
+- **Importar un mundo (.zip)** en la pantalla de mundos: lo mete en la carpeta de trabajo sin pisar nada (si el nombre existe, le añade «(2)»); si trae grimorio y aún no tienes el de ese sistema, lo instala, y si ya lo tienes, respeta el tuyo. Rechaza `.zip` con rutas peligrosas, enlaces o de más de 1 GB.
+- **Historial de la mesa por mundo:** cada tirada y cada mensaje se guarda también en el propio mundo (`Mesa/registro.jsonl`), así que viaja con él. En la Mesa, **🎲 Mesa → 📜 Historial de la mesa** enseña los días de partida y todo lo que pasó (mensajes secretos incluidos), y **💾 Guardar como nota** deja ese día en `Mesa/Sesión AAAA-MM-DD.md`. Lo que había en el registro común de versiones anteriores se reparte una vez entre sus mundos.
+
+### Cambiado
+- Por el enlace público de internet, de la mesa solo pasa lo del jugador (chat, tiradas, presencia, su ficha): el historial y la copia del mundo quedan cerrados.
+
+### Ficheros modificados
+- `utils/historial_mesa.py` (nuevo), `routes/api_table.py`, `routes/mundos.py`, `modulos/hexmapa/mundos.py`, `modulos/hexmapa/servidor.py`, `utils/publico.py`, `static/js/table_feed.js`, `static/css/ajustes.css`, `templates/ajustes.html`, `templates/mundos.html`, `templates/master.html`, `templates/player.html`, `INSTALAR.md`, `version.py`, `CHANGELOG.md`
+
 ## [2.30] — 2026-12-26 — Retratos dentro del mundo, grimorio compartido por sistema y conjuros con plantilla
 
 ### Contexto

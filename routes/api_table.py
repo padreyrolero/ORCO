@@ -20,8 +20,54 @@ def _log_path():
 
 
 def _apuntar(r: dict) -> dict:
-    """Guarda una tirada o un mensaje en el registro de la mesa, con su mundo (cada mundo tiene su chat)."""
-    return add_roll(_log_path(), dict(r, mundo=mundo_actual()))
+    """Guarda una tirada o un mensaje en el registro de la mesa, con su mundo (cada mundo tiene su chat), y en el historial
+    del propio mundo (Mesa/registro.jsonl), que viaja con él."""
+    from modulos.hexmapa import servidor as hexmapa
+    from utils import historial_mesa
+    guardado = add_roll(_log_path(), dict(r, mundo=mundo_actual()))
+    historial_mesa.apuntar(hexmapa.MUNDO, guardado)
+    return guardado
+
+
+def _mundo_y_reparto():
+    """El mundo activo; la primera vez, reparte entre los mundos lo que había en el registro común de antes."""
+    from modulos.hexmapa import mundos, servidor as hexmapa
+    from pathlib import Path
+    from utils import historial_mesa
+    historial_mesa.repartir_registro_viejo(Path(_log_path()), hexmapa.PARTIDAS, mundos.buscar_mundo)
+    return hexmapa.MUNDO
+
+
+@bp.get("/historial")
+def api_historial():
+    """Los días con mesa del mundo activo (chat y tiradas por día). Solo para el máster: no está en el enlace público."""
+    from utils import historial_mesa
+    m = _mundo_y_reparto()
+    if not m:
+        return jsonify({"success": False, "error": "no hay ningún mundo activo"}), 409
+    return jsonify({"success": True, "mundo": m["nombre"], "dias": historial_mesa.dias(m)})
+
+
+@bp.get("/historial/<dia>")
+def api_historial_dia(dia):
+    from utils import historial_mesa
+    import re as _re
+    m = _mundo_y_reparto()
+    if not m or not _re.fullmatch(r"\d{4}-\d{2}-\d{2}", dia):
+        return jsonify({"success": False}), 404
+    return jsonify({"success": True, "dia": dia, "entradas": historial_mesa.del_dia(m, dia)})
+
+
+@bp.post("/historial/<dia>/nota")
+def api_historial_nota(dia):
+    """Guarda lo de ese día como nota Markdown del mundo (Mesa/Sesión <dia>.md) y devuelve su ruta para abrirla en Campaña."""
+    from utils import historial_mesa
+    import re as _re
+    m = _mundo_y_reparto()
+    if not m or not _re.fullmatch(r"\d{4}-\d{2}-\d{2}", dia):
+        return jsonify({"success": False}), 404
+    p = historial_mesa.como_nota(m, dia)
+    return jsonify({"success": True, "nota": p.relative_to(m["ruta"]).as_posix()})
 
 
 def _clean(text, n):

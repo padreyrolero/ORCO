@@ -20,6 +20,7 @@
     <a href="#tablas">Tablas aleatorias<small>Rumores, ganchos, PNJ…</small></a>
     <a href="#encuentros">Encuentros<small>Tablas por terreno</small></a>
     <a href="#archivos">Archivos<small>La carpeta del mundo</small></a>
+    <a href="#copia">Copia del mundo<small>Descargar como .zip</small></a>
     <a href="#borrar" class="peligro">Borrar mundo</a>
   </nav>
 </aside>
@@ -116,6 +117,16 @@
       <div class="miga" id="archMiga"></div>
       <div class="quees" id="archQuees"></div>
       <div id="archVista"></div>
+    </section>
+
+    <section id="copia">
+      <h2>Copia del mundo</h2>
+      <p class="intro">Descarga el mundo entero en un <span class="mono">.zip</span> (notas, fichas, mapa, tablas, retratos…): sirve de copia de
+        seguridad o para pasárselo a alguien, que lo mete en su O.R.C.O. con <b>Importar un mundo</b> en la pantalla de mundos.</p>
+      <label class="herr" style="max-width:640px"><input type="checkbox" id="zGrimorio"><span><b>Incluir el grimorio del sistema</b>
+        <small>Monstruos, conjuros y reglas compartidos por los mundos de este sistema. Puede llevar material con derechos de autor:
+          no lo marques si vas a compartir el mundo.</small></span></label>
+      <div class="botones" style="margin-top:10px"><a class="accion" id="zDescargar" href="#">Descargar el mundo (.zip)</a></div>
     </section>
 
     <section id="borrar">
@@ -318,6 +329,13 @@
         el("pre", { className: "texto", textContent: r.texto + (r.truncado ? "\n\n… (solo se enseña el principio)" : "") }));
     } catch (err) { alert("No se pudo leer: " + err.message); }
   }
+
+  // ───────── copia del mundo (.zip)
+  $("zDescargar").onclick = e => {
+    e.preventDefault();
+    location.href = `/api/mundos/exportar?id=${q(ID)}${$("zGrimorio").checked ? "&grimorio=1" : ""}`;
+    estado("Preparando el .zip…");
+  };
 
   // ───────── borrar
   let nombreBorrar = "";

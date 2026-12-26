@@ -96,6 +96,8 @@
       <button type="button" class="mini" id="btnCarpeta" title="Elegir otra carpeta de trabajo">Cambiar…</button>
       <button type="button" class="mini" id="btnCopiarRuta" title="Copiar la ruta para abrirla con tu editor de Markdown o tu gestor de archivos">Copiar ruta</button>
       <button type="button" class="mini" id="btnAbrirCarpeta" title="Abrirla en el explorador de archivos de este ordenador" hidden>Abrir en el explorador</button>
+      · <a href="#" id="btnImportar" style="color:#ffb08a" title="Meter un mundo desde un .zip (el de «Descargar el mundo» en Ajustes)">Importar un mundo (.zip)</a>
+      <input type="file" id="ficheroImportar" accept=".zip,application/zip" hidden>
       · <a href="/sistemas" style="color:#ffb08a">Sistemas de juego</a> · <a href="/jugadores" style="color:#ffb08a">Conectar jugadores (códigos QR)</a></p>
     <div id="avisos"></div>
     <div id="rejilla" class="rejilla"></div>
@@ -273,6 +275,23 @@
     $("carpetaSi").disabled = true;
     try { await api("/api/mundos/carpeta/elegir", { ruta: carpetaActual.ruta }); $("dlgCarpeta").close(); await cargar(); }
     catch (e) { $("carpetaError").textContent = e.message; $("carpetaSi").disabled = false; }
+  };
+
+  // ── importar un mundo desde un .zip
+  $("btnImportar").onclick = e => { e.preventDefault(); $("ficheroImportar").click(); };
+  $("ficheroImportar").onchange = async () => {
+    const f = $("ficheroImportar").files[0]; if (!f) return;
+    const fd = new FormData(); fd.append("fichero", f);
+    $("btnImportar").textContent = "Importando…";
+    try {
+      const r = await fetch("/api/mundos/importar", { method: "POST", body: fd });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error || r.statusText);
+      await cargar();
+      alert(`Mundo «${j.nombre}» importado en la carpeta «${j.carpeta}».`
+        + (j.grimorio === "instalado" ? "\nTambién se ha instalado el grimorio de su sistema." : j.grimorio === "ya_estaba" ? "\nTraía grimorio, pero ya tenías el de su sistema: se ha dejado el tuyo." : ""));
+    } catch (err) { alert("No se pudo importar: " + err.message); }
+    $("btnImportar").textContent = "Importar un mundo (.zip)"; $("ficheroImportar").value = "";
   };
 
   $("cancelar").onclick = () => $("dlg").close();

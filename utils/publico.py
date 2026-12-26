@@ -15,7 +15,7 @@ PERMITIDO = [
     ({"GET"}, r"/mundo/retratos/.+"),                                  # los retratos que viven en el mundo
     ({"GET"}, r"/grimorio/[a-z0-9_]+/retratos/.+"),                    # y los de los monstruos del grimorio
     ({"GET"}, r"/(manifest\.json|favicon\.ico)"),
-    (TODOS, r"/api/table(/.*)?"),                                      # chat, tiradas, presencia, ficha resumida
+    (TODOS, r"/api/table/(roll|chat|rolls|presence(/[^/]+)?|sheet/\d+|sheet-pj/[^/]+)"),   # chat, tiradas, presencia, ficha (no el historial)
     (TODOS, r"/api/peticiones(/.*)?"),                                 # pedir curarse o cambiar un campo
     ({"GET", "POST"}, r"/api/characters"),                             # ver la iniciativa y apuntarse
     ({"PUT", "POST"}, r"/api/characters/\d+/(hp|stress)"),             # daño y estrés del propio personaje

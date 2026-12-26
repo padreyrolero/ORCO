@@ -17,6 +17,23 @@
   .tf-dot{width:9px;height:9px;border-radius:50%;background:#4caf50;box-shadow:0 0 6px #4caf50}
   .tf-panel{width:min(330px,92vw);max-height:60vh;overflow:auto;background:#1c1208;border:2px solid #cf9a35;border-radius:10px;padding:12px;box-shadow:0 8px 24px rgba(0,0,0,.65)}
   .tf-panel[hidden]{display:none}
+  .tf-hist{display:block;width:100%;margin-top:8px;padding:7px;background:transparent;color:#ecd9ab;border:1px dashed #6b4a26;border-radius:6px;cursor:pointer;font:inherit;font-size:12px}
+  .tf-hist:hover{border-color:#cf9a35}
+  .tf-hv{position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center}
+  .tf-hv[hidden]{display:none}
+  .tf-hv-box{width:min(760px,94vw);max-height:84vh;display:flex;flex-direction:column;background:#1c1208;color:#ecd9ab;border:2px solid #cf9a35;border-radius:10px;box-shadow:0 12px 40px rgba(0,0,0,.7);font:14px/1.45 system-ui,sans-serif}
+  .tf-hv-cab{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid #6b4a26}
+  .tf-hv-cab b{flex:1;font-size:16px}
+  .tf-hv-cab button{background:transparent;color:#ecd9ab;border:1px solid #6b4a26;border-radius:5px;padding:5px 10px;cursor:pointer;font:inherit}
+  .tf-hv-cuerpo{display:flex;min-height:0;flex:1}
+  .tf-hv-dias{width:190px;overflow:auto;border-right:1px solid #6b4a26}
+  .tf-hv-dias button{display:block;width:100%;text-align:left;padding:8px 12px;background:transparent;color:#ecd9ab;border:0;border-bottom:1px solid #3a2a16;cursor:pointer;font:inherit}
+  .tf-hv-dias button small{display:block;color:#a8936a;font-size:11px}
+  .tf-hv-dias button.on{background:#3a2a16}
+  .tf-hv-lista{flex:1;overflow:auto;padding:8px 14px}
+  .tf-hv-e{padding:4px 0;border-bottom:1px solid #2a1d0f;font-size:13px}
+  .tf-hv-e .h{color:#a8936a;font-variant-numeric:tabular-nums;margin-right:6px}
+  .tf-hv-e .n{font-weight:700;color:#cf9a35}
   .tf-h{font-size:11px;letter-spacing:1px;color:#cf9a35;margin:8px 0 6px;text-transform:uppercase}
   .tf-h:first-child{margin-top:0}
   .tf-who{display:flex;flex-wrap:wrap;gap:6px}
@@ -89,6 +106,50 @@
   }
 
   /* ---------- Pantalla de máster: panel plegable ---------- */
+  // ── Historial de la mesa (solo el máster): días con chat y tiradas del mundo activo, y guardar un día como nota
+  let hv = null, hvDia = null;
+  function abrirHistorial() {
+    if (!hv) {
+      hv = document.createElement('div'); hv.className = 'tf-hv'; hv.hidden = true;
+      hv.innerHTML = `<div class="tf-hv-box" role="dialog" aria-label="Historial de la mesa">
+        <div class="tf-hv-cab"><b>📜 Historial de la mesa</b><button type="button" id="tf-hv-nota" title="Guardar este día como nota del mundo (Mesa/Sesión …md)">💾 Guardar como nota</button><button type="button" id="tf-hv-x">Cerrar</button></div>
+        <div class="tf-hv-cuerpo"><div class="tf-hv-dias" id="tf-hv-dias"></div><div class="tf-hv-lista" id="tf-hv-lista"></div></div></div>`;
+      document.body.appendChild(hv);
+      hv.addEventListener('click', e => { if (e.target === hv) hv.hidden = true; });
+      hv.querySelector('#tf-hv-x').onclick = () => { hv.hidden = true; };
+      hv.querySelector('#tf-hv-nota').onclick = guardarNota;
+    }
+    hv.hidden = false;
+    const dias = hv.querySelector('#tf-hv-dias'), lista = hv.querySelector('#tf-hv-lista');
+    dias.innerHTML = ''; lista.innerHTML = '<div class="tf-empty">Cargando…</div>';
+    fetch('/api/table/historial', { cache: 'no-store' }).then(r => r.json()).then(d => {
+      if (!d.success) { lista.innerHTML = `<div class="tf-empty">${esc(d.error || 'No hay historial.')}</div>`; return; }
+      if (!d.dias.length) { lista.innerHTML = '<div class="tf-empty">Este mundo aún no tiene chat ni tiradas.</div>'; return; }
+      dias.innerHTML = d.dias.map(x => `<button type="button" data-dia="${x.dia}">${x.dia}<small>${x.primero}–${x.ultimo} · ${x.tiradas} tiradas · ${x.mensajes} mensajes</small></button>`).join('');
+      dias.querySelectorAll('[data-dia]').forEach(b => b.onclick = () => verDia(b.dataset.dia));
+      verDia(d.dias[0].dia);
+    }).catch(() => { lista.innerHTML = '<div class="tf-empty">Sin conexión.</div>'; });
+  }
+  function verDia(dia) {
+    hvDia = dia;
+    hv.querySelectorAll('#tf-hv-dias [data-dia]').forEach(b => b.classList.toggle('on', b.dataset.dia === dia));
+    const lista = hv.querySelector('#tf-hv-lista');
+    fetch(`/api/table/historial/${dia}`, { cache: 'no-store' }).then(r => r.json()).then(d => {
+      const hora = t => new Date((t || 0) * 1000).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+      lista.innerHTML = (d.entradas || []).map(r => r.kind === 'msg'
+        ? `<div class="tf-hv-e"><span class="h">${hora(r.ts)}</span>${r.secreto ? '🔒 ' : ''}<b>${esc(r.who)}</b>${r.secreto ? ' → ' + esc(r.para === 'gm' ? 'Máster' : (r.para_nombre || '')) : ''}: ${esc(r.text)}</div>`
+        : `<div class="tf-hv-e"><span class="h">${hora(r.ts)}</span>🎲 <b>${esc(r.who)}</b>${r.label ? ' · ' + esc(r.label) : ''}: ${esc(r.expr)} → ${esc(r.text)} = <span class="n">${r.total}</span>${r.crit === 'max' ? ' ¡CRÍTICO!' : r.crit === 'min' ? ' ¡PIFIA!' : ''}${r.outcome === 'success' ? ' ✓' : r.outcome === 'failure' ? ' ✗' : ''}</div>`).join('')
+        || '<div class="tf-empty">Nada ese día.</div>';
+    });
+  }
+  function guardarNota() {
+    if (!hvDia) return;
+    fetch(`/api/table/historial/${hvDia}/nota`, { method: 'POST' }).then(r => r.json()).then(d => {
+      if (!d.success) { alert('No se pudo guardar la nota.'); return; }
+      if (confirm(`Guardado en ${d.nota}. ¿Abrirla en Campaña?`)) window.open('/campana#' + encodeURIComponent(d.nota), '_blank');
+    });
+  }
+
   function renderMaster() {
     const players = present.filter(p => p.role !== 'gm');
     const pill = `<div class="tf-pill" id="tf-pill" title="Tiradas y jugadores conectados"><span>🎲 Mesa</span><span class="tf-dot"></span><b>${players.length}</b></div>`;
@@ -113,8 +174,10 @@
         <div class="tf-form"><input id="tf-expr" value="${esc(keep || '1d20')}" placeholder="1d20+3" maxlength="40"><button id="tf-go" type="button">Tirar</button></div>
         <div class="tf-form">${para}<input id="tf-msg" placeholder="Mensaje al chat…" maxlength="300"><button id="tf-say" type="button">Enviar</button></div>
         <div class="tf-err" id="tf-err"></div>
+        <button type="button" id="tf-hist" class="tf-hist" title="Todo el chat y las tiradas de este mundo, por días">📜 Historial de la mesa</button>
       </div>${pill}`;
     document.getElementById('tf-pill').onclick = () => { open = !open; renderMaster(); };
+    document.getElementById('tf-hist').onclick = abrirHistorial;
     const go = async () => {
       const expr = document.getElementById('tf-expr').value;
       try {

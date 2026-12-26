@@ -56,6 +56,7 @@ sus campañas; todos viven dentro de la carpeta madre (`ORCO_CAMPANAS` en `.env`
     Encuentros/          tablas de encuentros por terreno
     Calendario.json      el calendario del mundo
     Adjuntos/Retratos/   los retratos de sus PJ, PNJ y criaturas (una carpeta por tipo)
+    Mesa/                el historial del chat y las tiradas (y las sesiones guardadas como nota)
   ```
 
   Si una carpeta tiene varias de esas subcarpetas pero le falta el `MUNDO.md`, la pantalla de mundos te avisa y ofrece **Convertir en
@@ -122,6 +123,13 @@ sus campañas; todos viven dentro de la carpeta madre (`ORCO_CAMPANAS` en `.env`
   clase Mago/Clérigo, nivel, escuela y esfera; se cambian en el editor de Sistema). Si la copia del sistema de un mundo es anterior y no
   las trae, se usan las del sistema de serie con el mismo id; si el sistema no las define, se edita el Markdown en bruto.
   Si prefieres tenerlos en otro sitio (por ejemplo fuera de tu vault de Obsidian), pon `ORCO_GRIMORIOS=/ruta/a/Grimorios` en el `.env`.
+- **Historial de la mesa:** cada tirada y cada mensaje del chat se guardan en el propio mundo (`Mesa/registro.jsonl`), así que viajan
+  con él. En la Mesa, panel **🎲 Mesa → 📜 Historial de la mesa** enseña los días de partida y todo lo que pasó (mensajes secretos
+  incluidos: es solo del máster, no se ve por el enlace público); **💾 Guardar como nota** deja ese día en `Mesa/Sesión AAAA-MM-DD.md`.
+- **Copia del mundo (.zip):** en **Ajustes → Copia del mundo**, «Descargar el mundo» baja la carpeta entera en un `.zip` (con la casilla,
+  también el grimorio del sistema; no la marques si vas a compartirlo, porque puede llevar material con derechos de autor). En la pantalla
+  de mundos, **Importar un mundo (.zip)** lo mete en tu carpeta de trabajo sin pisar nada (si el nombre existe, le añade «(2)»); si trae
+  grimorio y aún no tienes el de ese sistema, lo instala, y si ya lo tienes, respeta el tuyo. Ninguna de las dos se puede usar por internet.
 - **Retratos:** al poner una imagen (o un vídeo corto) a un PJ, PNJ o criatura del mundo, se guarda dentro del mundo, en
   `Adjuntos/Retratos/<PJ|PNJ|Bestiario>/`, y la ficha apunta a `/mundo/retratos/…`; así el mundo se copia o se exporta con sus imágenes.
   Los retratos que estaban dentro del programa (versiones anteriores) pasan solos al mundo la primera vez que se abre. Los de los monstruos
