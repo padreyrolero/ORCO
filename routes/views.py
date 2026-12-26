@@ -2,7 +2,7 @@ import base64
 import re
 from pathlib import Path
 
-from flask import Blueprint, current_app, jsonify, redirect, render_template, request, url_for
+from flask import Blueprint, abort, current_app, jsonify, redirect, render_template, request, send_file, url_for
 
 from database.services.character_service import get_active_characters
 from database.services.game_state_service import get_game_state
@@ -479,6 +479,18 @@ def _campos_rapidos(system: dict, filepath: Path) -> list[tuple[str, str]]:
     return salida
 
 
+HOJA_GRIMORIO = {"spell": "conjuro", "rule": "regla"}
+
+
+def _campos_grimorio(system: dict, ctype: str) -> list[dict] | None:
+    """Los campos de la ficha de conjuro o de regla del sistema (para el formulario), o None si el sistema no la define."""
+    hoja = system.get("sheets", {}).get(HOJA_GRIMORIO.get(ctype, ""))
+    if not hoja:
+        return None
+    return [{"key": f["key"], "label": f.get("label") or f["key"], "type": f.get("type", "text"), "options": f.get("options") or []}
+            for f in hoja.get("fields", []) if f.get("type") != "table"]
+
+
 @bp.route("/api/content/<ctype>/<slug>/fields", methods=["GET"])
 def get_content_fields(ctype, slug):
     """Devuelve los campos básicos de combate + el cuerpo (markdown, sin
@@ -494,6 +506,12 @@ def get_content_fields(ctype, slug):
 
     import frontmatter as _fm
     post = _fm.load(str(filepath))
+    if ctype in HOJA_GRIMORIO:                                   # conjuro o regla: los campos de su ficha en el sistema
+        orden = _campos_grimorio(system, ctype)
+        if orden is None:
+            return jsonify({"error": "este sistema no define la ficha"}), 404
+        campos = {f["key"]: post.metadata.get(f["key"], "") for f in orden}
+        return jsonify({"campos": campos, "orden": orden, "body": post.content, "slug": slug})
     orden = _campos_rapidos(system, filepath)
     campos = {k: post.metadata.get(k, "") for k, _ in orden}
     return jsonify({"campos": campos, "orden": [{"key": k, "label": l} for k, l in orden], "body": post.content, "slug": slug})
@@ -522,7 +540,22 @@ def update_content_fields(ctype, slug):
 
     import frontmatter as _fm
     hoja = _hoja_de(system, filepath)
-    if hoja is not None:                                         # ficha del mundo: con su esquema (orden, sin vacíos, tablas)
+    grim = _campos_grimorio(system, ctype) if ctype in HOJA_GRIMORIO else None
+    if grim is not None:                                         # conjuro o regla: sus campos (los vacíos se quitan), el resto se conserva
+        post = _fm.load(str(filepath))
+        for f in grim:
+            if f["key"] not in campos:
+                continue
+            v = str(campos[f["key"]]).strip()
+            if not v:
+                post.metadata.pop(f["key"], None)
+            else:
+                post.metadata[f["key"]] = int(v) if f["type"] == "number" and v.lstrip("-").isdigit() else v
+        if ctype == "rule" and post.metadata.get("nombre") and "title" in post.metadata:
+            post.metadata["title"] = post.metadata["nombre"]
+        post.content = body
+        filepath.write_text(_fm.dumps(post, sort_keys=False, allow_unicode=True) + "\n", encoding="utf-8")
+    elif hoja is not None:                                       # ficha del mundo: con su esquema (orden, sin vacíos, tablas)
         fichas.escribir(filepath, hoja, {k: campos[k] for k, _ in _campos_rapidos(system, filepath) if k in campos}, cuerpo=body)
         post = _fm.load(str(filepath))
     else:
@@ -577,6 +610,39 @@ def create_criatura():
     return jsonify({"ok": True, "slug": slug, "nombre": nombre})
 
 
+PLANTILLAS_GRIMORIO = {
+    "spell": ("spells", lambda n: (f'---\nnombre: "{n}"\ntipo: "spell"\nclase: ""\nnivel: \nescuela: ""\n---\n\n**{n}**\n\n'
+                                   "- **Alcance:** \n- **Componentes:** \n- **Duración:** \n- **Tiempo de lanzamiento:** \n"
+                                   "- **Área de efecto:** \n- **Tirada de salvación:** \n\nDescripción del conjuro.\n")),
+    "rule": ("rules", lambda n: f'---\nnombre: "{n}"\ntitle: "{n}"\ncategory: Reglas\n---\n\n# {n}\n\n'),
+}
+
+
+@bp.route("/api/grimorio/<ctype>", methods=["POST"])
+def create_en_grimorio(ctype):
+    """Crea un conjuro o una regla nuevos en el grimorio del sistema (Grimorios/<id>/Conjuros o Reglas) y devuelve su slug."""
+    if ctype not in PLANTILLAS_GRIMORIO:
+        return jsonify({"error": "tipo no válido"}), 400
+    system = _active_system()
+    nombre = ((request.get_json(silent=True) or {}).get("nombre") or "").strip()
+    if not nombre:
+        return jsonify({"error": "Ponle un nombre"}), 400
+    clave, plantilla = PLANTILLAS_GRIMORIO[ctype]
+    carpeta = system["resources"][clave]
+    try:
+        slug = fichas.nombre_fichero(nombre)
+    except fichas.FichaInvalida as e:
+        return jsonify({"error": str(e)}), 400
+    ruta = fichas.ruta_de(carpeta, slug)
+    if ruta is None:
+        return jsonify({"error": "Nombre no válido"}), 400
+    if ruta.exists():
+        return jsonify({"error": f"Ya existe «{nombre}»"}), 409
+    Path(carpeta).mkdir(parents=True, exist_ok=True)
+    ruta.write_text(plantilla(nombre.replace('"', "'")), encoding="utf-8")
+    return jsonify({"ok": True, "slug": slug, "nombre": nombre})
+
+
 @bp.route("/api/pnjs", methods=["POST"])
 def create_pnj():
     """Crea un PNJ en la carpeta PNJ/ del mundo activo: solo con su nombre («+ Nuevo») o con lo que traiga el generador
@@ -610,12 +676,52 @@ def create_pnj():
 VIDEO_PORTRAIT_EXTENSIONS = {".mp4", ".webm", ".mov"}
 
 
+def _destino_retrato(system: dict, md_path: Path | None, slug: str, tipo_static: str, system_id: str):
+    """(carpeta, base de la url) donde guardar el retrato: dentro del mundo si la ficha es del mundo; si no, en static/img."""
+    from modulos.hexmapa import servidor as hexmapa
+    from utils import retratos
+    if md_path is not None and md_path.exists() and hexmapa.MUNDO:
+        for tipo, carpeta in system.get("world_dirs", {}).items():
+            if Path(carpeta) == md_path.parent:
+                nombre = Path(carpeta).name
+                return retratos.carpeta_de(hexmapa.MUNDO, nombre), f"{retratos.URL}{nombre}/"
+    from utils import grimorio
+    if tipo_static == "monsters" and grimorio.rutas(hexmapa.PARTIDAS, system_id):          # monstruo del grimorio compartido
+        d = grimorio.carpeta(hexmapa.PARTIDAS, system_id) / grimorio.RETRATOS
+        d.mkdir(parents=True, exist_ok=True)
+        return d, grimorio.url_retratos(system_id)
+    d = Path(current_app.root_path) / "static" / "img" / tipo_static / system_id
+    d.mkdir(parents=True, exist_ok=True)
+    return d, f"/static/img/{tipo_static}/{system_id}/"
+
+
+@bp.route("/grimorio/<sid>/retratos/<path:ruta>")
+def retrato_del_grimorio(sid, ruta):
+    """Los retratos de los monstruos del grimorio compartido del sistema (Grimorios/<id>/Retratos/)."""
+    from modulos.hexmapa import servidor as hexmapa
+    from utils import grimorio
+    p = grimorio.retrato(hexmapa.PARTIDAS, sid, ruta) if re.fullmatch(r"[a-z0-9_]{1,40}", sid or "") else None
+    if p is None:
+        abort(404)
+    return send_file(p, max_age=60)
+
+
+@bp.route("/mundo/retratos/<path:ruta>")
+def retrato_del_mundo(ruta):
+    """Los retratos que viven dentro del mundo activo (Adjuntos/Retratos/…)."""
+    from modulos.hexmapa import servidor as hexmapa
+    from utils import retratos
+    p = retratos.ruta_de_url(hexmapa.MUNDO, ruta) if hexmapa.MUNDO else None
+    if p is None:
+        abort(404)
+    return send_file(p, max_age=60)
+
+
 @bp.route("/api/monsters/<slug>/portrait", methods=["POST"])
 def save_monster_portrait(slug):
     system = _active_system()
     system_id = get_active_system_id()
-    img_dir = Path(current_app.root_path) / "static" / "img" / "monsters" / system_id
-    img_dir.mkdir(parents=True, exist_ok=True)
+    img_dir, url_base = _destino_retrato(system, _ruta_ficha(system, "monster", slug), slug, "monsters", system_id)
 
     video_file = request.files.get("video")
     if video_file:
@@ -627,7 +733,7 @@ def save_monster_portrait(slug):
             old.unlink()
         portrait_path = img_dir / f"{slug}{ext}"
         video_file.save(portrait_path)
-        portrait_url = f"/static/img/monsters/{system_id}/{slug}{ext}"
+        portrait_url = f"{url_base}{slug}{ext}"
     else:
         data = request.get_json(silent=True) or {}
         img_data = data.get("image", "")
@@ -643,7 +749,7 @@ def save_monster_portrait(slug):
             old.unlink()
         img_path = img_dir / f"{slug}.jpeg"
         img_path.write_bytes(base64.b64decode(img_data))
-        portrait_url = f"/static/img/monsters/{system_id}/{slug}.jpeg"
+        portrait_url = f"{url_base}{slug}.jpeg"
 
     # Update portrait_path in the markdown frontmatter (la ficha del mundo si la hay; si no, la del grimorio)
     md_path = _ruta_ficha(system, "monster", slug)
@@ -662,6 +768,45 @@ def save_monster_portrait(slug):
     return jsonify({"ok": True, "portrait_path": portrait_url})
 
 
+@bp.route("/api/content/<ctype>/<slug>/portrait", methods=["POST"])
+def save_content_portrait(ctype, slug):
+    """Imagen de un conjuro o una regla del grimorio: se guarda en Grimorios/<id>/Retratos/<conjuros|reglas>/ y la nota apunta a ella."""
+    from modulos.hexmapa import servidor as hexmapa
+    from utils import grimorio, retratos
+    sub = {"spell": "conjuros", "rule": "reglas"}.get(ctype)
+    if not sub:
+        return jsonify({"error": "tipo no válido"}), 400
+    system = _active_system()
+    system_id = get_active_system_id()
+    md_path = fichas.ruta_de(_content_dir(system, ctype), slug)
+    if md_path is None or not md_path.exists():
+        return jsonify({"error": "No encontrado"}), 404
+    if grimorio.rutas(hexmapa.PARTIDAS, system_id):
+        img_dir = grimorio.carpeta(hexmapa.PARTIDAS, system_id) / grimorio.RETRATOS / sub
+        url_base = f"{grimorio.url_retratos(system_id)}{sub}/"
+    else:
+        img_dir = Path(current_app.root_path) / "static" / "img" / sub / system_id
+        url_base = f"/static/img/{sub}/{system_id}/"
+    img_dir.mkdir(parents=True, exist_ok=True)
+    video_file = request.files.get("video")
+    for old in img_dir.glob(f"{slug}.*"):
+        old.unlink()
+    if video_file:
+        ext = Path(video_file.filename or "").suffix.lower()
+        if ext not in VIDEO_PORTRAIT_EXTENSIONS:
+            return jsonify({"error": "Formato de vídeo no soportado"}), 400
+        video_file.save(img_dir / f"{slug}{ext}")
+        url = f"{url_base}{slug}{ext}"
+    else:
+        img_data = (request.get_json(silent=True) or {}).get("image", "")
+        if not img_data:
+            return jsonify({"error": "No image data"}), 400
+        (img_dir / f"{slug}.jpeg").write_bytes(base64.b64decode(img_data.split(",", 1)[-1]))
+        url = f"{url_base}{slug}.jpeg"
+    retratos.poner_en_ficha(md_path, url)
+    return jsonify({"ok": True, "portrait_path": url})
+
+
 @bp.route("/api/players/<slug>/portrait", methods=["POST"])
 def save_player_portrait(slug):
     system = _active_system()
@@ -670,8 +815,7 @@ def save_player_portrait(slug):
     if not players_dir:
         return jsonify({"error": "Este sistema no tiene jugadores"}), 400
 
-    img_dir = Path(current_app.root_path) / "static" / "img" / "players" / system_id
-    img_dir.mkdir(parents=True, exist_ok=True)
+    img_dir, url_base = _destino_retrato(system, fichas.ruta_de(players_dir, slug), slug, "players", system_id)
 
     video_file = request.files.get("video")
     if video_file:
@@ -682,7 +826,7 @@ def save_player_portrait(slug):
             old.unlink()
         portrait_path = img_dir / f"{slug}{ext}"
         video_file.save(portrait_path)
-        portrait_url = f"/static/img/players/{system_id}/{slug}{ext}"
+        portrait_url = f"{url_base}{slug}{ext}"
     else:
         data = request.get_json(silent=True) or {}
         img_data = data.get("image", "")
@@ -696,7 +840,7 @@ def save_player_portrait(slug):
             old.unlink()
         img_path = img_dir / f"{slug}.jpeg"
         img_path.write_bytes(base64.b64decode(img_data))
-        portrait_url = f"/static/img/players/{system_id}/{slug}.jpeg"
+        portrait_url = f"{url_base}{slug}.jpeg"
 
     md_path = Path(players_dir) / f"{slug}.md"
     if md_path.exists():

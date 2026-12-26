@@ -1,5 +1,25 @@
 # Changelog de O.R.C.O.
 
+## [2.30] — 2026-12-26 — Retratos dentro del mundo, grimorio compartido por sistema y conjuros con plantilla
+
+### Contexto
+Último tramo de los mundos portables: que las imágenes viajen con el mundo y que el grimorio (monstruos, conjuros, reglas) deje de vivir dentro del programa y lo compartan todos los mundos del mismo sistema. De paso, lo que faltaba para trabajar con el grimorio desde la Mesa.
+
+### Añadido
+- **Retratos dentro del mundo.** Las imágenes de PJ, PNJ y criaturas del mundo se guardan en `Adjuntos/Retratos/<PJ|PNJ|Bestiario>/` del propio mundo, así que al copiarlo o exportarlo van con él. Las que estaban dentro del programa (versiones anteriores) pasan solas al mundo la primera vez que se abre.
+- **Grimorio compartido por sistema.** Monstruos, conjuros y reglas viven en la carpeta de trabajo, en `Grimorios/<id del sistema>/` (`Monstruos/`, `Conjuros/`, `Reglas/`, `Retratos/`), y los comparten todos los mundos de ese sistema; las criaturas propias de un mundo siguen en su `Bestiario/`. La primera vez se copia ahí el grimorio que trae O.R.C.O., con sus imágenes. Con `ORCO_GRIMORIOS` en el `.env` se pueden tener en otro sitio (por ejemplo, fuera del vault de Obsidian).
+- **+ Nuevo en Conjuros y Reglas** (Mesa): crea la nota en el grimorio con una plantilla y la abre para editarla.
+- **Conjuros y reglas con formulario según el sistema:** el sistema define las fichas `conjuro` y `regla` (en AD&D 2e: clase Mago/Clérigo, nivel, escuela y esfera; en OSR mínimo: clase y nivel), editables en el editor de Sistema. Al guardar, el conjuro entra en los filtros de clase y nivel sin recargar.
+- **📷 Imagen en conjuros y reglas**, como en los monstruos (se guarda en el grimorio y se puede proyectar).
+- **Tablas:** en la pestaña 🎲 Tablas de la Mesa, **+ Nueva tabla** y, al abrir una, **✏️ Editar**, que llevan al editor de Ajustes.
+
+### Corregido
+- Un conjuro nuevo con su clase no aparecía en el filtro de esa clase hasta recargar.
+- El botón 📷 Imagen no hacía nada en conjuros y reglas.
+
+### Ficheros modificados
+- `utils/retratos.py` (nuevo), `utils/grimorio.py` (nuevo), `routes/views.py`, `systems/registry.py`, `modulos/hexmapa/servidor.py`, `modulos/hexmapa/mundos.py`, `sistemas/AD&D 2e/sistema.yaml`, `sistemas/OSR mínimo/sistema.yaml`, `utils/publico.py`, `static/js/master.js`, `templates/master.html`, `templates/ajustes.html`, `templates/generator_detail.html`, `.env.ejemplo`, `INSTALAR.md`, `version.py`, `CHANGELOG.md`
+
 ## [2.29] — 2026-12-25 — Editor de Campaña nuevo, personajes a mano y mesa por internet más segura
 
 ### Contexto

@@ -2,6 +2,8 @@ import os
 
 from systems import cargador
 
+TIPOS_GRIMORIO = ("conjuro", "regla")                            # fichas que viven en el grimorio del sistema, no en el mundo
+
 BASE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 # Ruta "por defecto" de campañas (opcional). Si no está configurada, cada
 # sistema queda sin campaña por defecto — el usuario puede registrar sus
@@ -38,9 +40,20 @@ def _completar(sistema: dict, mundo: dict | None = None) -> dict:
     # Lo que depende del .env y no del sistema: la carpeta de campañas por defecto del vault (heredado de Pantallasistemas).
     sistema["vault_partidas_path"] = _vault_partidas_sub("AD&D") if sistema["id"] == "adnd2e" else ""
     # Con un mundo activo, las fichas (PJ, PNJ, criaturas) son las de su carpeta: un .md por ficha en PJ/, PNJ/, Bestiario/…
+    # Conjuros y reglas son fichas del grimorio (no del mundo): si la copia del sistema del mundo es anterior y no las define,
+    # se toman del sistema de serie con el mismo id.
+    if not all(t in sistema["sheets"] for t in TIPOS_GRIMORIO):
+        serie = cargador.biblioteca(None).get(sistema["id"])
+        if serie:
+            sistema["sheets"] = {**{t: h for t, h in serie["sheets"].items() if t in TIPOS_GRIMORIO}, **sistema["sheets"]}
+    from utils import grimorio                                 # el grimorio compartido del sistema (Grimorios/<id>/), si ya lo tiene
+    propias = grimorio.rutas(_raiz_mundos(), sistema["id"])
+    if propias:
+        sistema["resources"] = {**sistema["resources"], **propias}
     sistema["world_dirs"] = {}
     if mundo:
-        sistema["world_dirs"] = {tipo: str(mundo["ruta"] / h["folder"]) for tipo, h in sistema["sheets"].items()}
+        sistema["world_dirs"] = {tipo: str(mundo["ruta"] / h["folder"]) for tipo, h in sistema["sheets"].items()
+                                 if tipo not in TIPOS_GRIMORIO}
         sistema["resources"]["players"] = sistema["world_dirs"]["pj"]
     return sistema
 

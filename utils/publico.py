@@ -12,6 +12,8 @@ PERMITIDO = [
     ({"GET"}, r"/view/ficha"),                                         # la ficha del jugador (a la que lleva el QR)
     ({"GET"}, r"/player(/screen)?"),                                   # la pantalla de jugadores (solo mirar)
     ({"GET"}, r"/static/.*"),
+    ({"GET"}, r"/mundo/retratos/.+"),                                  # los retratos que viven en el mundo
+    ({"GET"}, r"/grimorio/[a-z0-9_]+/retratos/.+"),                    # y los de los monstruos del grimorio
     ({"GET"}, r"/(manifest\.json|favicon\.ico)"),
     (TODOS, r"/api/table(/.*)?"),                                      # chat, tiradas, presencia, ficha resumida
     (TODOS, r"/api/peticiones(/.*)?"),                                 # pedir curarse o cambiar un campo

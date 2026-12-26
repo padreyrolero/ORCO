@@ -2154,21 +2154,31 @@ const _PNJ_CAMPOS_BASICOS = [
 function editContentInline() {
   if (!currentContentType || !currentContentSlug) return;
 
-  if (currentContentType === 'monster') {
-    _pnjQuickEditMode = true;
-    fetch(`/api/content/monster/${currentContentSlug}/fields`)
+  if (['monster', 'spell', 'rule'].includes(currentContentType)) {
+    const tipo = currentContentType;
+    fetch(`/api/content/${tipo}/${encodeURIComponent(currentContentSlug)}/fields`)
       .then(r => r.json())
       .then(data => {
+        if (data.error && tipo !== 'monster') { _pnjQuickEditMode = false; return editarMarkdownCrudo(); }   // el sistema no define la ficha
         if (data.error) { alert(data.error); return; }
+        _pnjQuickEditMode = true;
         const container = document.getElementById('monsterDetailContent');
         container.dataset.prevHtml = container.innerHTML;
 
         const camposEditor = data.orden || _PNJ_CAMPOS_BASICOS;   // el servidor da los del esquema (criatura o PNJ del mundo)
+        const estilo = 'background:var(--input-bg,var(--papel,#1a1a1a));border:1px solid var(--line,#333);color:var(--text,#ccc);padding:5px 8px;border-radius:3px;font-size:12px;';
+        const campoHtml = f => {                                  // desplegable, número o texto según el campo del sistema
+          const v = String(data.campos[f.key] ?? '');
+          if (f.type === 'select' && (f.options || []).length) {
+            const ops = ['', ...f.options, ...(v && !f.options.includes(v) ? [v] : [])];
+            return `<select name="${f.key}" style="${estilo}">${ops.map(o => `<option value="${escapeHtml(o)}"${o === v ? ' selected' : ''}>${escapeHtml(o || '—')}</option>`).join('')}</select>`;
+          }
+          return `<input type="${f.type === 'number' ? 'number' : 'text'}" name="${f.key}" value="${escapeHtml(v)}" style="${estilo}">`;
+        };
         const fieldsHtml = camposEditor.map(f => `
           <label style="display:flex;flex-direction:column;gap:2px;font-size:11px;color:var(--muted,#aaa);">
             ${escapeHtml(f.label)}
-            <input type="text" name="${f.key}" value="${escapeHtml(String(data.campos[f.key] ?? ''))}"
-              style="background:var(--input-bg,var(--papel,#1a1a1a));border:1px solid var(--line,#333);color:var(--text,#ccc);padding:5px 8px;border-radius:3px;font-size:12px;">
+            ${campoHtml(f)}
           </label>
         `).join('');
 
@@ -2197,6 +2207,11 @@ function editContentInline() {
   }
 
   _pnjQuickEditMode = false;
+  editarMarkdownCrudo();
+}
+
+/** Editor de Markdown en bruto de la ficha abierta (lo que no tiene formulario). */
+function editarMarkdownCrudo() {
   fetch(`/api/content/${currentContentType}/${currentContentSlug}`)
     .then(r => r.json())
     .then(data => {
@@ -2222,6 +2237,30 @@ function editContentInline() {
  * la añade a la lista en su sitio por orden alfabético y abre su ficha en modo edición.
  * @returns {void}
  */
+/** «+ Nuevo» en Conjuros y Reglas: la nota se crea en el grimorio del sistema con su plantilla y se abre para editarla. */
+function crearEnGrimorio(ctype, listaId) {
+  const que = ctype === 'spell' ? 'conjuro' : 'regla';
+  const nombre = (prompt(ctype === 'spell' ? 'Nombre del conjuro nuevo:' : 'Nombre de la regla nueva:') || '').trim();
+  if (!nombre) return;
+  fetch(`/api/grimorio/${ctype}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nombre }) })
+    .then(r => r.json())
+    .then(data => {
+      if (data.error) { alert(data.error); return; }
+      const lista = document.getElementById(listaId);
+      if (lista) {
+        lista.querySelector('.generator-empty')?.remove();
+        const card = document.createElement('div');
+        card.className = 'tarjeta';
+        card.dataset.ctype = ctype; card.dataset.slug = data.slug; card.dataset.nombre = data.nombre;
+        const b = document.createElement('strong'); b.textContent = data.nombre;
+        card.append(b);
+        lista.prepend(card);
+      }
+      return showContentDetail(ctype, data.slug).then(() => editContentInline());
+    })
+    .catch(err => alert(`No se pudo crear el ${que}: ` + err));
+}
+
 function crearCriatura() {
   const nombre = (prompt('Nombre de la criatura nueva:') || '').trim();
   if (!nombre) return;
@@ -2283,8 +2322,8 @@ function saveEditedContent() {
     const body = document.getElementById('contentEditBody');
     if (!form || !body) return;
     const campos = {};
-    form.querySelectorAll('input[name]').forEach(inp => { campos[inp.name] = inp.value; });
-    url = `/api/content/monster/${currentContentSlug}/fields`;
+    form.querySelectorAll('input[name], select[name]').forEach(inp => { campos[inp.name] = inp.value; });
+    url = `/api/content/${currentContentType}/${encodeURIComponent(currentContentSlug)}/fields`;
     payload = { campos, body: body.value };
   } else {
     const area = document.getElementById('contentEditArea');
@@ -2319,6 +2358,18 @@ function saveEditedContent() {
         card.setAttribute('data-nombre', nombre);
         const strong = card.querySelector('strong');
         if (strong) strong.textContent = nombre;
+      }
+      if (card && currentContentType === 'spell') {           // clase y nivel al día: así entra en los filtros sin recargar
+        card.dataset.clase = meta.clase || '';
+        card.dataset.nivel = meta.nivel ?? '';
+        let small = card.querySelector('small');
+        if (!small) { small = document.createElement('small'); card.append(' ', small); }
+        small.textContent = `${meta.clase || '¿clase?'} · Nv. ${meta.nivel ?? '?'}${meta.escuela ? ' · ' + meta.escuela : ''}`;
+        filterContent('spell');
+      }
+      if (card && currentContentType === 'rule') {
+        card.dataset.category = meta.category || '';
+        filterContent('rule');
       }
       if (card && currentContentType === 'monster') {
         const dg = String(meta.dg ?? '').trim();
@@ -4392,8 +4443,8 @@ const cropState = {
 let cropTarget = { type: 'monster', slug: null, label: null, onSaved: null };
 
 function openCropModal() {
-  if (currentContentType !== 'monster') return;
-  cropTarget = { type: 'monster', slug: currentContentSlug, label: currentContentTitle || currentContentSlug, onSaved: null };
+  if (!['monster', 'spell', 'rule'].includes(currentContentType)) return;
+  cropTarget = { type: currentContentType, slug: currentContentSlug, label: currentContentTitle || currentContentSlug, onSaved: null };
   document.getElementById('cropMonsterName').textContent = cropTarget.label;
   resetCropState();
   document.getElementById('cropModal').style.display = 'block';
@@ -4688,9 +4739,9 @@ function initCropModal() {
     btnSave.textContent = 'Guardando…';
     try {
       let res;
-      const endpoint = cropTarget.type === 'player'
-        ? `/api/players/${cropTarget.slug}/portrait`
-        : `/api/monsters/${cropTarget.slug}/portrait`;
+      const endpoint = cropTarget.type === 'player' ? `/api/players/${cropTarget.slug}/portrait`
+        : cropTarget.type === 'monster' ? `/api/monsters/${cropTarget.slug}/portrait`
+        : `/api/content/${cropTarget.type}/${encodeURIComponent(cropTarget.slug)}/portrait`;   // conjuros y reglas
       if (cropState.videoFile) {
         const fd = new FormData();
         fd.append('video', cropState.videoFile);
@@ -4712,8 +4763,8 @@ function initCropModal() {
         if (cropTarget.type === 'player' && cropTarget.onSaved) {
           cropTarget.onSaved(json.portrait_path);
         } else {
-          // Reload the monster detail to show the new portrait
-          showContentDetail('monster', currentContentSlug);
+          // vuelve a abrir la ficha (monstruo, conjuro o regla) para ver la imagen nueva
+          showContentDetail(cropTarget.type, cropTarget.slug);
         }
         updateStatus('Imagen guardada correctamente');
       } else {

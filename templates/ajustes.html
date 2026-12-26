@@ -50,7 +50,8 @@
     <section id="sistema">
       <h2>Sistema de juego</h2>
       <p class="intro">Las reglas del mundo: dados, iniciativa, nombres de los campos y fichas de PJ, PNJ y criaturas. Es una copia propia
-        del mundo (en <span class="mono">Sistema/</span>): cambiarla no afecta a otros mundos.</p>
+        del mundo (en <span class="mono">Sistema/</span>): cambiarla no afecta a otros mundos. El <b>grimorio</b> (monstruos, conjuros y reglas)
+        es común a todos los mundos del mismo sistema y vive en <span class="mono">Grimorios/&lt;sistema&gt;/</span> de la carpeta de trabajo.</p>
       <div class="item"><b id="sNombre"></b><a class="celda" href="/sistema">Editar el sistema</a><a class="celda" href="/sistemas">Biblioteca de sistemas</a></div>
     </section>
 
@@ -354,10 +355,14 @@
   const fallo = donde => e => { const p = el("p", { className: "error", textContent: `No se pudo cargar ${donde}: ${e.message}` }); return p; };
   cargarAjustes().then(() => abrirArchivos("")).catch(e => estado(e.message, true));
   cargarCampanas().catch(e => $("cLista").replaceChildren(fallo("las campañas")(e)));
-  cargarTablas().catch(e => $("tLista").replaceChildren(fallo("las tablas")(e)));
+  cargarTablas().then(() => {                                    // llegando desde la Mesa: «+ Nueva tabla» o «Editar» una tabla
+    if (location.hash === "#tablas-nueva") { tabSlug = null; prepararEditor({}); }
+    const m = /^#tabla=(.+)$/.exec(location.hash); if (m) editarTabla(decodeURIComponent(m[1]));
+  }).catch(e => $("tLista").replaceChildren(fallo("las tablas")(e)));
   cargarEncuentros().catch(e => $("eLista").replaceChildren(fallo("los encuentros")(e)));
   prepararBorrado().catch(e => $("bCuerpo").replaceChildren(fallo("el aviso de borrado")(e)));
-  if (location.hash) setTimeout(() => document.querySelector(location.hash)?.scrollIntoView(), 300);
+  const destino = location.hash.startsWith("#tabla") ? "#tablas" : location.hash;   // #tablas-nueva y #tabla=<slug> van a Tablas
+  if (/^#[\w-]+$/.test(destino)) setTimeout(() => document.querySelector(destino)?.scrollIntoView(), 300);
 })();
 </script>
 <script src="{{ url_for('static', filename='js/orco-iconos.js') }}"></script>

@@ -147,3 +147,18 @@ fichas:
     - {clave: alineamiento, nombre: Alineamiento, tipo: texto}
     - {clave: aparicion, nombre: Nº aparición, tipo: texto}
     - {clave: tamaño, nombre: Tamaño, tipo: texto}
+  conjuro:
+    nombre: Conjuro
+    carpeta: Conjuros
+    campos:
+    - {clave: nombre, nombre: Nombre, tipo: texto, obligatorio: true}
+    - {clave: clase, nombre: Clase, tipo: lista, opciones: [Mago, Clérigo]}
+    - {clave: nivel, nombre: Nivel, tipo: numero}
+    - {clave: escuela, nombre: Escuela, tipo: texto}
+    - {clave: esfera, nombre: Esfera (clérigo), tipo: texto}
+  regla:
+    nombre: Regla
+    carpeta: Reglas
+    campos:
+    - {clave: nombre, nombre: Nombre, tipo: texto, obligatorio: true}
+    - {clave: category, nombre: Categoría, tipo: texto}

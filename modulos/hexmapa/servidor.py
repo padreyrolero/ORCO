@@ -36,7 +36,7 @@ try:
 except ImportError:                 # arrancado suelto (python modulos/hexmapa/servidor.py)
     import mundos
 
-VERSION = "0.24"
+VERSION = "0.25"
 # En O.R.C.O. todo se configura en .env; sin .env, los datos de ejemplo del paquete (ejemplo/Partidas)
 _EJEMPLO = Path(__file__).resolve().parent.parent.parent / "ejemplo"
 try:
@@ -75,6 +75,32 @@ cache_fichas = {}               # ruta → (mtime, id, frontmatter, cuerpo)
 
 
 # ───────────────────────────────── mundo activo
+def _migrar_retratos(m):
+    try:
+        from utils import retratos
+        import yaml as _y
+        sy = _y.safe_load((Path(m["ruta"]) / "Sistema" / "sistema.yaml").read_text(encoding="utf-8")) or {}
+        carpetas = {t: str((f or {}).get("carpeta") or {"pj": "PJ", "pnj": "PNJ", "criatura": "Bestiario"}.get(t, t))
+                    for t, f in (sy.get("fichas") or {}).items()}
+        n = retratos.migrar(m, Path(__file__).resolve().parents[2], carpetas)
+        if n:
+            print(f"[retratos] {n} retrato(s) de «{m['nombre']}» pasados a Adjuntos/Retratos/", flush=True)
+    except Exception as e:                                       # nunca impide abrir el mundo
+        print(f"[retratos] no se pudieron pasar los retratos de «{m.get('nombre')}»: {e}", flush=True)
+
+
+def _asegurar_grimorio(m):
+    try:
+        from utils import grimorio
+        import yaml as _y
+        sy = _y.safe_load((Path(m["ruta"]) / "Sistema" / "sistema.yaml").read_text(encoding="utf-8")) or {}
+        sid = str(sy.get("id") or m.get("sistema") or "")
+        if sid and grimorio.asegurar(PARTIDAS, sid, str(sy.get("nombre") or sid), Path(__file__).resolve().parents[2]):
+            print(f"[grimorio] grimorio de «{sid}» copiado a {grimorio.carpeta(PARTIDAS, sid)}", flush=True)
+    except Exception as e:                                       # nunca impide abrir el mundo
+        print(f"[grimorio] no se pudo preparar el grimorio: {e}", flush=True)
+
+
 def usar_mundo(m):
     """Cambia el mundo con el que trabaja Hexmapa (None = ninguno) y carga su proyecto de mapa."""
     global MUNDO, DATOS, FICHAS, ARTE, ENCUENTROS, DIARIO
@@ -87,6 +113,8 @@ def usar_mundo(m):
             return
         mundos.asegurar_sistema(m, PARTIDAS)          # cada mundo juega con su copia del sistema (Sistema/)
         mundos.migrar_bestiario(m, PARTIDAS)          # y sus criaturas son .md (el JSON de Foundry de antes, se pasa una vez)
+        _migrar_retratos(m)                           # y los retratos de sus fichas viven en el mundo (Adjuntos/Retratos/)
+        _asegurar_grimorio(m)                         # y su sistema tiene grimorio compartido en la carpeta de trabajo (Grimorios/)
         base = m["ruta"]
         DATOS = m["datos"]                            # None si el mundo no tiene mapa (es opcional)
         FICHAS = (DATOS.parent if DATOS else base / "Mapas") / "Fichas"

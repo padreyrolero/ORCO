@@ -356,6 +356,7 @@ EXPLICACIONES = {
     "Encuentros": "Tablas de encuentros por terreno, en Markdown.",
     "Calendario.json": "El calendario del mundo: meses, semana, lunas y soles. Se edita en el Mapa, panel Viaje.",
     "Adjuntos": "Imágenes y otros ficheros que usan las notas del mundo.",
+    "Adjuntos/Retratos": "Los retratos de las fichas del mundo (PJ, PNJ y criaturas), una subcarpeta por tipo. Los pone O.R.C.O. al subir una imagen a una ficha.",
     "Viajes": "El diario de viaje: lo que va pasando cada día de viaje.",
     "Viajes/Diario de viaje.md": "El diario de viaje, una entrada por día.",
     "Tablas": "Las tablas aleatorias del mundo (rumores, clima, encuentros…), una nota por tabla. Se crean y editan en Ajustes → Tablas aleatorias (o en Obsidian) y se tiran en la Mesa, pestaña «🎲 Tablas».",

@@ -78,3 +78,16 @@ fichas:
     - {clave: moral, nombre: Moral, tipo: numero}
     - {clave: px, nombre: PX, tipo: numero, papel: px}
     - {clave: aparicion, nombre: Nº aparición, tipo: texto}
+  conjuro:
+    nombre: Conjuro
+    carpeta: Conjuros
+    campos:
+    - {clave: nombre, nombre: Nombre, tipo: texto, obligatorio: true}
+    - {clave: clase, nombre: Clase, tipo: lista, opciones: [Mago, Clérigo]}
+    - {clave: nivel, nombre: Nivel, tipo: numero}
+  regla:
+    nombre: Regla
+    carpeta: Reglas
+    campos:
+    - {clave: nombre, nombre: Nombre, tipo: texto, obligatorio: true}
+    - {clave: category, nombre: Categoría, tipo: texto}

@@ -5,6 +5,7 @@
       {% if metadata.category %}<span class="chip">{{ metadata.category }}</span>{% endif %}
       {% if metadata.dado %}<span class="chip">d{{ metadata.dado }}</span>{% endif %}
       <span class="chip">{{ entries|length }} entradas</span>
+      {% if metadata.category == "Tabla del mundo" %}<a class="chip" href="/ajustes#tabla={{ slug|urlencode }}" title="Editar la tabla en Ajustes del mundo (entradas, dado, ✨ Proponer)">✏️ Editar</a>{% endif %}
     </div>
   </header>
 

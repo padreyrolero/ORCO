@@ -55,6 +55,7 @@ sus campañas; todos viven dentro de la carpeta madre (`ORCO_CAMPANAS` en `.env`
     Campañas/            una carpeta por campaña con su CAMPANA.md
     Encuentros/          tablas de encuentros por terreno
     Calendario.json      el calendario del mundo
+    Adjuntos/Retratos/   los retratos de sus PJ, PNJ y criaturas (una carpeta por tipo)
   ```
 
   Si una carpeta tiene varias de esas subcarpetas pero le falta el `MUNDO.md`, la pantalla de mundos te avisa y ofrece **Convertir en
@@ -74,7 +75,7 @@ sus campañas; todos viven dentro de la carpeta madre (`ORCO_CAMPANAS` en `.env`
 - **Tablas aleatorias:** **Ajustes → Tablas aleatorias** las crea, edita y borra (rumores, ganchos, encuentros, detalles de lugar, PNJ,
   objetos o libres; con el dado que quieras). **✨ Proponer entradas** rellena un borrador según el tipo y el género (fantasía, contemporáneo,
   ciencia ficción, terror, postapocalíptico) a partir de plantillas, o con IA si la tienes instalada; luego lo retocas. En la Mesa se tiran
-  desde la pestaña **🎲 Tablas**, que marca las ya usadas y las reinicia.
+  desde la pestaña **🎲 Tablas**, que marca las ya usadas y las reinicia; ahí mismo, **+ Nueva tabla** y **✏️ Editar** llevan al editor de Ajustes.
 - **Tablas, equipo y categorías de PNJ** son notas del mundo, así que viajan con él y se pueden editar también en Obsidian. En una tabla,
   cada entrada es una línea `- [ ] texto ^t3`: la `[x]` marca las ya usadas en mesa y el `^t3` es su identificador (no lo borres; las líneas
   nuevas que escribas a mano lo reciben solas). Los PJ y PNJ son fichas `.md` de las carpetas `PJ/` y `PNJ/` del mundo: se crean desde la Mesa (**+ Nuevo**, **🎲 PNJ rápido**) o desde Campaña (sección **Personajes**, botón **+**), y son los mismos ficheros en todas partes (también en Obsidian). Si vienes
@@ -111,6 +112,20 @@ sus campañas; todos viven dentro de la carpeta madre (`ORCO_CAMPANAS` en `.env`
   `/api/mundos/bestiario-foundry.json`.
   Los PNJ que guardas desde el generador de la Mesa también son fichas, en `PNJ/`.
 - El módulo Campaña (las notas) trabaja sobre la carpeta del mundo activo.
+- **Grimorio:** los monstruos, conjuros y reglas de cada sistema viven en la carpeta de trabajo, en `Grimorios/<id del sistema>/`
+  (`Monstruos/`, `Conjuros/`, `Reglas/`, `Retratos/`), y los comparten todos los mundos de ese sistema; las criaturas propias de un
+  mundo van en su `Bestiario/`. La primera vez que se usa un sistema se copia ahí el grimorio que traiga O.R.C.O. (con sus retratos);
+  si no trae, se crea vacío. Son notas Markdown: se amplían con **+ Nuevo** en las pestañas Conjuros y Reglas de la Mesa (con una plantilla de
+  sus campos), copiando ficheros o desde Obsidian. El botón **📷 Imagen** de la ficha vale para monstruos, conjuros y reglas (las imágenes
+  del grimorio van en su `Retratos/`).
+  Conjuros y reglas se editan con un **formulario según el sistema**: su `sistema.yaml` define las fichas `conjuro` y `regla` (en AD&D 2e:
+  clase Mago/Clérigo, nivel, escuela y esfera; se cambian en el editor de Sistema). Si la copia del sistema de un mundo es anterior y no
+  las trae, se usan las del sistema de serie con el mismo id; si el sistema no las define, se edita el Markdown en bruto.
+  Si prefieres tenerlos en otro sitio (por ejemplo fuera de tu vault de Obsidian), pon `ORCO_GRIMORIOS=/ruta/a/Grimorios` en el `.env`.
+- **Retratos:** al poner una imagen (o un vídeo corto) a un PJ, PNJ o criatura del mundo, se guarda dentro del mundo, en
+  `Adjuntos/Retratos/<PJ|PNJ|Bestiario>/`, y la ficha apunta a `/mundo/retratos/…`; así el mundo se copia o se exporta con sus imágenes.
+  Los retratos que estaban dentro del programa (versiones anteriores) pasan solos al mundo la primera vez que se abre. Los de los monstruos
+  del grimorio del sistema siguen con el grimorio.
 - **Campaña, panel izquierdo:** arriba, **Personajes** con los PJ y PNJ del mundo (y **+** para crear uno, ya como ficha de su sistema); debajo, el árbol de la carpeta del mundo, carpetas vacías incluidas, con `Sistema/` al final como configuración.
 - **Editor de notas (Campaña):** cada nota enseña arriba su **título** (el nombre del fichero; cambiarlo actualiza los `[[enlaces]]` que la
   apuntan) y sus **propiedades** como formulario (si la nota es una ficha de PJ, PNJ o criatura, con los campos de su sistema). Cuatro modos:
