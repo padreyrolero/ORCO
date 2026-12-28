@@ -248,6 +248,8 @@ dialog .nota{color:var(--tenue);font-size:12.5px;margin:0;padding:10px 18px;bord
 dialog .opc{display:flex;gap:16px;flex-wrap:wrap;align-items:end;padding:12px 18px;border-bottom:1px solid var(--regla2)}
 dialog .opc > label:not(.chk){display:flex;flex-direction:column;gap:4px}
 dialog .opc select{width:auto;min-width:150px}
+#cGenerar{display:flex;align-items:center;gap:6px;padding:8px 12px;border:1px solid var(--regla);background:var(--blanco);font-weight:600}
+#cGenerar svg{width:16px;height:16px}
 dialog table{width:100%;border-collapse:collapse;font-size:14px}
 dialog th{text-align:left;font:600 10.5px var(--f);letter-spacing:.1em;text-transform:uppercase;color:var(--form);border-bottom:1px solid var(--tinta);padding:6px 8px;position:sticky;top:0;background:var(--hoja)}
 dialog td{border-bottom:1px solid var(--regla2);padding:5px 8px;vertical-align:top}
@@ -316,7 +318,7 @@ body.jugadores #leyenda{left:18px}
 #vRenombrar{display:grid;place-content:center;width:30px;height:30px;border:1px solid var(--regla);background:var(--blanco)}
 #vRenombrar svg{width:15px;height:15px}
 #viaje small{color:var(--tenue);font-size:12px;line-height:1.35}
-#viaje .botones{display:flex;gap:8px}
+#viaje .botones{display:flex;gap:8px;flex-wrap:wrap}
 #viaje .botones button{display:flex;align-items:center;gap:6px;padding:7px 10px;border:1px solid var(--regla);background:var(--blanco);font-weight:600}
 #viaje .botones button svg{width:16px;height:16px}
 #vTiempo dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:4px 10px;font-size:13px}
@@ -440,6 +442,16 @@ body.jugadores #arte.hay{display:block}
     <div class="botones"><button id="vDiaTirar"><i data-i="dices"></i>Tirar el día</button><button id="vDiario"><i data-i="external-link"></i>Diario</button></div>
     <div id="vResultado"></div>
   </div>
+  <div class="f">
+    <label>Cazadores <input type="number" id="vCaz" min="1" value="1"></label>
+    <label class="chk"><input type="checkbox" id="vPericia"> Cazan con pericia (supervivencia o caza)</label>
+    <label>Desvío: penalización <span><input type="number" id="vPenal" min="0" value="2"> bonif. <input type="number" id="vBonif" min="0" value="0"></span></label>
+    <label>Camino por zona <select id="vDensCam"></select></label>
+    <label>Reclutar: condiciones (−12 a +12) <input type="number" id="vRecl" min="-12" max="12" value="0"></label>
+    <small>Tablas del d30 Sandbox con el clima, el terreno y el mes del grupo. Cada tirada se apunta en el diario de la campaña.</small>
+    <div class="botones"><button id="vCazaB"><i data-i="dices"></i>Caza y forrajeo</button><button id="vDesvioB"><i data-i="dices"></i>Desvío del rumbo</button><button id="vCaminoB"><i data-i="dices"></i>Encuentro de camino</button><button id="vReclB"><i data-i="dices"></i>Reclutar</button></div>
+    <div id="vD30"></div>
+  </div>
 </section>
 <div id="navJug"><button id="jSubir" hidden><i data-i="arrow-up"></i><span>Subir</span></button><button id="jGrupo" hidden><i data-i="map-pin"></i><span>Ir al grupo</span></button></div>
 <figure id="arte" aria-label="Mapa de Aethelgard: dónde está el grupo" title="Clic para ampliar o reducir">
@@ -535,6 +547,8 @@ body.jugadores #arte.hay{display:block}
   <div class="opc">
     <label style="flex:1;min-width:240px">Nombre del calendario <input id="cNombre" maxlength="60"></label>
     <label>Empezar desde una plantilla <select id="cPlantilla"><option value="">Elegir…</option><option value="gregoriano">Común (12 meses, 7 días)</option><option value="aethelgard">Aethelgard (8 meses de 30 días)</option></select></label>
+    <label>O generar uno <select id="cEstilo"><option value="labores">Labores y estaciones</option><option value="cielo">Cielo y constelaciones</option><option value="inventado">Nombres inventados</option><option value="sagrado">Sagrado y antiguo</option><option value="mezcla">Mezcla</option></select></label>
+    <button type="button" id="cGenerar" title="Meses, semana, lunas y soles nuevos en ese estilo; vuelve a pulsar hasta que te guste"><i data-i="dices"></i>Generar</button>
   </div>
   <div class="cuerpo">
     <h3>Meses <small id="cAnio"></small></h3>
@@ -1929,6 +1943,7 @@ async function tirarCampo(cual) {
   if (!$("fCat").value) $("fCat").value = categoriaDe($("fHab").value, $("fRasgo").value);
   if (res.texto) cambiar("iconos", c, r, [...new Set([...(M.iconos[clave(c, r)] || []), ...iconosDe(cual === "rasgo" ? "" : res.texto, cual === "rasgo" ? res.texto : "")])].slice(-3));
   F.sucia = true; await guardarFicha(); panelHex();
+  if (res.texto) alDiario(`### ${cual === "rasgo" ? "Rasgo natural" : "Habitación"} en [[${F.nombre}|hex ${nombreHex(c, r)}]]: ${res.texto}`);
 }
 $("dRasgo").onclick = () => tirarCampo("rasgo"); $("dHab").onclick = () => tirarCampo("habitacion");
 async function tirarEnHex(c, r) {
@@ -2015,7 +2030,8 @@ $("lAnadir").onclick = async () => {
   if (!$("fCat").value) $("fCat").value = L.tam && ic === "bigcity" ? "Ciudades y castillos" : L.cat;
   cambiar("iconos", c, r, [...new Set([...(M.iconos[k] || []), ic])].slice(-3));
   F.sucia = true; await guardarFicha(); $("dLugar").close(); modo("ver"); panelHex();
-  estado(`Añadido: ${titulo}`);
+  const nom = await alDiario(`### Lugar nuevo: [[${F.nombre}|${titulo}]]\n- Hex ${nombreHex(c, r)}${M.padre ? ` (región ${nombreHex(M.padre.c, M.padre.r)})` : ""}`);
+  estado(`Añadido: ${titulo}${nom !== null ? " · apuntado en el diario" : ""}`);
 };
 function quitarLugar(titulo) {
   if (!confirm(`¿Quitar «${titulo}» de la ficha? Se borra su sección del texto.`)) return;
@@ -2079,6 +2095,8 @@ $("pAplicar").onclick = async () => {
     for (const x of usar) cambiar("iconos", x.c, x.r, [...new Set([...(M.iconos[clave(x.c, x.r)] || []), ...iconosDe(x.hab, x.rasgo)])].slice(-3), grupo);
     const j = await post("api/fichas", lote); version = j.version; P.fichas = j.fichas;
     $("dPoblar").close(); redibujar(); estado(`Región poblada: ${usar.length} fichas nuevas`);
+    if (usar.length) alDiario(`### Región poblada: ${M.titulo || "hex " + nombreHex(p.c, p.r)} (${usar.length} hexes)\n` +
+      usar.map(x => `- Hex ${nombreHex(x.c, x.r)}: ${[x.rasgo, x.hab].filter(Boolean).join(" · ")}`).join("\n"));
   } catch (e) { estado("No se pudo poblar: " + e.message, true); }
 };
 $("poblar").onclick = abrirPoblar;
@@ -2175,8 +2193,10 @@ async function tirarClima(cambios = {}) {
   const lineas = f.lineas.map(l => [l.e, String(l.v)]);
   const nomT = { hills: "colinas", mountains: "montañas", forest: "bosque", plains: "llanuras", swamp: "pantano", desert: "desierto", coast: "costa" }[td];
   if (cambios.dia !== undefined && campanaDe(P.grupo)) { await guardarFecha({ dia: cambios.dia, mes: cambios.mes, anio: cambios.anio }); delete cambios.dia; delete cambios.mes; delete cambios.anio; }
-  await guardarViaje({ ...cambios, condicion: condicionDe(lineas), tiempo: { fecha: fechaTexto(V), terreno: `${CLIMAS_D30[V.clima].toLowerCase()}, ${nomT}${g ? "" : " (sin grupo en el mapa)"}`, lineas } });
-  estado(`Clima tirado: ${fechaTexto(V)}`);
+  const terreno = `${CLIMAS_D30[V.clima].toLowerCase()}, ${nomT}${g ? "" : " (sin grupo en el mapa)"}`;
+  await guardarViaje({ ...cambios, condicion: condicionDe(lineas), tiempo: { fecha: fechaTexto(V), terreno, lineas } });
+  const nom = await alDiario(`### Clima — ${terreno}\n` + lineas.map(([e, v]) => `- **${e}:** ${v}`).join("\n"), V);
+  estado(`Clima tirado: ${fechaTexto(V)}${nom !== null ? " · apuntado en el diario" + (nom ? " de " + nom : "") : ""}`);
 }
 $("capaViaje").onclick = () => { const v = $("viaje"); v.hidden = !v.hidden; $("capaViaje").setAttribute("aria-pressed", String(!v.hidden)); if (!v.hidden) pintarViaje(); };
 $("vCerrar").onclick = () => $("capaViaje").click();
@@ -2266,6 +2286,94 @@ async function abrirCalendario() {
 $("vCal").onclick = abrirCalendario;
 $("cNombre").oninput = () => { CE.nombre = $("cNombre").value; };
 $("cPlantilla").onchange = () => { const k = $("cPlantilla").value; if (k && PLANTILLAS_CAL[k]) { CE = copia(PLANTILLAS_CAL[k]); pintarCalendario(); } $("cPlantilla").value = ""; };
+// ── generador de calendarios fantásticos: nombres por estilo y forma al azar (meses, semana, lunas, soles)
+const CAL_GEN = (() => {
+  const al = a => a[Math.floor(Math.random() * a.length)], entre = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+  const baraja = a => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
+  const may = t => t.charAt(0).toUpperCase() + t.slice(1);
+  const de = t => /^el /.test(t) ? "del " + t.slice(3) : "de " + t;          // «el Cazador» → «del Cazador»
+  const ESTACION = ["pleno invierno", "final del invierno", "comienzo de la primavera", "primavera", "final de la primavera", "comienzo del verano",
+    "pleno verano", "final del verano", "comienzo del otoño", "otoño", "final del otoño", "comienzo del invierno"];
+  // Labores del campo por mes real (enero = 0): así la siega cae en verano y la escarcha en invierno
+  const LABORES = [
+    ["el Hielo Negro", "la Leña", "el Hogar", "la Escarcha Honda", "el Lobo Hambriento", "los Candiles"],
+    ["la Poda", "el Barro", "la Candela", "el Ayuno", "el Deshielo Lento", "las Cabras"],
+    ["el Arado", "el Deshielo", "el Brote", "el Cordero", "la Siembra Temprana", "las Grullas"],
+    ["la Siembra", "la Lluvia Fina", "el Retoño", "el Almendro", "el Pastoreo", "las Golondrinas"],
+    ["la Flor", "la Esquila", "el Prado Alto", "la Trashumancia", "la Colmena", "las Cerezas"],
+    ["el Heno", "la Fogata", "la Guadaña", "el Estío Joven", "las Hogueras", "la Miel"],
+    ["la Siega", "la Hoz", "la Era", "el Estío", "la Gavilla", "los Segadores"],
+    ["la Trilla", "la Cosecha", "el Grano", "la Canícula", "el Granero", "el Polvo Dorado"],
+    ["la Vendimia", "la Fruta", "el Mosto", "la Recolección", "el Lagar", "las Manzanas"],
+    ["la Bellota", "la Montanera", "la Castaña", "la Siembra Tardía", "los Hongos", "la Berrea"],
+    ["la Matanza", "la Niebla", "la Hojarasca", "la Salazón", "el Humo", "los Cuervos"],
+    ["la Escarcha", "el Telar", "la Larga Noche", "el Rescoldo", "la Nieve", "las Ánimas"]];
+  const CIELO = ["el Cazador", "la Corona", "el Lobo", "la Doncella", "el Amanecer", "el Arquero", "la Serpiente", "el Ciervo Blanco", "la Torre",
+    "el Barquero", "la Balanza", "el Cuervo", "las Siete Hermanas", "el Carro", "la Espiga", "el Dragón Dormido", "el Herrero Celeste",
+    "la Llama Errante", "el Jinete", "la Lanza", "el Navío", "la Rueca", "el Ahorcado", "la Llave", "el Toro de Bronce", "la Garza"];
+  const CIELO_ESTACION = { 0: "la Larga Noche", 3: "el Amanecer", 6: "el Sol Alto", 9: "el Ocaso" };
+  const SAGRADO = ["la Llama", "los Difuntos", "el Juramento", "la Ofrenda", "el Ayuno", "las Campanas", "la Penitencia", "el Santo Pozo",
+    "los Mártires", "la Vigilia", "el Velo", "la Primera Piedra", "los Reyes Muertos", "la Sal", "el Cáliz", "las Cenizas", "el Peregrino",
+    "la Madre Oscura", "el Relicario", "los Siete Sellos"];
+  const DIAS = {
+    labores: ["el Arado", "el Telar", "el Mercado", "la Fragua", "el Molino", "el Pan", "el Pozo", "el Descanso", "la Lana", "el Horno", "la Colmena", "el Establo", "el Hogar", "la Leña"],
+    cielo: ["el Lucero", "la Aurora", "el Cenit", "el Ocaso", "la Estrella Fija", "el Cometa", "la Bruma Alta", "el Eclipse", "el Viento Norte", "el Firmamento", "la Estrella Polar", "el Rocío"],
+    sagrado: ["la Madre", "el Herrero", "el Juez", "la Vieja", "el Guardián", "el Peregrino", "los Ancestros", "la Luz", "el Silencio", "la Doncella", "el Mendigo", "los Santos"]};
+  const LUNAS = {
+    labores: ["la Segadora", "la Lechera", "la Hoz de Plata", "la Candil", "la Luna del Grano", "la Hilandera"],
+    cielo: ["la Pálida", "la Errante", "la Roja", "el Ojo de Plata", "la Hermana Menor", "la Velada", "la Cornuda"],
+    sagrado: ["la Santa", "el Cirio", "la Plañidera", "la Custodia", "la Hostia Negra", "la Viuda"]};
+  const SOLES = { labores: ["el Sol Viejo", "el Labrador"], cielo: ["el Ojo Dorado", "la Brasa Blanca", "el Gemelo"], sagrado: ["el Ojo del Padre", "el Sol Bendito"] };
+  const NOMBRE = { labores: ["Cómputo de las Labores", "Calendario del Campo", "Almanaque de los Segadores"],
+    cielo: ["Calendario de las Estrellas", "Cómputo del Firmamento", "Rueda de las Constelaciones"],
+    sagrado: ["Anales del Templo", "Calendario de los Ritos", "Cómputo Sagrado"] };
+  // Palabras inventadas con sonoridad propia: Orvien, Thaldur, Esquelia…
+  const INI = ["", "", "b", "br", "c", "d", "dr", "f", "g", "gr", "k", "l", "m", "n", "r", "s", "t", "th", "v", "z", "esk", "ald", "mar", "thal", "ver", "ul", "ys", "or", "el"];
+  const VOC = ["a", "e", "i", "o", "u", "a", "e", "o", "a", "ie", "ia"];
+  const MED = ["l", "r", "n", "m", "th", "d", "v", "s", "nd", "rn", "lv", "sk", "rd", "g", "br"];
+  const FIN = ["n", "r", "th", "l", "s", "", "", "dur", "en", "oth", "ar", "el", "is", "a", "or", "un", "eth", "ion", "ys"];
+  const inventa = () => {                                    // 2 o 3 sílabas, sin tres vocales seguidas ni más de 10 letras
+    for (;;) {
+      let w = al(INI) + al(VOC); if (Math.random() < .45) w += al(MED) + al(VOC); w += al(MED) + al(VOC) + al(FIN);
+      if (w.length >= 4 && w.length <= 10 && !/[aeiou]{3}/.test(w) && !/(.)\1/.test(w)) return may(w);
+    }
+  };
+  const inventados = n => { const v = new Set(); while (v.size < n) v.add(inventa()); return [...v]; };
+  const COLORES_LUNA = ["#d9dde6", "#e8c8a0", "#c9d8f0", "#e6a3a3", "#b9e0c8", "#d8c7f0"], COLORES_SOL = ["#ff8c5a", "#a8c8ff", "#fff1a8"];
+
+  return function generar(estilo) {
+    if (estilo === "mezcla") estilo = al(["labores", "cielo", "inventado", "sagrado"]);
+    const n = al([8, 9, 10, 12, 12, 13]), base = n === 13 ? 28 : Math.round(entre(300, 390) / n), alterna = Math.random() < .4;
+    const inicio = al([0, 2, 2, 3, 11]);                                    // el año empieza en invierno o con la primavera
+    const equiv = i => (inicio + Math.floor(i * 12 / n)) % 12 + 1;
+    let nombres;
+    if (estilo === "labores") {
+      const usados = new Set();
+      nombres = Array.from({ length: n }, (_, i) => { const m = equiv(i) - 1;
+        for (const d of [0, 1, -1, 2, -2]) { const libres = LABORES[(m + d + 12) % 12].filter(x => !usados.has(x)); if (libres.length) { const x = al(libres); usados.add(x); return x; } } return "el Mes " + (i + 1); });
+    } else if (estilo === "cielo") {
+      const lista = baraja(CIELO), usados = new Set();
+      nombres = Array.from({ length: n }, (_, i) => { const s = CIELO_ESTACION[equiv(i) - 1]; const x = s && !usados.has(s) && Math.random() < .7 ? s : lista.pop(); usados.add(x); return x; });
+    } else if (estilo === "sagrado") nombres = baraja(SAGRADO).slice(0, n);
+    else nombres = inventados(n);
+    const meses = nombres.map((t, i) => {
+      const dias = Math.max(1, alterna ? base + (i % 2 ? -1 : 1) * entre(1, 2) : base);
+      if (estilo === "inventado") return { nombre: t, dias, equiv: equiv(i), estacion: ESTACION[equiv(i) - 1], etiqueta: "de " + t };
+      if (estilo === "sagrado") return { nombre: "Mes " + de(t), dias, equiv: equiv(i), estacion: ESTACION[equiv(i) - 1], etiqueta: "del Mes " + de(t) };
+      const sin = t.replace(/^(el|la|los|las) /, "");
+      return { nombre: estilo === "cielo" ? may(t) : may(sin), dias, equiv: equiv(i), estacion: ESTACION[equiv(i) - 1], etiqueta: de(t) };
+    });
+    const nSem = al([5, 6, 7, 7, 8, 9, 10]);
+    const semana = estilo === "inventado" ? inventados(nSem) : baraja(DIAS[estilo]).slice(0, nSem).map(t => "Día " + de(t));
+    const nLunas = al([0, 1, 1, 1, 2, 2, 3]), nomL = estilo === "inventado" ? inventados(nLunas) : baraja(LUNAS[estilo]).slice(0, nLunas).map(may);
+    const lunas = nomL.map((nombre, i) => { const ciclo = i === 0 ? entre(26, 32) + .5 : entre(8, 90); return { nombre, ciclo, fase0: Math.round(Math.random() * ciclo * 10) / 10, color: COLORES_LUNA[i % COLORES_LUNA.length] }; });
+    const soles = [{ nombre: Math.random() < .5 ? "Sol" : (estilo === "inventado" ? inventa() : may(al(SOLES[estilo]))), color: "#ffc94d" }];
+    if (Math.random() < .15) soles.push({ nombre: estilo === "inventado" ? inventa() : may(al(SOLES[estilo === "labores" ? "cielo" : estilo])), color: al(COLORES_SOL) });
+    const nombre = estilo === "inventado" ? `Cómputo de ${inventa()}` : al(NOMBRE[estilo]);
+    return { nombre, meses, semana, lunas, soles };
+  };
+})();
+$("cGenerar").onclick = () => { CE = CAL_GEN($("cEstilo").value); pintarCalendario(); $("cAviso").textContent = "Generado: retócalo si quieres y pulsa «Guardar calendario»."; };
 $("cAddMes").onclick = () => { CE.meses.push({ nombre: "Mes " + (CE.meses.length + 1), dias: 30, equiv: 1, estacion: "", etiqueta: "" }); pintarCalMeses(); };
 $("cAddDia").onclick = () => { CE.semana.push("Día " + (CE.semana.length + 1)); pintarCalSemana(); };
 $("cAddLuna").onclick = () => { CE.lunas.push({ nombre: "Luna", ciclo: 30, fase0: 0, color: "#d9dde6" }); pintarCalLunas(); };
@@ -2318,7 +2426,7 @@ async function tirarDia() {
   try { const j = await (await fetch("api/encuentros")).json(); TABLAS_ENC = j.tablas; DIARIO_URL = j.diario; } catch (e) { return estado("No se pudieron leer las tablas: " + e.message, true); }
   const V = viaje(), k = clave(g.c, g.r), t = mg.terreno[g.r][g.c], bruma = mg.niebla.includes(k), cond = CONDICIONES[V.condicion][0];
   const lugar = `${mg.textos[k] ? mg.textos[k] + ", " : ""}hex ${nombreHex(g.c, g.r)}${mg.padre ? ` (región ${nombreHex(mg.padre.c, mg.padre.r)})` : ""}`;
-  const md = [`## ${fechaTexto(V)} — ${P.grupos.length > 1 ? g.nombre + " · " : ""}${lugar}`, `- **Terreno:** ${TERRENOS[t]?.[0] || t}${bruma ? " · bajo la niebla" : ""}`];
+  const md = [`### Tirar el día — ${P.grupos.length > 1 ? g.nombre + " · " : ""}${lugar}`, `- **Terreno:** ${TERRENOS[t]?.[0] || t}${bruma ? " · bajo la niebla" : ""}`];
   if (V.tiempo && V.tiempo.fecha === fechaTexto(V)) md.push(`- **Clima:** ${V.tiempo.lineas.map(([e, v]) => `${e.toLowerCase()}: ${v}`).join("; ")}`);
   md.push(`- **Condiciones:** ${cond}${V.forzada ? " · **marcha forzada**: al final del día, salvación o +1 nivel de agotamiento ([[Reglas de Aethelgard]])" : ""}`);
   const ci = cielo(V); if (ci.length) md.push(`- **Cielo:** ${ci.map(c => c.texto).join("; ")}`);
@@ -2348,16 +2456,45 @@ async function tirarDia() {
     ENC_HOY.forEach(e => { const b = document.createElement("button"); b.innerHTML = `${ico("swords")}→ Mesa: ${esc(e.nombre)} ×${e.n}`; b.onclick = () => llevarAMesa(e, b); caja.append(b); });
     $("vResultado").append(caja);
   }
-  const cg = campanaDe(g); if (cg) DIARIO_URL = cg.diario;
-  try { await post("api/diario", { texto, campana: cg ? cg.ruta : "" }); estado(`Día apuntado en el diario de viaje${cg ? " de " + cg.nombre : ""}`); } catch (e) { estado("No se pudo apuntar en el diario: " + e.message, true); }
+  const nom = await alDiario(texto, V); if (nom !== null) estado(`Día apuntado en el diario${nom ? " de " + nom : ""}`);
 }
+/** Apunta en el diario de la campaña del grupo (sin campaña, en el general del mundo), bajo la fecha del viaje.
+ *  Devuelve el nombre de la campaña («» sin campaña) o null si no se pudo. */
+async function alDiario(texto, V = viaje()) {
+  const cg = campanaDe(P.grupo); if (cg) DIARIO_URL = cg.diario;
+  try { await post("api/diario", { texto, campana: cg ? cg.ruta : "", fecha: fechaTexto(V) }); return cg ? cg.nombre : ""; }
+  catch (e) { estado("No se pudo apuntar en el diario: " + e.message, true); return null; }
+}
+/** Caza, desvío, camino y reclutar: los generadores del d30 con el clima, el terreno y el mes del grupo, al diario. */
+async function viajeD30(fn, prep) {
+  try { await appD30(); } catch (e) { return estado("No se pudo cargar la app d30: " + e.message, true); }
+  const V = viaje(), g = P.grupo, mg = g && mapaDe(g.mapa), tH = mg ? mg.terreno[g.r][g.c] : sel ? M.terreno[sel[1]][sel[0]] : null;
+  const w = D30W, q = s => w.document.querySelector(s);
+  q("#clima").value = V.clima; q("#terreno").value = terrenoD30(tH); q("#mes").value = String(mesDe(V).equiv);
+  prep(q);
+  w.eval(fn + "()"); const f = w.eval("ficha");
+  const md = `### ${f.titulo}\n` + f.lineas.map(l => `- **${l.e}:** ${l.v}`).join("\n");
+  $("vD30").innerHTML = `<div class="vacio" style="font-size:13px;line-height:1.45">${esc(md).replace(/^### (.*)$/m, "<b>$1</b>").replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/\n/g, "<br>")}</div>`;
+  const nom = await alDiario(md, V); if (nom !== null) estado(`${f.titulo}: apuntado en el diario${nom ? " de " + nom : ""}`);
+}
+$("vCazaB").onclick = () => viajeD30("generarCaza", q => { q("#cazadores").value = Math.max(1, Number($("vCaz").value) || 1); q("#pericia").checked = $("vPericia").checked; });
+$("vDesvioB").onclick = () => viajeD30("generarDesvio", q => { q("#penal").value = Math.max(0, Number($("vPenal").value) || 0); q("#bonif").value = Math.max(0, Number($("vBonif").value) || 0); });
+$("vCaminoB").onclick = () => viajeD30("generarCamino", q => { q("#densidad").value = $("vDensCam").value; });
+$("vReclB").onclick = () => viajeD30("generarReclutamiento", q => { q("#mod-recl").value = Math.max(-12, Math.min(12, Number($("vRecl").value) || 0)); });
+$("vDensCam").innerHTML = ["Densa", "Dispersa", "Frontera", "Poco poblada", "Desolada"].map((x, i) => `<option value="${i}"${i === 2 ? " selected" : ""}>${x.toLowerCase()}</option>`).join("");
 $("vDiaTirar").onclick = tirarDia;
 $("centrarJug").onclick = async () => {                       // manda a la pantalla de jugadores el mapa y el encuadre que ves tú
   const ley = $("leyenda").getBoundingClientRect(), L = ley.width ? ley.right + 10 : 0;   // el hueco libre, como en la de jugadores
   const R = innerWidth - ($("hex").classList.contains("ver") && innerWidth > 700 ? 420 : 0), H = innerHeight;
   const valor = { cx: ((L + R) / 2 - vista.x) / vista.s, cy: (46 + (H - 46) / 2 - vista.y) / vista.s, ancho: (R - L) / vista.s };
   try { await operacion({ mapa: M.uid, op: "centrar_jugadores", valor }); estado("La pantalla de jugadores muestra lo que ves tú"); } catch (e) { estado("No se pudo centrar: " + e.message, true); } };
-$("vDiario").onclick = async () => { const cg = campanaDe(P.grupo); if (cg) DIARIO_URL = cg.diario; if (!DIARIO_URL) { try { DIARIO_URL = (await (await fetch("api/encuentros")).json()).diario; } catch {} } if (DIARIO_URL) open(DIARIO_URL); };
+$("vDiario").onclick = async () => {                        // dentro de O.R.C.O., en Campaña; suelto, en Obsidian
+  const cg = campanaDe(P.grupo); let url = cg ? cg.diario : "", rel = cg ? cg.diario_rel : "";
+  if (!cg) { try { const j = await (await fetch("api/encuentros")).json(); url = j.diario; rel = j.diario_rel; } catch {} }
+  if (EN_ORCO) return rel ? open("/campana#" + encodeURIComponent(rel), "orco-campana")
+    : estado(`Aún no hay diario${cg ? " de " + cg.nombre : ""}: se empieza al tirar el clima, el día o algo del panel Viaje`, true);
+  if (url) open(url);
+};
 // ───────────────────────────────── el grupo: dónde está (en este mapa o, si está más abajo, en el hex que lo contiene)
 const posGrupoEn = m => posDe(P && P.grupo, m);
 function posDe(g, m) {                                       // dónde está un grupo visto desde el mapa m (si está más abajo, el hex que lo contiene)

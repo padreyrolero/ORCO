@@ -4,10 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>d30 en castellano (OGL)</title>
-<link rel="stylesheet" href="estilo.css?v=2">
+<link rel="stylesheet" href="estilo.css?v=3">
 <script>
   /* ?solo=pnj (O.R.C.O., «PNJ rápido»): solo el generador de personajes, sin el resto de generadores ni las tablas */
   if (new URLSearchParams(location.search).get("solo") === "pnj") document.documentElement.classList.add("solo-pnj");
+  /* ?mesa=1 (O.R.C.O., «Generadores d30» de la Mesa): sin «Viaje y naturaleza», que vive en el panel Viaje del Mapa */
+  if (new URLSearchParams(location.search).get("mesa") === "1") document.documentElement.classList.add("en-mesa");
 </script>
 </head>
 <body>
@@ -73,7 +75,7 @@
         <button id="gen-sabio">Sabio</button>
       </div>
     </div>
-    <div class="panel">
+    <div class="panel" id="p-viaje">
       <h2 class="ptit">Viaje y naturaleza</h2>
       <div class="grupo">
         <label>Densidad <select id="densidad"></select></label>
@@ -152,7 +154,7 @@
 <script src="tablas-dm2.js"></script>
 <script src="datos-dm3.js"></script>
 <script src="tablas-dm3.js"></script>
-<script src="app.js?v=2"></script>
+<script src="app.js?v=3"></script>
 <script src="app-asentamientos.js"></script>
 <script src="app-mundo.js"></script>
 <script src="app-dm.js"></script>

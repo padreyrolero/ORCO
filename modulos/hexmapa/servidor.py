@@ -36,7 +36,7 @@ try:
 except ImportError:                 # arrancado suelto (python modulos/hexmapa/servidor.py)
     import mundos
 
-VERSION = "0.26"
+VERSION = "0.27"
 # En O.R.C.O. todo se configura en .env; sin .env, los datos de ejemplo del paquete (ejemplo/Partidas)
 _EJEMPLO = Path(__file__).resolve().parent.parent.parent / "ejemplo"
 try:
@@ -120,7 +120,7 @@ def usar_mundo(m):
         FICHAS = (DATOS.parent if DATOS else base / "Mapas") / "Fichas"
         ARTE = base / "Adjuntos/mapa-artistico.png"
         ENCUENTROS = base / "Encuentros"             # tablas de encuentros (Markdown con frontmatter hexmapa_terrenos)
-        DIARIO = base / "Viajes/Diario de viaje.md"  # lo que pasa cada día de viaje
+        DIARIO = base / "Viajes/Diario de viaje.md"  # lo que pasa cada día, para los grupos sin campaña
         cargar()
 
 
@@ -688,7 +688,7 @@ def campanas():
     for ruta in (mundos.campanas_de(PARTIDAS, MUNDO) if MUNDO else []):
         fm = (leer_md(ruta) or ({}, ""))[0]
         out.append({"ruta": str(ruta.relative_to(PARTIDAS)), "nombre": ruta.parent.name, "obsidian": obsidian(ruta),
-                    "diario": obsidian(ruta.parent / "Diario de viaje.md"),
+                    "diario": obsidian(diario_de(ruta.parent)), "diario_rel": en_mundo(diario_de(ruta.parent)),
                     "grupos": [str(g) for g in (fm.get("hexmapa_grupos") or [])], "dia": fm.get("hexmapa_dia"),
                     "mes": fm.get("hexmapa_mes"), "anio": fm.get("hexmapa_anio"), "clima": fm.get("hexmapa_clima")})
     return out
@@ -767,13 +767,50 @@ def crear_campana(nombre: str, grupo: str = "", descripcion: str = ""):
     return {"ruta": str(destino.relative_to(PARTIDAS)), "nombre": carpeta.name, "grupos": ids_grupo}
 
 
-def apuntar_diario(texto: str, campana: str = ""):
-    destino = ruta_campana(campana).parent / "Diario de viaje.md" if campana else DIARIO
-    DIARIO.parent.mkdir(parents=True, exist_ok=True)
-    nuevo = not destino.exists()
+DIARIO_NOMBRE, DIARIO_ANTES = "Diario de campaña.md", "Diario de viaje.md"
+
+
+def en_mundo(ruta: Path) -> str:
+    """La ruta dentro del mundo activo, para abrirla en Campaña de O.R.C.O. («» si está fuera o aún no existe)."""
+    if not (MUNDO and MUNDO["ruta"] in ruta.parents and ruta.is_file()):    # sin diario todavía: el Mapa avisa
+        return ""
+    return ruta.relative_to(MUNDO["ruta"]).as_posix()
+
+
+def diario_de(carpeta: Path) -> Path:
+    """El diario de una campaña. El de antes («Diario de viaje.md») pasa a llamarse «Diario de campaña.md» la primera vez,
+    y los [[Diario de viaje]] de las notas de la campaña se cambian con él."""
+    nuevo, viejo = carpeta / DIARIO_NOMBRE, carpeta / DIARIO_ANTES
+    if viejo.is_file() and not nuevo.exists():
+        os.replace(viejo, nuevo)
+        texto = nuevo.read_text(encoding="utf8")
+        if texto.startswith("# Diario de viaje"):
+            nuevo.write_text("# Diario de campaña" + texto[len("# Diario de viaje"):], encoding="utf8")
+        for nota in carpeta.rglob("*.md"):
+            try:
+                texto = nota.read_text(encoding="utf8")
+            except OSError:
+                continue
+            cambiado = re.sub(r"\[\[Diario de viaje(?=[\]|#])", "[[Diario de campaña", texto)
+            if cambiado != texto:
+                nota.write_text(cambiado, encoding="utf8")
+    return nuevo
+
+
+def apuntar_diario(texto: str, campana: str = "", fecha: str = ""):
+    """Añade una entrada al diario de la campaña (o al general del mundo, sin campaña). Con `fecha`, la entrada va bajo
+    «## <fecha>»: si el último día apuntado es otro, se abre su cabecera."""
+    destino = diario_de(ruta_campana(campana).parent) if campana else DIARIO
+    destino.parent.mkdir(parents=True, exist_ok=True)
+    previo = destino.read_text(encoding="utf8") if destino.exists() else ""
     with open(destino, "a", encoding="utf8") as f:
-        if nuevo:
-            f.write("# Diario de viaje\n\nLo apunta Hexmapa con «Tirar el día» (panel Viaje). Lo de arriba es lo más antiguo.\n")
+        if not previo:
+            f.write("# Diario de campaña\n\nLo apunta el Mapa: «Tirar el día», el clima, los lugares nuevos, las regiones pobladas "
+                    "y lo que se tira en el panel Viaje. Lo de arriba es lo más antiguo.\n")
+        fecha = re.sub(r"\s+", " ", str(fecha or "")).strip()[:120]
+        dias = re.findall(r"^## (.+)$", previo, re.M)
+        if fecha and (not dias or dias[-1].strip() != fecha):
+            f.write(f"\n## {fecha}\n")
         f.write("\n" + texto.strip() + "\n")
     os.chmod(destino, 0o664)
 
@@ -834,7 +871,7 @@ class App(BaseHTTPRequestHandler):
         if ruta == "/api/campanas":
             return self.responder(200, {"campanas": campanas()})
         if ruta == "/api/encuentros":
-            return self.responder(200, {"tablas": tablas_encuentros(), "diario": obsidian(DIARIO)})
+            return self.responder(200, {"tablas": tablas_encuentros(), "diario": obsidian(DIARIO), "diario_rel": en_mundo(DIARIO)})
         if ruta.startswith("/d30/") and D30_FICHERO.fullmatch(ruta[5:]) and (D30 / ruta[5:]).is_file():
             tipo = {"js": "text/javascript", "css": "text/css", "html": "text/html"}[ruta.rsplit(".", 1)[1]]
             return self.responder(200, (D30 / ruta[5:]).read_bytes(), tipo + "; charset=utf-8")
@@ -864,7 +901,7 @@ class App(BaseHTTPRequestHandler):
                 return self.responder(400, {"error": "cuerpo vacío o demasiado grande"})
             cuerpo = json.loads(self.rfile.read(largo))
             try:
-                apuntar_diario(str(cuerpo.get("texto", ""))[:100_000], str(cuerpo.get("campana") or ""))
+                apuntar_diario(str(cuerpo.get("texto", ""))[:100_000], str(cuerpo.get("campana") or ""), str(cuerpo.get("fecha") or ""))
             except ValueError as e:
                 return self.responder(400, {"error": str(e)})
             return self.responder(200, {"ok": True, "diario": obsidian(DIARIO)})

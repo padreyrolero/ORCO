@@ -259,7 +259,8 @@ function generarOficio() {
 function pintarFicha() {
   if (!ficha) return;
   // O.R.C.O. lee la ficha generada para guardarla como PNJ del mundo (PNJ rápido de la Mesa)
-  window.d30Ficha = { titulo: ficha.titulo, lineas: ficha.lineas.map((l) => ({ e: l.e, v: l.v })) };
+  window.d30Ficha = { gen: d30Gen, titulo: ficha.titulo, lineas: ficha.lineas.map((l) => ({ e: l.e, v: l.v })) };
+  try { if (window.parent !== window && window.parent.d30Cambio) window.parent.d30Cambio(window.d30Ficha); } catch (e) {}
   $("#ficha").innerHTML = `<h2>${esc(ficha.titulo)}</h2><dl>${ficha.lineas.map((l, i) => `
     <dt>${esc(l.e)}${l.fija ? "" : ` <button class="re" data-i="${i}" title="Volver a tirar esta línea">↻</button>`}</dt>
     <dd>${esc(l.v)}</dd>`).join("")}</dl>
@@ -281,6 +282,10 @@ function copiarFicha() {
     ta.value = txt; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove(); hecho();
   }
 }
+
+// Qué generador hizo la ficha («gen-asent», «gen-clima»…): O.R.C.O. decide con ello dónde se guarda
+let d30Gen = "";
+document.addEventListener("click", (e) => { const b = e.target.closest("button[id^='gen-']"); if (b) d30Gen = b.id; }, true);
 
 // ───────── Navegación ─────────
 function mostrar(vista) {

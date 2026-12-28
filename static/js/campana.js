@@ -9,7 +9,7 @@ let NOTAS = [], ADJ = [], CARPETAS = [], actual = null, sucia = false, tGuardar 
 let modo = "visual"; try { modo = localStorage.getItem("orco.modoNota") || "visual"; } catch {}
 if (!["visual", "markdown", "dividido", "leer"].includes(modo)) modo = "visual";
 const ACCESOS = [["CAMPANA", "Campaña", "book-open"], ["SESION_ACTUAL", "Sesión actual", "calendar"], ["SESION_SIGUIENTE", "Siguiente sesión", "calendar"],
-  ["PJS", "Personajes", "users"], ["PNJS", "PNJ", "users"], ["Diario de viaje", "Diario de viaje", "footprints"]];
+  ["PJS", "Personajes", "users"], ["PNJS", "PNJ", "users"], ["Diario de campaña", "Diario de campaña", "footprints"], ["Diario de viaje", "Diario de viaje", "footprints"]];
 let abiertas = new Set(); try { abiertas = new Set(JSON.parse(localStorage.getItem("orco.carpetas") || "[]")); } catch {}
 
 function estado(txt, error) { $("orcoEstado").textContent = txt; $("orcoEstadoC").classList.toggle("error", !!error); }

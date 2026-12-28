@@ -673,6 +673,32 @@ def create_pnj():
     return jsonify({"ok": True, "slug": slug, "nombre": nombre})
 
 
+@bp.route("/api/lugares", methods=["POST"])
+def create_lugar():
+    """Guarda en Lugares/ del mundo activo una nota de lo que generan las tablas d30 (asentamiento, taberna, ruina…):
+    {nombre, tipo, cuerpo}. No pisa ninguna nota: si el nombre ya existe, 409."""
+    from systems.registry import _mundo_activo
+    mundo = _mundo_activo()
+    if not mundo:
+        return jsonify({"error": "Activa un mundo para guardar lugares"}), 400
+    data = request.get_json(silent=True) or {}
+    try:
+        slug = fichas.nombre_fichero((data.get("nombre") or "").strip())
+    except fichas.FichaInvalida:
+        return jsonify({"error": "Ponle un nombre"}), 400
+    carpeta = Path(mundo["ruta"]) / "Lugares"
+    ruta = fichas.ruta_de(carpeta, slug)
+    if ruta is None:
+        return jsonify({"error": "Nombre no válido"}), 400
+    if ruta.exists():
+        return jsonify({"error": f"Ya hay un lugar que se llama «{slug}»"}), 409
+    tipo = re.sub(r"[^\w áéíóúñü-]", "", str(data.get("tipo") or "")).strip()[:40] or "lugar"
+    cuerpo = str(data.get("cuerpo") or "").strip()[:20000]
+    carpeta.mkdir(parents=True, exist_ok=True)
+    ruta.write_text(f"---\nnombre: {slug}\ntipo: {tipo}\norigen: d30\n---\n\n{cuerpo}\n", encoding="utf-8")
+    return jsonify({"ok": True, "ruta": f"Lugares/{slug}.md", "nombre": slug})
+
+
 VIDEO_PORTRAIT_EXTENSIONS = {".mp4", ".webm", ".mov"}
 
 

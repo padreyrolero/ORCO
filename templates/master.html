@@ -182,6 +182,11 @@
       <button type="button" id="btnXpCalc" style="flex:1">🏆 Calculadora de PX</button>
     </div>
     {% endif %}
+    {% if herramientas.pnj_d30 %}
+    <div class="controls-row">
+      <button type="button" style="flex:1" onclick="d30Abrir()" title="Asentamientos, tabernas, ruinas, clima, encuentros de camino y de mazmorra… con las tablas d30">🎲 Generadores d30</button>
+    </div>
+    {% endif %}
     {% if system.initiative_ascending %}
     <div class="controls-row">
       <button type="button" id="btnIniWizard" style="flex:1">🎲 Generar Iniciativa</button>
@@ -1357,7 +1362,7 @@
 {% block scripts %}
 <script src="{{ url_for('static', filename='js/orco-iconos.js') }}"></script>
 <script>orcoPintarIconos(document.querySelector('.orco-barra'));</script>
-  <script src="{{ url_for('static', filename='js/master.js') }}?v=24"></script>
+  <script src="{{ url_for('static', filename='js/master.js') }}?v=26"></script>
   <script src="{{ url_for('static', filename='js/table_feed.js') }}?v=4" data-mode="master"></script>
   <script src="{{ url_for('static', filename='js/assistant.js') }}"></script>
   <script>

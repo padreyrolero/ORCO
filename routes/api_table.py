@@ -109,7 +109,7 @@ def api_roll():
 def api_chat():
     """Mensaje de texto del chat de la mesa. Comparte registro con las tiradas (kind = "msg")."""
     data = request.get_json(silent=True) or {}
-    text = _clean(data.get("text"), 300)
+    text = _clean(data.get("text"), 1500 if data.get("client_id") == "master" else 300)   # el máster manda también lo del d30
     if not text:
         return jsonify({"success": False, "error": "Mensaje vacío"}), 400
     char_id = data.get("char_id")

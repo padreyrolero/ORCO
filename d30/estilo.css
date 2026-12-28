@@ -78,3 +78,6 @@ footer a { color: var(--suave); }
 /* O.R.C.O. → «PNJ rápido»: solo el panel de personajes y la ficha generada */
 .solo-pnj header nav, .solo-pnj #v-generar > .panel:not(:first-child) { display: none; }
 .solo-pnj #ficha:has(> .vacio:only-child) { display: none; }
+
+/* O.R.C.O. → «Generadores d30» de la Mesa: el viaje se tira en el Mapa (panel Viaje), con la fecha y el terreno del grupo */
+.en-mesa #p-viaje { display: none; }

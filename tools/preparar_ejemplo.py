@@ -135,7 +135,7 @@ hexmapa_clima: temperate
 
 ## Cómo está montada
 - El grupo de ejemplo está en Saloburgo (mapa **Continente**, en el módulo Mapa).
-- En el panel **Viaje** del mapa, esta campaña lleva la fecha y el clima; «Tirar el día» escribe en [[Diario de viaje]].
+- En el panel **Viaje** del mapa, esta campaña lleva la fecha y el clima; «Tirar el día», el clima y lo que se genera en el Mapa se apuntan en [[Diario de campaña]].
 - [[SESION_ACTUAL]] · [[PJS]] · [[PNJS]]
 """, encoding="utf-8")
     (camp / "SESION_ACTUAL.md").write_text("# Sesión actual\n\n> [!INFO] Dónde estamos\n> El grupo sale de Saloburgo con dos carros de sal.\n\n## Escenas\n- [ ] Contratar a un guía en Saloburgo\n- [ ] El vado crecido\n- [ ] Algo sigue a la caravana\n", encoding="utf-8")

@@ -352,6 +352,7 @@ EXPLICACIONES = {
     "Bestiario": "Una ficha .md por criatura. Salen en el bestiario de la Mesa. Solo cuentan las notas con cabecera (---) con datos propios.",
     "PJ": "Una ficha .md por personaje jugador.",
     "PNJ": "Una ficha .md por personaje no jugador.",
+    "Lugares": "Asentamientos, tabernas, ruinas, templos… generados con las tablas d30 desde la Mesa (o escritos a mano), una nota por lugar.",
     "Campañas": "Una carpeta por campaña, cada una con su CAMPANA.md (fecha, grupos y diario). Varias campañas pueden compartir mundo.",
     "Encuentros": "Tablas de encuentros por terreno, en Markdown.",
     "Calendario.json": "El calendario del mundo: meses, semana, lunas y soles. Se edita en el Mapa, panel Viaje.",
@@ -494,7 +495,8 @@ HERRAMIENTAS = {
                    "reacción, distancia y sorpresa, y lleva el grupo a la iniciativa.", None),
     "tablas": ("Tablas aleatorias", "Pestaña «🎲 Tablas» de la Mesa, con las tablas de este mundo.", None),
     "equipo": ("Equipo", "Pestaña «🎒 Equipo» de la Mesa: el catálogo de equipo del mundo.", None),
-    "pnj_d30": ("PNJ rápido (d30)", "Botón para generar PNJ con las tablas d30 y guardarlos en el mundo.", None),
+    "pnj_d30": ("Generadores d30", "PNJ rápido y botón «🎲 Generadores d30» de la Mesa: asentamientos, lugares, viaje y mazmorras con las "
+                "tablas d30; los lugares se guardan en Lugares/, la gente en PNJ/ y lo del momento va al chat del máster.", None),
     "calculadora_px": ("Calculadora de PX", "Botón «🏆 Calculadora de PX» de la Mesa: reparte los PX de las criaturas vencidas entre los PJ.", "px"),
 }
 

@@ -1,5 +1,30 @@
 # Changelog de O.R.C.O.
 
+## [2.32] — 2026-12-28 — Generadores d30 en la Mesa, viaje y diario de campaña en el Mapa, y generador de calendarios
+
+### Contexto
+Traer a la mesa toda la creación aleatoria de las tablas d30 (antes solo estaba el PNJ rápido) y decidir dónde se guarda cada cosa. De paso, que el viaje viva entero en el Mapa, que ya sabe la fecha, el terreno y la zona del grupo, y que todo lo que se genera allí quede apuntado en un diario de la campaña.
+
+### Añadido
+- **🎲 Generadores d30 en la Mesa** (bajo la iniciativa): abre el d30 entero (personajes, asentamientos, aventuras y lugares, mazmorras) y la barra de arriba cambia según lo generado:
+  - **Lugares** (asentamiento, taberna, tienda, aventura, ruina, templo, culto, lugar mágico, castillo) → **Guardar en Lugares**: una nota en `Lugares/` del mundo, que se ve en Campaña y en Obsidian. Al guardar pregunta si se pone en el mapa, en el hex donde está el grupo: la ficha del hex incrusta la nota y sale el icono.
+  - **Gente** (guardias, noble, sabio, peregrinos) y PNJ con clase u oficio → **Guardar como PNJ** en `PNJ/`.
+  - **Lo del momento** (trampa, veneno, tesoro, objeto mágico, blasón…) → **Al chat**, como mensaje secreto del máster (queda en el historial de la mesa), o como nota en `Lugares/`.
+  - **Encuentro de mazmorra** → además, **A la iniciativa**, con los PG tirados por sus DG.
+- **Más viaje en el Mapa** (panel Viaje): **Caza y forrajeo**, **Desvío del rumbo**, **Encuentro de camino** y **Reclutar**, con las tablas del d30 y el clima, el terreno y el mes del grupo.
+- **Diario de campaña:** el diario de cada campaña (ahora `Diario de campaña.md`, junto a su `CAMPANA.md`) apunta, bajo una cabecera por fecha del calendario, todo lo que se genera en el Mapa: el clima del día, «Tirar el día», caza, desvío, camino, reclutar, los lugares añadidos a un hex (con enlace a su ficha), el rasgo o la habitación tirados en un hex y las regiones pobladas. Los grupos sin campaña lo apuntan en el diario general del mundo.
+- **Generador de calendarios** (Mapa → Viaje → Calendario…): junto a las plantillas, **«O generar uno»** con estilo **Labores y estaciones**, **Cielo y constelaciones**, **Nombres inventados**, **Sagrado y antiguo** o **Mezcla**, y **🎲 Generar**. Cambia nombres y forma: de 8 a 13 meses, semana de 5 a 10 días, de 0 a 3 lunas y a veces dos soles; cada mes con su estación, su mes real para el clima (la siega cae en verano) y su forma de decir la fecha («3 de la Siega», «3 del Cazador»). No se guarda hasta pulsar «Guardar calendario».
+
+### Cambiado
+- **El viaje sale de la Mesa:** los Generadores d30 de la Mesa ya no traen «Viaje y naturaleza» (clima, camino, caza, desvío, reclutar), que se tiran en el Mapa con los datos del grupo.
+- El antiguo «Diario de viaje.md» de cada campaña pasa a llamarse **«Diario de campaña.md»** la primera vez que se escribe en él, y se actualizan sus enlaces en las notas de la campaña.
+- El botón **Diario** del Mapa abre el diario en Campaña (dentro de O.R.C.O.) en vez de en Obsidian, y avisa si aún no hay nada apuntado.
+- El interruptor «PNJ rápido (d30)» de Ajustes del mundo pasa a llamarse **«Generadores d30»** y enciende las dos cosas.
+- En el chat, los mensajes del máster admiten textos más largos (para lo que llega del d30).
+
+### Ficheros modificados
+- `d30/app.js`, `d30/index.html`, `d30/estilo.css`, `static/js/master.js`, `templates/master.html`, `routes/views.py`, `routes/api_table.py`, `static/js/campana.js`, `modulos/hexmapa/servidor.py`, `modulos/hexmapa/mundos.py`, `modulos/hexmapa/static/index.html`, `tools/preparar_ejemplo.py`, `ejemplo/…/El vado de las sales/CAMPANA.md`, `version.py`, `CHANGELOG.md`
+
 ## [2.31] — 2026-12-26 — Copia del mundo en .zip e historial de la mesa por mundo
 
 ### Contexto

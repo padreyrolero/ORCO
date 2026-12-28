@@ -1416,9 +1416,9 @@ function pnjD30Abrir() {
 }
 
 /** Pasa la ficha que muestra el generador d30 a una ficha de PNJ del mundo (campos que encajan + el resto en el texto). */
-function pnjD30Guardar() {
-  let f = null;
-  try { f = document.getElementById('pnjD30Frame').contentWindow.d30Ficha; } catch (e) { f = null; }
+function pnjD30Guardar(ficha) {
+  let f = ficha || null;
+  if (!f) try { f = document.getElementById('pnjD30Frame').contentWindow.d30Ficha; } catch (e) { f = null; }
   if (!f || !/^PNJ/.test(f.titulo || '')) { alert('Genera primero un PNJ con clase o con oficio.'); return; }
   const nombre = (prompt(`Nombre para «${f.titulo.replace(/^PNJ:\s*/, '')}»:`) || '').trim();
   if (!nombre) return;
@@ -1434,7 +1434,145 @@ function pnjD30Guardar() {
   const CAR = { FUE: 'fue', DES: 'des', CON: 'con', INT: 'int', SAB: 'sab', CAR: 'car' };
   (linea('Características').match(/[A-Z]{3}\s+\d+/g) || []).forEach(p => { const [k, v] = p.split(/\s+/); if (CAR[k]) datos[CAR[k]] = v; });
   const cuerpo = `## ${f.titulo}\n\n` + f.lineas.map(l => `- **${l.e}:** ${l.v}`).join('\n') + '\n\n*Generado con las tablas d30 (OGL).*';
-  pnjCrearEnMundo(nombre, datos, cuerpo).then(r => { if (r) document.getElementById('pnjD30Caja').hidden = true; });
+  pnjCrearEnMundo(nombre, datos, cuerpo).then(r => { if (r) for (const id of ['pnjD30Caja', 'd30Caja']) { const c = document.getElementById(id); if (c) c.hidden = true; } });
+}
+
+/* ── «🎲 Generadores d30»: todos los generadores de las tablas d30 y, según lo generado, a dónde va:
+ *    lugares → Lugares/ del mundo; gente → PNJ/; lo del momento → chat secreto del máster (y nota si se quiere). */
+const D30_LUGARES = { 'gen-asent': 'asentamiento', 'gen-taberna': 'taberna', 'gen-tienda': 'tienda', 'gen-aventura': 'aventura',
+  'gen-ruina': 'ruina', 'gen-templo': 'templo', 'gen-culto': 'culto', 'gen-lugar': 'lugar mágico', 'gen-castillo': 'castillo' };
+const D30_GENTE = new Set(['gen-guardia', 'gen-noble', 'gen-sabio', 'gen-peregrinos']);
+const D30_PNJ = new Set(['gen-clase', 'gen-oficio']);
+let d30Actual = null;
+
+function d30Abrir() {
+  let caja = document.getElementById('d30Caja');
+  if (!caja) {
+    caja = document.createElement('div');
+    caja.id = 'd30Caja';
+    caja.className = 'pnj-d30-caja';
+    caja.innerHTML = `
+      <div class="pnj-d30-ventana" role="dialog" aria-label="Generadores d30">
+        <div class="pnj-d30-barra">
+          <strong>🎲 Generadores d30</strong>
+          <span class="pnj-d30-ayuda" id="d30Ayuda">Genera algo; aquí saldrá dónde guardarlo.</span>
+          <span id="d30Acciones" style="display:flex;gap:6px;flex-wrap:wrap;"></span>
+          <button type="button" id="d30Cerrar" aria-label="Cerrar">✕</button>
+        </div>
+        <iframe id="d30Frame" title="Generadores d30" src="/mapa/d30/index.html?mesa=1#generar"></iframe>
+      </div>`;
+    document.body.appendChild(caja);
+    caja.addEventListener('click', e => { if (e.target === caja) caja.hidden = true; });
+    document.getElementById('d30Cerrar').onclick = () => { caja.hidden = true; };
+  }
+  caja.hidden = false;
+}
+
+/** El d30 avisa cada vez que pinta una ficha (también al volver a tirar una línea). */
+window.d30Cambio = function (f) {
+  const caja = document.getElementById('d30Caja');
+  if (!caja || caja.hidden) return;                    // el PNJ rápido usa el mismo d30 y no necesita esto
+  d30Actual = f;
+  const acc = document.getElementById('d30Acciones'), ayuda = document.getElementById('d30Ayuda');
+  const boton = (txt, fn, primario) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = txt; if (primario) b.className = 'primary'; b.onclick = fn; return b; };
+  acc.replaceChildren();
+  if (D30_PNJ.has(f.gen)) {
+    ayuda.textContent = 'PNJ: se guarda en PNJ/ del mundo.';
+    acc.append(boton('💾 Guardar como PNJ', () => pnjD30Guardar(d30Actual), true));
+  } else if (D30_GENTE.has(f.gen)) {
+    ayuda.textContent = 'Gente: se guarda como PNJ en PNJ/ del mundo.';
+    acc.append(boton('💾 Guardar como PNJ', d30GuardarGente, true));
+  } else if (D30_LUGARES[f.gen]) {
+    ayuda.textContent = 'Lugar: se guarda como nota en Lugares/ del mundo.';
+    acc.append(boton('💾 Guardar en Lugares', () => d30GuardarLugar(D30_LUGARES[f.gen]), true));
+  } else {
+    ayuda.textContent = 'Del momento: al chat de la mesa, solo para el máster.';
+    acc.append(boton('💬 Al chat (secreto)', d30AlChat, true));
+    if (f.gen === 'gen-encm' && /^Encuentro: \d+ /.test(f.titulo)) acc.append(boton('⚔️ A la iniciativa', d30AIniciativa));
+    acc.append(boton('💾 Nota en Lugares', () => d30GuardarLugar('nota')));
+  }
+};
+
+function d30Markdown(f) {
+  return `## ${f.titulo}\n\n` + f.lineas.map(l => `- **${l.e}:** ${l.v}`).join('\n') + '\n\n*Generado con las tablas d30 (OGL).*';
+}
+
+function d30Hecho(txt) { document.getElementById('d30Ayuda').textContent = '✅ ' + txt; }
+
+function d30GuardarLugar(tipo) {
+  const f = d30Actual; if (!f) return;
+  const propuesto = ((f.lineas.find(l => l.e === 'Nombre') || {}).v || f.titulo.replace(/^[^:]*:\s*/, '') || f.titulo).replace(/\s*⟨.*?⟩/g, '');
+  const nombre = (prompt('Nombre de la nota en Lugares/:', propuesto) || '').trim();
+  if (!nombre) return;
+  fetch('/api/lugares', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nombre, tipo, cuerpo: d30Markdown(f) }) })
+    .then(r => r.json()).then(async d => {
+      if (d.error) { alert(d.error); return; }
+      d30Hecho(`Guardado en ${d.ruta} (se ve en Campaña).`);
+      const hex = await d30ColgarDeHex(d.nombre, tipo).catch(e => { alert('El lugar se guardó, pero no se pudo poner en el mapa: ' + e.message); return null; });
+      if (hex) d30Hecho(`Guardado en ${d.ruta} y puesto en el mapa (${hex}).`);
+    })
+    .catch(e => alert('No se pudo guardar: ' + e));
+}
+
+/* Icono del Mapa para cada tipo de lugar (los mismos que usa «Añadir lugar (d30)» del Mapa). */
+const D30_ICONOS = { asentamiento: 'village', taberna: 'tavern', tienda: 'mercado', aventura: 'question', ruina: 'ruins', templo: 'temple',
+  culto: 'hood', 'lugar mágico': 'sorcery', castillo: 'castle', nota: 'star' };
+
+/** Pregunta si el lugar está donde está un grupo del Mapa y, si sí, lo cuelga de ese hex: sección en su ficha con
+ *  [[Lugares/…]], el título en «lugares» y el icono. Devuelve «hex X» o null si no se cuelga. */
+async function d30ColgarDeHex(nombre, tipo) {
+  const pr = await fetch('/mapa/api/proyecto'); if (!pr.ok) return null;          // mundo sin mapa: no hay hex
+  const P = await pr.json(), grupos = (P.grupos || []).filter(g => g.mapa != null);
+  if (!grupos.length) return null;
+  let g = grupos[0];
+  if (grupos.length > 1) {
+    const i = Number(prompt(`¿En el hex de qué grupo está «${nombre}»? (vacío = no ponerlo en el mapa)\n` + grupos.map((x, j) => `${j + 1}. ${x.nombre}`).join('\n'), '1'));
+    if (!i || !grupos[i - 1]) return null; g = grupos[i - 1];
+  } else if (!confirm(`¿Poner «${nombre}» en el mapa, en el hex donde está «${g.nombre}»?`)) return null;
+  const m = (P.mapas || []).find(x => x.uid === g.mapa); if (!m) return null;
+  const k = `${g.c},${g.r}`;
+  const f = await (await fetch(`/mapa/api/ficha?mapa=${g.mapa}&hex=${k}`)).json();
+  const titulo = `${nombre}`, lugares = [...new Set([...((f.frontmatter || {}).lugares || []), titulo])];
+  const cuerpo = ((f.cuerpo || '').trimEnd() + `\n\n## ${titulo}\n![[Lugares/${nombre}]]\n`).trimStart();
+  const post = (url, datos) => fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(datos) })
+    .then(async r => { if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || r.status); return r.json(); });
+  await post('/mapa/api/fichas', [{ mapa: g.mapa, hex: k, campos: { lugares }, cuerpo }]);
+  const ic = D30_ICONOS[tipo] || 'star', iconos = (m.iconos || {})[k] || [];
+  if (!iconos.includes(ic)) await post('/mapa/api/cambios', [{ mapa: g.mapa, op: 'iconos', c: g.c, r: g.r, valor: [...iconos, ic].slice(-3) }]);
+  return `hex de ${g.nombre}`;
+}
+
+function d30GuardarGente() {
+  const f = d30Actual; if (!f) return;
+  const nombre = (prompt('Nombre del PNJ:', f.titulo.replace(/\s*⟨.*?⟩/g, '')) || '').trim();
+  if (!nombre) return;
+  pnjCrearEnMundo(nombre, {}, d30Markdown(f)).then(r => { if (r) document.getElementById('d30Caja').hidden = true; });
+}
+
+function d30AlChat() {
+  const f = d30Actual; if (!f) return;
+  const text = `🎲 ${f.titulo} — ` + f.lineas.map(l => `${l.e}: ${l.v}`).join(' · ');
+  fetch('/api/table/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text, who: 'Máster', client_id: 'master', para: 'gm' }) })
+    .then(r => r.json()).then(d => { if (d.success) d30Hecho('Enviado al chat (solo lo ve el máster).'); else alert(d.error || 'No se pudo enviar'); })
+    .catch(e => alert('No se pudo enviar: ' + e));
+}
+
+/** Encuentro de mazmorra → iniciativa: tantas criaturas como el número, con PG tirados por sus DG (d8). */
+async function d30AIniciativa(ev) {
+  const f = d30Actual; if (!f) return;
+  const m = f.titulo.match(/^Encuentro: (\d+) (.+)$/); if (!m) return;
+  const n = Math.min(Number(m[1]), 30), nombre = m[2].replace(/\s*\(.*$/, '').replace(/^./, c => c.toUpperCase());
+  const ficha = (f.lineas.find(l => l.e === 'Ficha') || {}).v || '';
+  const dg = Number((ficha.match(/DG (\d+)/) || [])[1]) || 0;
+  const d = k => 1 + Math.floor(Math.random() * k);
+  const b = ev.target; b.disabled = true;
+  for (let i = 1; i <= n; i++) {
+    const pg = dg ? Array.from({ length: dg }, () => d(8)).reduce((a, x) => a + x, 0) : d(4);
+    await fetch('/api/characters', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
+      name: n > 1 ? `${nombre} ${i}` : nombre, initiative: d(10), hp: pg, max_hp: pg, type: 'monster', stress: 0, max_stress: 0 }) });
+  }
+  b.textContent = `En la iniciativa: ${n}`;
+  if (typeof loadGameState === 'function') loadGameState();
 }
 
 /**
