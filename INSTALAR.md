@@ -6,13 +6,31 @@ y **Pantalla** de jugadores para la tele o un segundo monitor.
 
 ## Instalar
 
-Necesitas **Python 3.10 o superior**. En un Mac, el Python que trae el sistema suele ser más antiguo: instala uno reciente
-(desde python.org o con `brew install python`) antes de ejecutar `./install.sh`.
+Necesitas **Python 3.10 o superior** (`python3 --version` en la terminal lo dice). En un Mac, el Python que trae el sistema suele
+ser más antiguo: instala uno reciente (desde python.org o con `brew install python`) antes de ejecutar `./install.sh`.
+
+**1. Descargar O.R.C.O.** Con git (recomendado: así se actualiza con una orden):
+
+```bash
+git clone https://github.com/padreyrolero/ORCO.git
+cd ORCO
+```
+
+En un Mac sin git, la primera vez te ofrece instalar las «herramientas de línea de comandos»: acepta. Sin git, también vale
+descargar el `.zip` desde la página del repositorio (botón **Code → Download ZIP**) y descomprimirlo.
+
+**2. Instalar y arrancar** (dentro de la carpeta de O.R.C.O.; la instalación necesita internet, el uso no):
 
 - **Linux o Mac:** `./install.sh` y luego `./run.sh`
 - **Windows:** `install.bat` y luego `run.bat`
 
-Se abre el navegador en `http://127.0.0.1:5001/intro` (un vídeo de presentación de unos 10 segundos; se salta con **Esc** y se puede
+**Actualizar** a la última versión: `git pull` dentro de la carpeta y vuelve a arrancar con `./run.sh` (o `run.bat`), que instala
+lo que haga falta.
+
+O.R.C.O. funciona **sin internet**: lleva dentro sus fuentes de letra y todo lo que necesita. Solo los vídeos y audios de
+YouTube y el asistente con IA de la API de Claude necesitan conexión.
+
+Cuando el servidor está listo se abre el navegador en `http://127.0.0.1:5001/intro` (un vídeo de presentación de unos 10 segundos; se salta con **Esc** y se puede
 desactivar con «No volver a mostrar»; para verlo otra vez, `/intro?forzar=1`) y después pasa a `/master`. La pantalla de jugadores está en `/player/screen`; ábrela en
 la tele o en un segundo monitor.
 

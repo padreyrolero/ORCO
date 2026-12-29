@@ -109,16 +109,29 @@ def nombre_tailscale() -> str | None:
     return None
 
 
+def _por_nombre(espera: float = 1.0) -> list[str]:
+    """Las IP del nombre de este equipo. Sin red, en Mac resolver el propio nombre puede tardar decenas de segundos
+    (y O.R.C.O. no arrancaría mientras): se pregunta en un hilo aparte y, si no contesta a tiempo, se sigue sin ellas."""
+    salida: list[str] = []
+
+    def preguntar():
+        try:
+            salida.extend(a[4][0] for a in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET))
+        except OSError:
+            pass
+
+    hilo = threading.Thread(target=preguntar, daemon=True)
+    hilo.start()
+    hilo.join(espera)
+    return list(salida) if not hilo.is_alive() else []
+
+
 def ips_locales() -> list[dict]:
     """[{"ip": "192.168.1.20", "tipo": "local"}, …]: primero la de salida a la red, luego el resto; Tailscale al final."""
     interfaces = _desde_sistema()
     vistas = {ip for nombre, ip in interfaces                            # las virtuales no se ofrecen, salvo Tailscale
               if VIRTUAL.search(nombre) and _tipo(ip) != "tailscale"}            # (que en Mac va por un utun)
-    candidatas = _por_ruta() + [ip for _, ip in interfaces]
-    try:
-        candidatas += [a[4][0] for a in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET)]
-    except OSError:
-        pass
+    candidatas = _por_ruta() + [ip for _, ip in interfaces] + _por_nombre()
     locales, tailscale = [], []
     for ip in candidatas:
         tipo = _tipo(ip)

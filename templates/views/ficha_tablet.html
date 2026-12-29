@@ -6,8 +6,7 @@
   /* Claro / oscuro en cada móvil (lo elige el jugador; por defecto, el del sistema del móvil). Antes de pintar, sin parpadeo. */
   try { document.documentElement.dataset.modo = localStorage.getItem('tpModo') || 'auto'; } catch (e) { document.documentElement.dataset.modo = 'auto'; }
 </script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap">
+<link rel="stylesheet" href="/static/css/fuentes.css">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/ficha_pixel.css') }}?v=10">
 <script>
   const CFG = {

@@ -90,8 +90,8 @@ document.addEventListener("DOMContentLoaded", () => {
   // Initializes the read-only Fabric canvas used for whiteboard playback.
   initCanvas();
 
-  // Injects the YouTube IFrame API script so we can create YT.Player.
-  loadYouTubeApi();
+  // La API de YouTube se carga la primera vez que se proyecta un vídeo (loadYouTubeApi): así, sin internet o
+  // sin vídeos, la pantalla no pide nada fuera.
 
   // Polls the backend every second to fetch and execute display commands.
   setInterval(checkCommands, 1000);
@@ -152,7 +152,10 @@ function initCanvas() {
  *
  * @returns {void}
  */
+let youtubeApiPedida = false;
 function loadYouTubeApi() {
+  if (youtubeApiPedida) return;                       // una sola vez
+  youtubeApiPedida = true;
   const tag = document.createElement('script');
   tag.src = "https://www.youtube.com/iframe_api";
   const firstScriptTag = document.getElementsByTagName('script')[0];
@@ -677,9 +680,10 @@ async function showYouTube(videoId, data = {}) {
 
   if (!videoId) return;
 
-  // If command arrives before API is ready, wait a bit.
+  // La primera vez se carga la API de YouTube (necesita internet) y se espera a que esté lista.
   if (!youtubeApiReady) {
-    await waitForYoutubeReady(2500);
+    loadYouTubeApi();
+    await waitForYoutubeReady(8000);
   }
 
   if (youtubePlayer && youtubePlayer.loadVideoById) {
@@ -707,7 +711,8 @@ async function showYouTubeAudioOnly(videoId) {
   if (!videoId) return;
 
   if (!youtubeApiReady) {
-    await waitForYoutubeReady(2500);
+    loadYouTubeApi();
+    await waitForYoutubeReady(8000);
   }
 
   if (youtubeAudioPlayer && youtubeAudioPlayer.loadVideoById) {

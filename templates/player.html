@@ -4,8 +4,8 @@
 {% block title %}Pantalla de Jugador{% endblock %}
 
 {% block head_extra %}
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/fabric.js/5.3.1/fabric.min.js"></script>
+  <link rel="stylesheet" href="/static/css/fuentes.css">
+  <script src="{{ url_for('static', filename='js/fabric.min.js') }}"></script>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/player.css') }}?v=5">
   {% if system is defined and system and system.theme == 'orco' and orco_tema != 'tomo' %}
   <link rel="stylesheet" href="{{ url_for('static', filename='css/themes/player_orco.css') }}">
@@ -149,7 +149,7 @@
 {% endblock %}
 
 {% block scripts %}
-  <script src="{{ url_for('static', filename='js/player.js') }}?v=3"></script>
+  <script src="{{ url_for('static', filename='js/player.js') }}?v=4"></script>
   <script src="{{ url_for('static', filename='js/dice_anim.js') }}?v=1"></script>
   <script src="{{ url_for('static', filename='js/table_feed.js') }}?v=3" data-mode="screen"></script>
   {% if herramientas is defined and herramientas.antorcha %}

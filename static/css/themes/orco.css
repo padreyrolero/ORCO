@@ -5,7 +5,7 @@
    verde azulado y un solo bermellón para selección y acción. Reglas de 1 px, esquinas rectas, sin brillos.
    Fuente: Archivo (y JetBrains Mono para cifras de tabla).
    ================================================================ */
-@import url('https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..800&family=JetBrains+Mono:wght@400;600&display=swap');
+@import url('/static/css/fuentes.css');
 
 :root{
   --papel:#EDF0EF; --papel2:#E3E8E8; --hoja:#FAFBFA; --blanco:#FFFFFF;

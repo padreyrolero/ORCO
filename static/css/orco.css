@@ -1,6 +1,6 @@
 /* O.R.C.O. — tema «hoja de exploración» (de Hexmapa, ~/hexmapa/DESIGN.md): papel frío, tinta grafito,
    mobiliario de formulario en verde azulado y un solo bermellón para selección y acción. Reglas de 1 px, esquinas rectas. */
-@import url('https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..800&family=JetBrains+Mono:wght@400;600&display=swap');
+@import url('/static/css/fuentes.css');
 :root{
   --papel:#EDF0EF; --papel2:#E3E8E8; --hoja:#FAFBFA; --blanco:#FFFFFF;
   --tinta:#1A1D20; --tenue:#59626A; --form:#3F767C; --regla:#B9CACC; --regla2:#DCE5E6;

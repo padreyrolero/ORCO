@@ -134,11 +134,46 @@ def main():
             print(f"📱 Jugadores {donde}: http://{d['ip']}:{port}/view/ficha?elegir=1")
         if ips:
             print(f"   Códigos QR para escanear: http://127.0.0.1:{port}/jugadores")
+            import platform
+            sistema = platform.system()
+            if sistema == "Darwin":
+                print("   La primera vez, el Mac pregunta si Python puede «aceptar conexiones entrantes»: pulsa Permitir"
+                      " (si no, los móviles no entran).")
+            elif sistema == "Windows":
+                print("   La primera vez, Windows pregunta si Python puede comunicarse en la red: marca «redes privadas» y Permitir"
+                      " (si no, los móviles no entran).")
+            else:
+                print(f"   Si usas un cortafuegos (ufw), abre el puerto: sudo ufw allow {port}/tcp")
         else:
             print("📱 No encuentro ninguna red: conecta este ordenador a la Wi-Fi para que entren los jugadores.")
     else:
         print(f"ℹ️  Solo se escucha en {host} (HOST): los móviles de los jugadores no podrán entrar.")
+    if os.environ.get("ORCO_ABRIR"):                   # run.sh / run.bat: abrir el navegador cuando ya se esté escuchando
+        _abrir_navegador_al_arrancar(port, os.environ["ORCO_ABRIR"])
     app.run(host=host, port=port, threaded=True)
+
+
+def _abrir_navegador_al_arrancar(port: int, ruta: str) -> None:
+    """Abre el navegador en http://127.0.0.1:<port><ruta> en cuanto el servidor acepta conexiones (hasta 60 s).
+    Antes se abría a los 2 segundos a ciegas: si el arranque tardaba (un Mac sin red), la página se quedaba esperando."""
+    import socket
+    import threading
+    import time
+    import webbrowser
+
+    def esperar_y_abrir():
+        fin = time.time() + 60
+        while time.time() < fin:
+            try:
+                with socket.create_connection(("127.0.0.1", port), timeout=1):
+                    break
+            except OSError:
+                time.sleep(0.3)
+        url = f"http://127.0.0.1:{port}{ruta if ruta.startswith('/') else '/intro'}"
+        if not webbrowser.open(url):
+            print(f"👉 Abre el navegador en {url}")
+
+    threading.Thread(target=esperar_y_abrir, daemon=True).start()
 
 
 if __name__ == "__main__":

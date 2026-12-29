@@ -1,5 +1,29 @@
 # Changelog de O.R.C.O.
 
+## [2.34] — 2026-12-29 — Funciona sin internet y arranca bien en un Mac sin red
+
+### Contexto
+O.R.C.O. tiene que valer en una mesa sin internet: un portátil y los móviles de los jugadores con una Wi-Fi local. Al probarlo en un Mac sin conexión, las páginas se quedaban esperando.
+
+### Corregido
+- **Sin internet las páginas se quedaban esperando:** todas cargaban sus fuentes de letra de Google, y el navegador esperaba la respuesta antes de pintar la página. Ahora O.R.C.O. lleva dentro sus fuentes (Archivo, Cinzel, IM Fell English, Press Start 2P y el resto; solo los alfabetos latinos, menos de 1 MB) y no pide nada fuera.
+- **La pizarra no funcionaba sin internet:** la pantalla de jugadores y la pizarra de la tablet cargaban su librería de dibujo de un servidor externo. Ahora usan la que lleva O.R.C.O., la misma versión que la Mesa.
+- **Arranque en un Mac sin red:** O.R.C.O. tardaba mucho en arrancar porque esperaba a que macOS dijera la dirección del propio equipo. Ahora no espera más de un segundo.
+
+### Cambiado
+- `run.sh` y `run.bat` ya no abren el navegador a los 2 segundos a ciegas: lo abre O.R.C.O. cuando ya está listo.
+- La pantalla de jugadores solo pide la librería de YouTube cuando se proyecta un vídeo o un audio de YouTube (eso sí necesita internet).
+- Al arrancar, además de las direcciones para los móviles, avisa de qué hacer con el **cortafuegos** en Mac, Windows o Linux.
+- `INSTALAR.md`: cómo **descargar** O.R.C.O. (`git clone` o el `.zip`), cómo **actualizarlo** (`git pull`) y qué necesita internet (solo YouTube y la IA de la API de Claude).
+
+### Añadido
+- `static/fonts/` con las fuentes y sus licencias (todas SIL Open Font License 1.1; detalle en `static/fonts/LICENCIAS.md`).
+
+### Ficheros modificados
+- Nuevos: `static/css/fuentes.css`, `static/fonts/` (fuentes, `LICENCIAS.md` y `licencias/`)
+- `static/css/orco.css`, `static/css/themes/*.css` (10 temas), `templates/select_system.html`, `templates/player.html`, `templates/views/ficha_tablet.html`, `templates/views/whiteboard_tablet.html`, `modulos/hexmapa/static/index.html`, `modulos/hexmapa/servidor.py`
+- `static/js/player.js`, `utils/red_local.py`, `app.py`, `run.sh`, `run.bat`, `INSTALAR.md`, `version.py`, `CHANGELOG.md`
+
 ## [2.33] — 2026-12-29 — Diseñador de sistemas, fase 4: características, tablas de referencia y campos calculados
 
 ### Contexto
