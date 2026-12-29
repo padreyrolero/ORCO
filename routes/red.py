@@ -67,8 +67,10 @@ def qr_svg():
 @bp.get("/jugadores")
 def pagina():
     redes = _redes()
+    from utils import nombre_local
     return render_template("jugadores.html", destinos=DESTINOS, redes=redes, bases={d["ip"]: d["base"] for d in redes},
-                           puerto=_puerto(), qr=segno is not None, internet=funnel_estado(_puerto()), por_funnel=_por_funnel())
+                           puerto=_puerto(), qr=segno is not None, internet=funnel_estado(_puerto()), por_funnel=_por_funnel(),
+                           nombre_local=None if _por_funnel() else nombre_local.nombre())
 
 
 @bp.get("/api/red/internet")

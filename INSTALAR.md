@@ -41,6 +41,9 @@ Los jugadores entran desde su móvil por la **Wi-Fi** de la mesa, sin internet. 
 **códigos QR** de la ficha del jugador, la pantalla de la tele y el mapa de jugadores. **Proyectar en la pantalla** pone el QR
 en la tele para que lo escaneen todos.
 
+- **Sin QR:** en la misma Wi-Fi también vale `http://orco.local:5001/view/ficha?elegir=1` (iPhone, iPad, Mac y Windows lo entienden;
+  muchos Android no, y con ellos mejor el QR). Si en la red hay otro O.R.C.O., el segundo será `orco-2.local`; el nombre se cambia con
+  `ORCO_NOMBRE_LOCAL` en el `.env` («no» para no anunciarlo).
 - Todos en la **misma Wi-Fi** que el ordenador; las redes de invitados suelen aislar los aparatos.
 - La primera vez, Windows y Mac preguntan si Python puede recibir conexiones: acepta. En Linux con `ufw`: `sudo ufw allow 5001/tcp`.
 - Con **Tailscale** también sale su dirección, para jugar desde fuera de casa.

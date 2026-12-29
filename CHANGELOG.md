@@ -1,5 +1,24 @@
 # Changelog de O.R.C.O.
 
+## [2.35] — 2026-12-29 — Entrar con orco.local, sin IP
+
+### Contexto
+Que los jugadores no tengan que teclear una IP como `192.168.1.37`: en la misma Wi-Fi, O.R.C.O. se anuncia con un nombre fácil.
+
+### Añadido
+- **`orco.local`:** O.R.C.O. se anuncia en la red local (mDNS, lo mismo que usan las impresoras; sin internet), así que en la misma Wi-Fi se puede entrar con `http://orco.local:5001/view/ficha?elegir=1`. Lo entienden iPhone, iPad, Mac y Windows; muchos Android no, y con ellos lo seguro es el QR.
+  - Sale al arrancar, junto a las direcciones, y en la página **Jugadores** («Sin QR, en la misma Wi-Fi…»).
+  - Si en la red ya hay otro O.R.C.O. con ese nombre, el segundo usa `orco-2.local`.
+  - `ORCO_NOMBRE_LOCAL` en el `.env` cambia el nombre, o lo apaga con «no».
+  - Si no se puede anunciar (sin la librería o porque la red no lo permite), todo sigue igual con la IP y los QR.
+
+### Cambiado
+- Nueva librería `zeroconf` (y su dependencia `ifaddr`). Tras un `git pull`, `run.sh` y `run.bat` la instalan solos al arrancar.
+
+### Ficheros modificados
+- Nuevo: `utils/nombre_local.py`
+- `app.py`, `routes/red.py`, `templates/jugadores.html`, `requirements.txt`, `run.sh`, `run.bat`, `.env.ejemplo`, `INSTALAR.md`, `version.py`, `CHANGELOG.md`
+
 ## [2.34] — 2026-12-29 — Funciona sin internet y arranca bien en un Mac sin red
 
 ### Contexto

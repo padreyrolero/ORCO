@@ -132,6 +132,11 @@ def main():
         for d in ips:
             donde = "desde fuera de casa (Tailscale)" if d["tipo"] == "tailscale" else "en la misma Wi-Fi"
             print(f"📱 Jugadores {donde}: http://{d['ip']}:{port}/view/ficha?elegir=1")
+        from utils import nombre_local
+        nombre = nombre_local.anunciar(port, [d["ip"] for d in ips if d["tipo"] == "local"])
+        if nombre:
+            print(f"📱 O con nombre, en la misma Wi-Fi: http://{nombre}:{port}/view/ficha?elegir=1"
+                  " (iPhone, iPad, Mac y Windows; en Android, mejor el QR)")
         if ips:
             print(f"   Códigos QR para escanear: http://127.0.0.1:{port}/jugadores")
             import platform

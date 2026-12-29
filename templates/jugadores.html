@@ -28,6 +28,8 @@
     .tarjeta p { margin: 0; font-size: .88rem; line-height: 1.4; color: #e0d2a8; }
     .qr { width: min(240px, 70vw); aspect-ratio: 1; background: #fff; border-radius: 6px; padding: 0; display: block; }
     .tarjeta.principal .qr { width: min(280px, 78vw); }
+    .nombre-local { text-align: center; margin: 1.2rem auto 0; max-width: 760px; }
+    .nombre-local small { display: block; opacity: .75; margin-top: .2rem; }
     .url { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .9rem; color: #ffb08a; overflow-wrap: anywhere; user-select: all; }
     .acciones { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: auto; padding-top: .3rem; }
     button, a.boton { font: inherit; font-size: .92rem; cursor: pointer; border-radius: 4px; padding: 8px 14px; border: 1px solid rgba(241, 228, 189, .35);
@@ -115,6 +117,10 @@
     {% endfor %}
   </div>
   {% endif %}
+  {% if nombre_local %}
+  <p class="nombre-local">Sin QR, en la misma Wi-Fi: <span class="url">http://{{ nombre_local }}:{{ puerto }}{{ destinos.ficha.ruta }}</span>
+    <small>iPhone, iPad, Mac y Windows lo entienden; muchos Android no: con ellos, el QR.</small></p>
+  {% endif %}
   <div id="estado" role="status"></div>
 
   <div class="ayuda">
@@ -123,7 +129,8 @@
       <li>Que esté en la <b>misma Wi-Fi</b> que este ordenador, sin datos móviles de por medio. Las redes de <b>invitados</b> suelen aislar los aparatos entre sí: usa la principal.</li>
       <li><b>Cortafuegos:</b> la primera vez, Windows y Mac preguntan si Python puede recibir conexiones; acepta (en Windows, «redes privadas»).
         En Linux con <code>ufw</code>: <code>sudo ufw allow {{ puerto }}/tcp</code>.</li>
-      <li>Si este ordenador cambia de red, pulsa <b>Buscar de nuevo</b>: la dirección cambia con ella.</li>
+      <li>Si este ordenador cambia de red, pulsa <b>Buscar de nuevo</b>: la dirección cambia con ella (el nombre
+        <code>.local</code>, al volver a arrancar O.R.C.O.).</li>
       <li>Para jugar desde fuera de casa, instala <b>Tailscale</b> en este ordenador y en los móviles: su dirección aparecerá arriba.</li>
     </ul>
   </div>
