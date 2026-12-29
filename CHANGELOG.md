@@ -1,5 +1,45 @@
 # Changelog de O.R.C.O.
 
+## [2.33] — 2026-12-29 — Diseñador de sistemas, fase 4: características, tablas de referencia y campos calculados
+
+### Contexto
+Que cada sistema de juego diga sus propias reglas sin tocar el código: cómo se tiran y qué modificador dan las características, las tablas de las que salen los números (GAC0, ajustes, habilidades de ladrón…) y los campos que se calculan solos. Hasta ahora, parte de esto (la ficha imprimible, el GAC0) estaba escrito a mano para AD&D y esperaba nombres de campo fijos.
+
+### Añadido
+- **Características** (Sistema → Características): tirada común (`3d6`, `4d6kh3`…), mínimo y máximo, y **modificador** sin, por **fórmula** (`(valor - 10) // 2`), **por tramos** (3 → −3 … 18 → +3) o sacado de una **columna de una tabla de referencia**. Cada característica puede tener su propia tirada. Con una leyenda que explica cómo se escriben las tiradas.
+  - Las fichas enseñan el **modificador** junto a cada característica en Campaña, en la Mesa (también en ✏️ Editar, mientras escribes), en el móvil y en la ficha imprimible.
+  - **🎲 Tirar características** en Campaña y en la Mesa, con la tirada del sistema (antes, siempre 3d6).
+- **Tablas de referencia** (Sistema → Tablas de referencia): las reglas que usa el sistema (GAC0 por nivel, ajustes de cada característica, PG, casillas de arma, idiomas, conjuros por nivel, clases, razas, pericias, habilidades de ladrón, armas…) son **notas Markdown** con una tabla, que se ven y se editan también en Obsidian. Se leen en capas: las **de serie** (de ejemplo, inventadas), las **tuyas** completas fuera del repositorio (`ORCO_TABLAS_PRIVADAS` en el `.env`) y las **de un mundo** (Editar en este mundo / Volver a la original / Nueva tabla). La ficha imprimible, el formulario de creación de PJ y la calculadora de PX leen de ellas.
+  - `tools/convertir_tablas_adnd2e.py` pasa las tablas del formato antiguo (`datos_locales/…py`) a notas; el formato antiguo sigue funcionando.
+- **Campos calculados:** un tipo de campo nuevo, **Calculado**, con una fórmula: cuentas, otros campos de la ficha (también otros calculados), `min`, `max`, redondeos, condiciones, **`mod(fue)`** y **`tabla("Tabla", buscado, "Columna")`**, que se pueden anidar: `tabla("GAC0 por nivel", nivel, tabla("Clases", clase, "Grupo"))`.
+  - Se calculan al abrir la ficha, no se guardan en la nota, y valen igual en Campaña, la Mesa, el móvil y la impresión. Si no se pueden calcular (falta un dato o no está en la tabla), se usa lo que tenga escrito la nota.
+  - Las fórmulas son seguras: solo admiten lo de esa lista, y una fórmula con otra cosa no deja guardar el sistema.
+  - En el editor, **Probar con las fichas del mundo** enseña qué da en cada ficha y qué le falta, sin guardar.
+  - Campaña los enseña en solo lectura y los recalcula al momento; en la Mesa salen en solo lectura y desde el móvil no se pide cambiarlos.
+- **Listas que salen de una tabla:** un campo de tipo lista puede tomar sus opciones de la primera columna de una tabla de referencia («Opciones de una tabla»). Para añadir una opción, se añade una fila a la tabla.
+- **Ficha del PJ en la Mesa:** pulsar un PJ de la pestaña Jugadores abre su ficha resumida (como los PNJ y monstruos), con las características y su modificador, y los botones **📄 Imprimir** y **✏️ Editar**.
+- **Campaña:** **🗑 Borrar** una nota (va a la papelera de la carpeta de trabajo; pregunta y avisa si otras notas la enlazan), **+** para crear campañas desde el panel izquierdo y **📄 Imprimir ficha** en las fichas de PJ.
+
+### Cambiado
+- **AD&D 2e:** el **GAC0 del PJ es un campo calculado** a partir de la clase y el nivel. Un multiclase que no está en la tabla conserva el GAC0 escrito en su ficha. La armadura de las habilidades de ladrón saca sus opciones de su tabla.
+- **OSR mínimo:** dos campos calculados de ejemplo, **Ataque cuerpo a cuerpo** (`ataque + mod(fue)`) y **Ataque a distancia** (`ataque + mod(des)`).
+- **Papeles en todas partes:** la ficha imprimible y la Mesa buscan la vida máxima, la defensa, el ataque, el nivel y los PX por su **papel** en el sistema, no por nombres de campo fijos. La ficha imprimible sale entera con cualquier sistema: atributos de sus características, recuadro de combate por papeles y el resto de campos en sus grupos.
+- **Ficha del turno activo:** enseña los datos de combate por papeles y las características con su modificador; el nombre sale siempre, también si no tiene retrato.
+- **«+ Nueva» con la plantilla PJ o PNJ** en Campaña crea una ficha del sistema en `PJ/` o `PNJ/` (antes, una nota suelta que la Mesa no veía).
+- Al crear un mundo ya no se copian las tablas de serie: solo las que edites en él.
+
+### Corregido
+- **Impresión:** en papel la ficha salía descolocada (la página 1 medio vacía y 6 o 7 páginas). Ahora es más compacta y cabe en 3 páginas.
+- Con las tablas de ejemplo, la armadura de las habilidades de ladrón no aplicaba ningún ajuste (los nombres de la lista no coincidían con los de la tabla).
+
+### Ficheros modificados
+- Nuevos: `systems/caracteristicas.py`, `systems/calculados.py`, `systems/reglas_adnd2e.py`, `utils/formulas.py`, `utils/tablas_referencia.py`, `tools/convertir_tablas_adnd2e.py`, `sistemas/AD&D 2e/Tablas de referencia/` (23 tablas de ejemplo)
+- `systems/cargador.py`, `systems/registry.py`, `systems/fichas.py`, `sistemas/AD&D 2e/sistema.yaml`, `sistemas/OSR mínimo/sistema.yaml`
+- `routes/views.py`, `routes/api_characters.py`, `routes/api_players.py`, `routes/api_table.py`, `routes/campana.py`, `routes/sistema.py`, `utils/sheet_summary.py`
+- `templates/master.html`, `templates/layout/base.html`, `templates/content_detail.html`, `templates/player_sheet.html`, `templates/campana.html`, `templates/views/ficha_tablet.html`
+- `static/js/master.js`, `static/js/sistema.js`, `static/js/campana.js`, `static/js/ficha_pixel.js`, `static/js/orco-iconos.js`, `static/css/master.css`, `static/css/sistema.css`, `static/css/campana.css`, `static/css/ficha_pixel.css`
+- `.env.ejemplo`, `INSTALAR.md`, `datos_locales/LEEME.md`, `version.py`, `CHANGELOG.md`
+
 ## [2.32] — 2026-12-28 — Generadores d30 en la Mesa, viaje y diario de campaña en el Mapa, y generador de calendarios
 
 ### Contexto

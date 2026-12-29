@@ -25,6 +25,18 @@ asistente:
   nombre: Asistente
   icono: 🤖
   biblioteca: osr
+caracteristicas:
+  tirada: 3d6
+  min: 3
+  max: 18
+  modificador: {'3': -3, 4-5: -2, 6-8: -1, 9-12: 0, 13-15: 1, 16-17: 2, '18': 3}
+  lista:
+  - {clave: fue, nombre: Fuerza, corto: FUE}
+  - {clave: des, nombre: Destreza, corto: DES}
+  - {clave: con, nombre: Constitución, corto: CON}
+  - {clave: int, nombre: Inteligencia, corto: INT}
+  - {clave: sab, nombre: Sabiduría, corto: SAB}
+  - {clave: car, nombre: Carisma, corto: CAR}
 fichas:
   pj:
     nombre: Personaje jugador
@@ -44,6 +56,8 @@ fichas:
     - {clave: pg_max, nombre: PG máx., tipo: numero, grupo: Combate, papel: vida_max}
     - {clave: ca, nombre: CA, tipo: numero, grupo: Combate, papel: defensa}
     - {clave: ataque, nombre: Ataque, tipo: numero, grupo: Combate, papel: ataque}
+    - {clave: ataque_cac, nombre: Ataque cuerpo a cuerpo, tipo: calculado, grupo: Combate, formula: 'ataque + mod(fue)'}
+    - {clave: ataque_dist, nombre: Ataque a distancia, tipo: calculado, grupo: Combate, formula: 'ataque + mod(des)'}
     - {clave: movimiento, nombre: Movimiento, tipo: texto, grupo: Combate}
     - {clave: px, nombre: PX, tipo: numero, papel: px}
     - {clave: equipo, nombre: Equipo, tipo: tabla, columnas: [{clave: objeto, nombre: Objeto}, {clave: notas, nombre: Notas}]}

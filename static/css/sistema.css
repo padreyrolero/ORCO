@@ -155,3 +155,50 @@ dialog .pie{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
   .cab-campos{display:none}
   .fila-campo>*:nth-child(n+4){border-top:1px solid var(--regla2)}
 }
+
+/* características: tramos del modificador y lista */
+.tramos,.lista-car{display:grid;gap:0;margin:10px 0;border:1px solid var(--regla2);background:var(--blanco);max-width:900px}
+.tramos{max-width:420px}
+.tramo{display:grid;grid-template-columns:1fr 1fr 1fr 42px;align-items:center;border-bottom:1px solid var(--regla2)}
+.car{display:grid;grid-template-columns:minmax(90px,.8fr) minmax(110px,1.1fr) 70px minmax(80px,.8fr) minmax(150px,1.4fr) 76px;align-items:center;border-bottom:1px solid var(--regla2)}
+.tramo.cab,.car.cab{font:600 10.5px/1.2 var(--f);letter-spacing:.06em;text-transform:uppercase;color:var(--tenue);padding:6px 8px;gap:8px}
+.tramo input,.car input,.car select{border:0;border-left:1px solid var(--regla2);background:transparent;height:36px;width:100%;min-width:0;padding:0 8px}
+.tramo input:first-child,.car select:first-child{border-left:0}
+.tramo .celda,.car .celda{border:0;padding:6px 8px;background:transparent}
+.car .acciones{display:flex;justify-content:flex-end}
+.tramos>.celda,.lista-car>.celda{justify-self:start;margin:8px}
+@media (max-width:640px){.car{grid-template-columns:1fr 1fr}.car.cab{display:none}}
+
+/* campos calculados: probar la fórmula */
+.fila-botones{margin:6px 0}
+.prueba-formula{font-size:13px;margin:4px 0}
+.prueba-formula small.mal{color:var(--rojo)}
+.prueba-formula table{border-collapse:collapse;margin:6px 0}
+.prueba-formula td{padding:3px 12px 3px 0;border-bottom:1px solid var(--regla2)}
+
+/* leyenda de la notación de dados */
+.leyenda{margin:6px 0 4px;max-width:640px;font-size:13px}
+.leyenda summary{cursor:pointer;color:var(--tenue)}
+.leyenda table{border-collapse:collapse;margin:8px 0 4px}
+.leyenda td{padding:4px 10px 4px 0;vertical-align:top;border-bottom:1px solid var(--regla2)}
+.leyenda td.mono{white-space:nowrap;font-weight:600}
+.leyenda small{color:var(--tenue)}
+
+/* tablas de referencia */
+.linea-tabla{display:flex;gap:0;margin:0 0 14px;max-width:520px}
+.linea-tabla input{flex:1}
+.tabla-ref{border:1px solid var(--regla2);background:var(--blanco);margin:0 0 12px;max-width:980px}
+.tabla-ref-cab{display:flex;align-items:center;gap:10px;padding:8px 10px;border-bottom:1px solid var(--regla2);flex-wrap:wrap}
+.tabla-ref-nombre{display:inline-flex;align-items:center;gap:6px;font:600 14px/1.2 var(--f);color:var(--tinta)}
+.tabla-ref-nombre svg{width:14px;height:14px}
+.tabla-ref .acciones{display:flex;gap:6px;margin-left:auto;flex-wrap:wrap}
+.tabla-ref .acciones .celda{padding:5px 9px;text-decoration:none;color:var(--tinta)}
+.tabla-ref>.nota{margin:6px 10px 0;color:var(--tenue);font-size:12.5px}
+.chip-origen{font:600 10.5px/1 var(--f);letter-spacing:.05em;text-transform:uppercase;padding:4px 6px;border:1px solid var(--regla);color:var(--tenue)}
+.chip-origen.privada{color:var(--form);border-color:var(--form)}
+.chip-origen.mundo{color:var(--hoja);background:var(--tinta);border-color:var(--tinta)}
+.tabla-ref-cuerpo{overflow-x:auto;padding:8px 10px}
+.tabla-ref table{border-collapse:collapse;font-size:12.5px;min-width:100%}
+.tabla-ref th,.tabla-ref td{border-bottom:1px solid var(--regla2);padding:4px 8px;text-align:left;vertical-align:top;max-width:340px}
+.tabla-ref th{font-weight:600;color:var(--tenue);white-space:nowrap}
+.mas-filas{margin:0 10px 8px;font-size:12.5px;color:var(--form);text-decoration:underline}

@@ -58,7 +58,10 @@ function pintarAccesos() {
   const c = actual && campanaDe(actual.ruta), cont = $("accesos");
   if (c === null || c === undefined) {                       // sin campaña abierta: las campañas que hay
     const camps = NOTAS.filter(n => n.nombre === "CAMPANA" && !/(^|\/)archivo/i.test(n.ruta));
-    cont.innerHTML = camps.length ? `<div class="cab"><span>Campañas</span></div>` + camps.map(n => `<button data-ruta="${esc(n.ruta)}">${orcoIco("book-open")}${esc(carpetaDe(n.ruta).split("/").pop())}</button>`).join("") : "";
+    cont.innerHTML = `<div class="cab"><span>Campañas</span><button class="cab-mas" id="nuevaCampana" title="Crear una campaña en este mundo">${orcoIco("plus")}</button></div>`
+      + (camps.length ? camps.map(n => `<button data-ruta="${esc(n.ruta)}">${orcoIco("book-open")}${esc(carpetaDe(n.ruta).split("/").pop())}</button>`).join("")
+                      : `<p class="nota">Ninguna todavía. Con «+» creas una: su carpeta en Campañas/, con su CAMPANA.md, su grupo en el mapa y su diario.</p>`);
+    $("nuevaCampana").onclick = nuevaCampana;
   } else {
     cont.innerHTML = `<div class="camp">${orcoIco("book-open")}${esc(c.split("/").pop())}</div>` + ACCESOS.map(([f, nom, ic]) => {
       const ruta = (c ? c + "/" : "") + f + ".md"; if (!NOTAS.some(n => n.ruta === ruta)) return "";
@@ -70,8 +73,10 @@ function pintarAccesos() {
 
 // ── Personajes del mundo: los PJ y PNJ (las fichas de sus carpetas), siempre a mano y con «+» para crear uno
 let plegados = new Set(); try { plegados = new Set(JSON.parse(localStorage.getItem("orco.personajesPlegados") || "[]")); } catch {}
+let TIPOS_PERS = [];                                         // los tipos de ficha de personaje del mundo (pj, pnj), con su carpeta
 async function pintarPersonajes() {
   let j; try { j = await api("/api/campana/personajes"); } catch { return; }
+  TIPOS_PERS = j.tipos || [];
   const cont = $("personajes");
   cont.innerHTML = j.tipos.length ? `<div class="cab"><span>Personajes</span></div>` + j.tipos.map(t => {
     const abierto = !plegados.has(t.tipo);
@@ -85,8 +90,21 @@ async function pintarPersonajes() {
     try { localStorage.setItem("orco.personajesPlegados", JSON.stringify([...plegados])); } catch {} pintarPersonajes(); });
   cont.querySelectorAll("button[data-crear]").forEach(b => b.onclick = () => crearPersonaje(b.dataset.crear, j.tipos.find(t => t.tipo === b.dataset.crear)));
 }
-async function crearPersonaje(tipo, info) {
-  const nombre = (prompt(`Nombre del ${info.nombre.toLowerCase()} nuevo:`) || "").trim(); if (!nombre) return;
+async function nuevaCampana() {
+  const nombre = (prompt("Nombre de la campaña nueva:") || "").trim(); if (!nombre) return;
+  try {
+    const r = await fetch("/api/mundos/campanas/nueva", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ nombre }) });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok || d.error) throw new Error(d.error || r.statusText);
+    await cargarArbol();
+    const nota = NOTAS.find(n => n.nombre === "CAMPANA" && carpetaDe(n.ruta).split("/").pop().toLowerCase() === nombre.toLowerCase())
+      || NOTAS.filter(n => n.nombre === "CAMPANA").find(n => carpetaDe(n.ruta).toLowerCase().includes(nombre.toLowerCase().slice(0, 6)));
+    if (nota) abrir(nota.ruta);
+    estado(`Campaña «${nombre}» creada`);
+  } catch (e) { estado("No se pudo crear la campaña: " + e.message, true); }
+}
+async function crearPersonaje(tipo, info, dado) {
+  const nombre = (dado || prompt(`Nombre del ${info.nombre.toLowerCase()} nuevo:`) || "").trim(); if (!nombre) return;
   try {
     const r = await fetch(tipo === "pj" ? "/api/players" : "/api/pnjs", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ nombre }) });
     const d = await r.json();
@@ -155,13 +173,25 @@ const valorTexto = v => v == null ? "" : Array.isArray(v) ? (v.some(x => x && ty
 function pintarProps() {
   const { props, error } = leerProps(actual.fm), form = $("propsForm"), solo = modo === "leer";
   $("propsTipo").textContent = actual.esquema ? "· ficha de " + actual.esquema.nombre.toLowerCase() : "";
-  $("propsAviso").textContent = error; $("propsMas").hidden = solo || !props;
+  $("propsAviso").textContent = error; $("propsAviso").classList.remove("ok"); $("propsMas").hidden = solo || !props;
   form.replaceChildren();
   if (!props) return;
   const filas = [], vistas = new Set();
-  for (const c of (actual.esquema ? actual.esquema.campos : [])) { filas.push({ clave: c.clave, nombre: c.nombre, tipo: c.tipo, opciones: c.opciones, grupo: c.grupo }); vistas.add(c.clave); }
+  for (const c of (actual.esquema ? actual.esquema.campos : [])) { filas.push({ clave: c.clave, nombre: c.nombre, tipo: c.tipo, opciones: c.opciones, grupo: c.grupo, formula: c.formula }); vistas.add(c.clave); }
   for (const k of Object.keys(props)) if (!vistas.has(k)) filas.push({ clave: k, nombre: k, tipo: Array.isArray(props[k]) ? "lista" : typeof props[k] === "number" ? "number" : "text", libre: true });
   if (!filas.length) { form.append(Object.assign(document.createElement("p"), { className: "nota", textContent: solo ? "Sin propiedades." : "Sin propiedades. Añade una con «+ Propiedad»." })); return; }
+  const cars = new Map(((actual.esquema || {}).caracteristicas || []).map(c => [c.clave, c]));
+  if (!solo && [...cars.values()].some(c => c.tirada)) {                // tirar las características de la ficha (3d6, 4d6kh3…)
+    const b = document.createElement("button"); b.type = "button"; b.className = "props-tirar";
+    b.textContent = "🎲 Tirar características"; b.title = "Según el sistema: " + [...new Set([...cars.values()].map(c => c.tirada).filter(Boolean))].join(", ");
+    b.onclick = () => tirarCaracteristicas([...cars.keys()]); form.append(b);
+  }
+  if (!solo && actual.esquema && actual.esquema.tipo === "pj") {           // la ficha completa para imprimir (la misma que en la Mesa)
+    const slug = actual.ruta.split("/").pop().replace(/\.md$/i, "");
+    const b = document.createElement("button"); b.type = "button"; b.className = "props-tirar";
+    b.textContent = "📄 Imprimir ficha"; b.title = "La ficha completa del PJ, lista para imprimir";
+    b.onclick = () => open("/sheet/player/" + encodeURIComponent(slug), "fichaJugador-" + slug); form.append(b);
+  }
   let grupo = null;
   for (const f of filas) {
     if (!solo && f.grupo && f.grupo !== grupo) { grupo = f.grupo; form.append(Object.assign(document.createElement("div"), { className: "props-grupo", textContent: grupo })); }
@@ -170,7 +200,11 @@ function pintarProps() {
     const fila = document.createElement("label"); fila.className = "prop";
     const et = document.createElement("span"); et.className = "prop-k"; et.textContent = f.nombre; et.title = f.clave;
     let campo;
-    if (solo) { campo = document.createElement("span"); campo.className = "prop-v"; campo.textContent = txt ?? JSON.stringify(v); }
+    if (f.tipo === "calc") {                                        // calculado: no se escribe, sale de la fórmula (se pide abajo)
+      campo = document.createElement("span"); campo.className = "prop-v prop-calc"; campo.dataset.calc = f.clave;
+      campo.textContent = txt || "…"; campo.title = "Calculado: " + (f.formula || "");
+    }
+    else if (solo) { campo = document.createElement("span"); campo.className = "prop-v"; campo.textContent = txt ?? JSON.stringify(v); }
     else if (txt === null) { campo = document.createElement("span"); campo.className = "prop-v tenue";
       campo.textContent = Array.isArray(v) ? `(lista de ${v.length}: edítala en Markdown)` : "(valor compuesto: edítalo en Markdown)"; }
     else if (f.tipo === "select" && f.opciones && f.opciones.length) {
@@ -179,12 +213,46 @@ function pintarProps() {
     } else if (f.tipo === "textarea") { campo = document.createElement("textarea"); campo.rows = 2; campo.value = txt; }
     else { campo = document.createElement("input"); campo.type = f.tipo === "number" ? "number" : "text"; campo.step = "any"; campo.value = txt;
       if (f.tipo === "lista") campo.placeholder = "valores separados por comas"; }
-    if (!solo && txt !== null) campo.addEventListener("change", () => ponerProp(f, campo.value));
+    if (!solo && txt !== null && f.tipo !== "calc") campo.addEventListener("change", () => ponerProp(f, campo.value));
     fila.append(et, campo);
+    const car = cars.get(f.clave);
+    if (car && Object.keys(car.mods).length) {                       // el modificador de la característica, al lado del valor
+      const m = document.createElement("span"); m.className = "prop-mod"; m.title = "Modificador";
+      const pinta = x => { const n = car.mods[String(parseInt(x, 10))]; m.textContent = n === undefined ? "" : (n > 0 ? "+" : n < 0 ? "−" : "±") + Math.abs(n); };
+      pinta(txt); if (!solo && campo.addEventListener) campo.addEventListener("input", () => pinta(campo.value));
+      fila.append(m);
+    }
     if (!solo && f.libre) { const x = document.createElement("button"); x.type = "button"; x.className = "prop-x"; x.title = "Quitar la propiedad"; x.textContent = "✕";
       x.onclick = e => { e.preventDefault(); if (confirm(`¿Quitar la propiedad «${f.clave}» de la nota?`)) ponerProp(f, null, true); }; fila.append(x); }
     form.append(fila);
   }
+  if (form.querySelector(".prop-calc")) calcularProps(props);
+}
+let calcPeticion = 0;
+/** Pide al servidor el valor de los campos calculados con las propiedades de ahora (aún sin guardar) y los pinta. */
+async function calcularProps(props) {
+  const n = ++calcPeticion, ruta = actual.ruta;
+  let j;
+  try { j = await api("/api/campana/calcular", { method: "POST", body: JSON.stringify({ ruta, props }) }); } catch { return; }
+  if (n !== calcPeticion || !actual || actual.ruta !== ruta) return;   // ya se ha pedido otra o se ha cambiado de nota
+  for (const el of $("propsForm").querySelectorAll(".prop-calc")) {
+    const k = el.dataset.calc, v = (j.valores || {})[k], motivo = (j.fallos || {})[k];
+    el.textContent = v != null && v !== "" ? String(v) : "—";
+    el.classList.toggle("tenue", v == null || v === "");
+    el.title = "Calculado" + (motivo ? ` (no se puede: ${motivo})` : "") + ": " + (((actual.esquema || {}).campos || []).find(c => c.clave === k) || {}).formula;
+  }
+}
+async function tirarCaracteristicas(claves) {
+  const { props } = leerProps(actual.fm); if (!props) return;
+  if (claves.some(k => props[k] !== undefined && props[k] !== "") && !confirm("Esta ficha ya tiene características. ¿Tirarlas de nuevo y sustituirlas?")) return;
+  let r;
+  try { r = await api("/api/campana/tirar-caracteristicas", { method: "POST", body: JSON.stringify({ claves }) }); delete r.status; } catch (e) { alert("No se pudieron tirar: " + e.message); return; }
+  const orden = claves.filter(k => r[k]);                          // en el orden del sistema (el servidor las da por orden alfabético)
+  for (const k of orden) props[k] = r[k].valor;
+  actual.fm = OrcoEditor.yaml.dump(props).replace(/\n$/, "");
+  actual.crudoViejo = true; programarGuardado(); pintarProps();
+  $("propsAviso").classList.add("ok");
+  $("propsAviso").textContent = "Tirado: " + orden.map(k => [k, r[k]]).map(([k, t]) => `${((actual.esquema.caracteristicas || []).find(c => c.clave === k) || {}).corto || k} ${t.valor} ${t.detalle}`).join(" · ");
 }
 function ponerProp(f, valor, quitar) {
   const { props } = leerProps(actual.fm); if (!props) return;
@@ -391,6 +459,22 @@ $("duplicar").onclick = async () => {
   } catch (e) { estado("No se pudo duplicar: " + e.message, true); }
 };
 
+$("borrar").onclick = async () => {
+  if (!actual) return estado("Abre una nota primero", true);
+  const ruta = actual.ruta, nombre = nombreDe(ruta);
+  let enlaces = 0; try { enlaces = ((await api("/api/campana/enlaces?ruta=" + encodeURIComponent(ruta))).enlaces || []).length; } catch {}
+  const extra = (/(^|\/)CAMPANA\.md$/.test(ruta) ? "\n\nEs la nota principal de una campaña: la campaña dejará de salir en el Mapa y en Campañas (su carpeta y sus notas se quedan)." : "")
+    + (enlaces ? `\n\n${enlaces} nota${enlaces === 1 ? " enlaza" : "s enlazan"} a ella: esos enlaces se quedarán sin destino.` : "");
+  if (!confirm(`¿Borrar «${nombre}»?\n\nNo se pierde: pasa a la papelera de la carpeta de trabajo (.trash), de donde se puede recuperar.${extra}`)) return;
+  clearTimeout(tGuardar); sucia = false;                         // que el guardado automático no la vuelva a crear
+  try {
+    const j = await api("/api/campana/borrar", { method: "POST", body: JSON.stringify({ ruta }) });
+    actual = null; $("vacio").hidden = false; history.replaceState(null, "", location.pathname);
+    await cargarArbol(); pintarPersonajes(); pintarAccesos();
+    estado(`«${nombre}» está en la papelera: ${j.papelera}`);
+  } catch (e) { estado("No se pudo borrar: " + e.message, true); }
+};
+
 // ── proyectar en la pantalla de jugadores: lo seleccionado o la nota entera (sin propiedades)
 $("proyectar").onclick = async () => {
   if (!actual) return estado("Abre una nota primero", true);
@@ -420,12 +504,18 @@ function abrirNueva() {
   const carpetas = [...new Set(NOTAS.map(n => carpetaDe(n.ruta)))].sort((a, b) => a.localeCompare(b, "es"));
   $("nCarpeta").innerHTML = carpetas.map(c => `<option value="${esc(c)}">${esc(c || "(raíz)")}</option>`).join("");
   $("nCarpeta").value = actual ? carpetaDe(actual.ruta) : (carpetas[0] || "");
-  $("nNombre").value = ""; $("nAviso").textContent = ""; $("dNueva").showModal(); $("nNombre").focus();
+  $("nNombre").value = ""; $("nAviso").textContent = ""; $("nCarpeta").disabled = false; $("nPlantilla").onchange(); $("dNueva").showModal(); $("nNombre").focus();
 }
 $("nuevaBtn").onclick = abrirNueva;
 $("nCancelar").onclick = () => $("dNueva").close();
+$("nPlantilla").onchange = () => {                           // PJ y PNJ: son fichas del sistema, van a su carpeta
+  const t = TIPOS_PERS.find(x => x.tipo === $("nPlantilla").value);
+  $("nCarpeta").disabled = !!t; $("nAviso").textContent = t ? `Se crea como ficha de ${t.nombre.toLowerCase()} del sistema, en ${t.carpeta}/.` : "";
+};
 $("nCrear").onclick = async () => {
   const nombre = $("nNombre").value.trim(); if (!nombre) return ($("nAviso").textContent = "Ponle un nombre");
+  const t = TIPOS_PERS.find(x => x.tipo === $("nPlantilla").value);
+  if (t) { $("dNueva").close(); return crearPersonaje(t.tipo, t, nombre); }
   try { const j = await api("/api/campana/nueva", { method: "POST", body: JSON.stringify({ carpeta: $("nCarpeta").value, nombre, plantilla: $("nPlantilla").value }) });
     $("dNueva").close(); await cargarArbol(); abrir(j.ruta); if (j.existia) estado("Ya existía: abierta"); }
   catch (e) { $("nAviso").textContent = e.message; }

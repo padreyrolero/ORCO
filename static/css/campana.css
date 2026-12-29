@@ -229,3 +229,10 @@ dialog input,dialog select{font:14px var(--f);letter-spacing:0;text-transform:no
 #personajes button.pers[aria-current=true]{background:var(--papel2);color:var(--tinta);box-shadow:inset 3px 0 0 var(--rojo)}
 #personajes .nota{margin:2px 6px 6px 22px}
 #arbol .vacia{display:block;padding:2px 8px;color:var(--regla);font-size:12px;font-style:italic}
+.props-pie span.ok{color:var(--tenue)}
+.prop-mod{min-width:28px;text-align:right;font:600 13px/1 var(--f);color:var(--form);font-variant-numeric:tabular-nums}
+.props-tirar{grid-column:1/-1;justify-self:start;margin:6px 0 2px;padding:5px 10px;border:1px solid var(--regla);background:var(--blanco);font:600 12.5px/1.2 var(--f);color:var(--tinta);cursor:pointer}
+.props-tirar:hover{border-color:var(--form)}
+.cab-mas{margin-left:auto;display:grid;place-content:center;width:22px;height:22px;color:var(--tenue)}
+.cab-mas:hover{color:var(--tinta)}
+.cab-mas svg{width:14px;height:14px}

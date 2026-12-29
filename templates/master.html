@@ -643,9 +643,11 @@
           </span>
         </div>
         <div class="card-list" id="playersList">
+          {% set papeles_pj = (system.sheets.pj.roles if system.sheets and system.sheets.pj else {}) or {} %}
+          {% set k_vida, k_defensa = papeles_pj.vida_max or 'hp_max', papeles_pj.defensa or 'ca' %}
           {% for p in grimorio_players %}
           <div class="tarjeta player-card" data-slug="{{ p.slug }}" data-nombre="{{ p.nombre }}" data-campana="{{ p['campaña'] or '' }}">
-            <div style="display:flex;align-items:center;gap:8px;">
+            <div style="display:flex;align-items:center;gap:8px;cursor:pointer;" onclick="showContentDetail('player', {{ p.slug|tojson|forceescape }})" title="Ver ficha">
               {% if p.portrait_path %}
               <img src="{{ p.portrait_path }}" style="width:32px;height:32px;border-radius:50%;object-fit:cover;flex-shrink:0;">
               {% else %}
@@ -659,14 +661,14 @@
                 </small>
               </div>
               <div style="display:flex;flex-direction:column;align-items:flex-end;gap:2px;font-size:11px;">
-                {% if p.hp_max %}<span style="color:var(--accent,#c9a84c);">{{ system.hp_label }} {{ p.hp_max }}</span>{% endif %}
-                {% if p.ca %}<span style="color:var(--muted,#aaa);">CA {{ p.ca }}</span>{% endif %}
+                {% if p[k_vida] %}<span style="color:var(--accent,#c9a84c);">{{ system.hp_label }} {{ p[k_vida] }}</span>{% endif %}
+                {% if p[k_defensa] not in (none, '') %}<span style="color:var(--muted,#aaa);">{{ system.ac_label or 'CA' }} {{ p[k_defensa] }}</span>{% endif %}
               </div>
             </div>
             <div style="display:flex;gap:4px;margin-top:6px;">
               {% if system.initiative_mode != 'speed_save' %}<input type="number" class="player-ini-input" placeholder="{{ system.initiative_label }}" title="Valor de {{ system.initiative_label }} a usar al añadir" style="width:44px;font-size:10px;padding:2px 4px;">{% endif %}
-              <button class="btn-player-add-initiative btn-sm" data-slug="{{ p.slug }}" data-nombre="{{ p.nombre }}" data-hp="{{ p.hp_max or 0 }}" style="font-size:10px;padding:2px 6px;flex:1;" title="Añadir a iniciativa">⚔️ Iniciativa</button>
-              <button class="btn-player-sheet btn-sm" data-slug="{{ p.slug }}" style="font-size:10px;padding:2px 6px;" title="Ver ficha completa / imprimir" onclick="window.open('/sheet/player/{{ p.slug }}', 'fichaJugador-{{ p.slug }}')">📄</button>
+              <button class="btn-player-add-initiative btn-sm" data-slug="{{ p.slug }}" data-nombre="{{ p.nombre }}" data-hp="{{ p[k_vida] or 0 }}" style="font-size:10px;padding:2px 6px;flex:1;" title="Añadir a iniciativa">⚔️ Iniciativa</button>
+              <button class="btn-player-sheet btn-sm" data-slug="{{ p.slug }}" style="font-size:10px;padding:2px 6px;" title="Imprimir la ficha" onclick="window.open('/sheet/player/{{ p.slug }}', 'fichaJugador-{{ p.slug }}')">📄 Imprimir</button>
               <button class="btn-player-edit btn-sm" data-slug="{{ p.slug }}" style="font-size:10px;padding:2px 6px;" title="Editar">✏️</button>
               <button class="btn-player-delete btn-sm" data-slug="{{ p.slug }}" data-nombre="{{ p.nombre }}" style="font-size:10px;padding:2px 6px;color:#e74c3c;" title="Eliminar">🗑</button>
             </div>
@@ -959,6 +961,7 @@
 <script id="rules-data" type="application/json">{{ grimorio_rules | tojson }}</script>
 <script id="system-config" type="application/json">{{ system | tojson }}</script>
 <script id="players-data" type="application/json">{{ grimorio_players | tojson }}</script>
+<script id="caracteristicas-data" type="application/json">{{ caracteristicas | tojson }}</script>
 
 <!-- Asistente IA -->
 <button id="assistant-fab" title="{{ system.assistant_icon or '🤖' }} {{ system.assistant_name or 'Asistente IA' }} · {{ system.short_name }}" aria-label="Abrir asistente IA">{{ system.assistant_icon or '🤖' }}</button>
@@ -1362,7 +1365,7 @@
 {% block scripts %}
 <script src="{{ url_for('static', filename='js/orco-iconos.js') }}"></script>
 <script>orcoPintarIconos(document.querySelector('.orco-barra'));</script>
-  <script src="{{ url_for('static', filename='js/master.js') }}?v=26"></script>
+  <script src="{{ url_for('static', filename='js/master.js') }}?v=27"></script>
   <script src="{{ url_for('static', filename='js/table_feed.js') }}?v=4" data-mode="master"></script>
   <script src="{{ url_for('static', filename='js/assistant.js') }}"></script>
   <script>
@@ -2465,7 +2468,33 @@
     .then(d => { armasCatalogo = d.armas || []; })
     .catch(() => {});
 
-  const ABILITY_KEYS = ['fue', 'des', 'con', 'int', 'sab', 'car'];
+  // Características del sistema (clave, nombre, tirada, rango y modificador por valor); sin ellas, las seis de siempre.
+  const CARACTERISTICAS = JSON.parse(document.getElementById('caracteristicas-data').textContent || '[]');
+  const CAR_POR_CLAVE = Object.fromEntries(CARACTERISTICAS.map(c => [c.clave, c]));
+  const ABILITY_KEYS = CARACTERISTICAS.length ? CARACTERISTICAS.map(c => c.clave) : ['fue', 'des', 'con', 'int', 'sab', 'car'];
+
+  /** El modificador de una característica para un valor («+2», «−1», «±0»), o '' si el sistema no da. */
+  function textoMod(k, valor) {
+    const c = CAR_POR_CLAVE[k];
+    if (!c || !c.mods || valor === '' || valor == null) return '';
+    const m = c.mods[String(parseInt(valor, 10))];
+    if (m == null) return '';
+    return m > 0 ? '+' + m : m < 0 ? '−' + Math.abs(m) : '±0';
+  }
+  function pintarMod(k) {
+    const input = fieldsContainer.querySelector(`input[name="${k}"]`);
+    const span = fieldsContainer.querySelector(`.car-mod[data-car="${k}"]`);
+    if (input && span) span.textContent = textoMod(k, input.value);
+  }
+  /** Tira las características con la tirada del sistema (en el servidor: 3d6, 4d6kh3…, ajustadas a su rango). */
+  async function tirarCars(claves) {
+    try {
+      const r = await fetch('/api/campana/tirar-caracteristicas', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ claves }) });
+      const j = await r.json();
+      claves.forEach(k => { if (j[k]) setAbilityBase(k, j[k].valor); else if (!CARACTERISTICAS.length) setAbilityBase(k, roll3d6Base()); });
+    } catch (e) { claves.forEach(k => setAbilityBase(k, roll3d6Base())); }
+  }
+  function roll3d6Base() { let s = 0; for (let i = 0; i < 3; i++) s += 1 + Math.floor(Math.random() * 6); return s; }
   // Puntuación base (lo tirado/escrito, sin el bonus racial) y bonus racial
   // actualmente aplicado. El valor mostrado en el input es SIEMPRE base+mod,
   // recalculado por completo cada vez — así da igual si se tira el dado antes
@@ -2478,6 +2507,7 @@
     const input = fieldsContainer.querySelector(`input[name="${k}"]`);
     if (!input) return;
     input.value = (baseAbilityScores[k] || 0) + (appliedRaceMods[k] || 0);
+    pintarMod(k);
   }
 
   function setAbilityBase(k, value) {
@@ -2689,8 +2719,8 @@
 
   function buildForm(data) {
     fieldsContainer.innerHTML = '';
-    appliedRaceMods = { fue: 0, des: 0, con: 0, int: 0, sab: 0, car: 0 };
-    baseAbilityScores = { fue: 0, des: 0, con: 0, int: 0, sab: 0, car: 0 };
+    appliedRaceMods = Object.fromEntries(ABILITY_KEYS.map(k => [k, 0]));
+    baseAbilityScores = Object.fromEntries(ABILITY_KEYS.map(k => [k, 0]));
     ABILITY_KEYS.forEach(k => {
       baseAbilityScores[k] = (data && data[k] !== undefined && data[k] !== '') ? (parseInt(data[k], 10) || 0) : 0;
     });
@@ -2709,19 +2739,15 @@
       }
     });
 
-    function roll3d6() {
-      let total = 0;
-      for (let i = 0; i < 3; i++) total += 1 + Math.floor(Math.random() * 6);
-      return total;
-    }
-
     // GAC0 (antes THAC0) y puntos de golpe, calculados a partir de nivel + clase.
     function recalcCombate() {
       const box = document.getElementById('combateCalcBox');
       if (!charData || !box) return;
       const claseSel = fieldsContainer.querySelector('select[name="clase"]');
       const nivelInput = fieldsContainer.querySelector('input[name="nivel"]');
-      const thac0Input = fieldsContainer.querySelector('input[name="thac0"]');
+      // El ataque y la vida máxima por papeles del sistema (en AD&D, thac0 y hp_max); un calculado no se toca
+      const rolesPj = (systemConfig.sheets && systemConfig.sheets.pj && systemConfig.sheets.pj.roles) || {};
+      const thac0Input = fieldsContainer.querySelector(`input[name="${rolesPj.ataque || 'thac0'}"]:not([data-calc])`);
       const claseNombre = claseSel ? claseSel.value : '';
       const nivel = Math.max(1, parseInt(nivelInput && nivelInput.value, 10) || 1);
 
@@ -2756,7 +2782,7 @@
         const resultado = document.createElement('span');
         resultado.style.cssText = 'font-size:10px;color:var(--accent,#c9a84c);';
         btn.addEventListener('click', () => {
-          const hpInput = fieldsContainer.querySelector('input[name="hp_max"]');
+          const hpInput = fieldsContainer.querySelector(`input[name="${rolesPj.vida_max || 'hp_max'}"]:not([data-calc])`);
           const conInput = fieldsContainer.querySelector('input[name="con"]');
           const con = Math.max(3, Math.min(19, parseInt(conInput && conInput.value, 10) || 10));
           const conMod = charData.con_mod_pg[con] || 0;
@@ -2988,6 +3014,15 @@
           actualizarHabilidadesClase();
           renderConjurosPicker(input.value);
         });
+      } else if (f.type === 'calc') {
+        // Calculado: sale de su fórmula al leer la ficha; no se escribe (se recalcula al guardar y volver a abrir).
+        input = document.createElement('input');
+        input.type = 'text';
+        input.value = val;
+        input.readOnly = true;
+        input.placeholder = '—';
+        input.title = 'Calculado: ' + (f.formula || '') + '. Se actualiza al guardar.';
+        input.dataset.calc = '1';
       } else if (f.type === 'select') {
         input = document.createElement('select');
         (f.options || []).forEach(opt => {
@@ -3010,26 +3045,36 @@
       input.name = f.key;
       input.style.cssText = 'background:var(--input-bg,#1a1a1a);border:1px solid var(--line,#333);color:var(--text,#ccc);padding:5px 8px;border-radius:3px;font-size:13px;';
       if (f.type === 'textarea') input.style.resize = 'vertical';
+      if (f.type === 'calc') { input.style.borderStyle = 'dashed'; input.style.color = 'var(--accent,#c9a84c)'; }
 
       if (ABILITY_KEYS.includes(f.key)) {
         const row = document.createElement('div');
         row.style.cssText = 'display:flex;gap:4px;align-items:center;min-width:0;';
         input.style.flex = '1';
         input.style.minWidth = '0';
-        input.title = 'Método estándar: 3d6 en orden';
+        const tirada = (CAR_POR_CLAVE[f.key] || {}).tirada || '3d6';
+        input.title = 'Tirada: ' + tirada;
         const rollBtn = document.createElement('button');
         rollBtn.type = 'button';
         rollBtn.textContent = '🎲';
-        rollBtn.title = 'Tirar 3d6';
+        rollBtn.title = 'Tirar ' + tirada;
         rollBtn.style.cssText = 'flex-shrink:0;padding:3px 6px;font-size:12px;';
-        rollBtn.addEventListener('click', () => setAbilityBase(f.key, roll3d6()));
+        rollBtn.addEventListener('click', () => tirarCars([f.key]));
+        const modSpan = document.createElement('span');                 // el modificador, al lado del valor
+        modSpan.className = 'car-mod';
+        modSpan.dataset.car = f.key;
+        modSpan.title = 'Modificador';
+        modSpan.style.cssText = 'flex-shrink:0;min-width:2.4em;text-align:center;font-weight:600;color:var(--accent,#c9a84c);font-size:12px;';
+        modSpan.textContent = textoMod(f.key, val);
         // Si el usuario edita el valor a mano, se reinterpreta como el total
         // deseado y se recalcula la base para que el bonus racial siga cuadrando.
         input.addEventListener('input', () => {
           const total = parseInt(input.value, 10) || 0;
           baseAbilityScores[f.key] = total - (appliedRaceMods[f.key] || 0);
+          pintarMod(f.key);
         });
         row.appendChild(input);
+        row.appendChild(modSpan);
         row.appendChild(rollBtn);
         wrap.appendChild(row);
       } else {
@@ -3085,14 +3130,10 @@
       if (fields.some(f => ABILITY_KEYS.includes(f.key))) {
         const rollAllBtn = document.createElement('button');
         rollAllBtn.type = 'button';
-        rollAllBtn.textContent = '🎲 Tirar las 6 (3d6 en orden)';
+        const tiradas = [...new Set(fields.filter(f => ABILITY_KEYS.includes(f.key)).map(f => (CAR_POR_CLAVE[f.key] || {}).tirada || '3d6'))];
+        rollAllBtn.textContent = `🎲 Tirar características (${tiradas.join(', ')}, en orden)`;
         rollAllBtn.style.cssText = 'font-size:10px;padding:3px 8px;align-self:flex-start;';
-        rollAllBtn.addEventListener('click', () => {
-          fields.forEach(f => {
-            if (!ABILITY_KEYS.includes(f.key)) return;
-            setAbilityBase(f.key, roll3d6());
-          });
-        });
+        rollAllBtn.addEventListener('click', () => tirarCars(fields.filter(f => ABILITY_KEYS.includes(f.key)).map(f => f.key)));
         fieldsContainer.appendChild(rollAllBtn);
       }
     });
@@ -3278,8 +3319,7 @@
     const img = document.getElementById('playerPortraitImg');
     const placeholder = document.getElementById('playerPortraitPlaceholder');
     const btn = document.getElementById('btnPlayerPortrait');
-    if (!charData) { box.style.display = 'none'; return; } // solo tiene sentido en AD&D2e por ahora
-    box.style.display = 'flex';
+    box.style.display = 'flex';                              // la imagen del PJ vale para cualquier sistema (va al mundo: Adjuntos/Retratos/PJ)
 
     const portraitPath = data && data.portrait_path;
     if (portraitPath) {

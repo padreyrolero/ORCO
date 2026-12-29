@@ -123,6 +123,7 @@ sus campañas; todos viven dentro de la carpeta madre (`ORCO_CAMPANAS` en `.env`
   clase Mago/Clérigo, nivel, escuela y esfera; se cambian en el editor de Sistema). Si la copia del sistema de un mundo es anterior y no
   las trae, se usan las del sistema de serie con el mismo id; si el sistema no las define, se edita el Markdown en bruto.
   Si prefieres tenerlos en otro sitio (por ejemplo fuera de tu vault de Obsidian), pon `ORCO_GRIMORIOS=/ruta/a/Grimorios` en el `.env`.
+- **Tablas de referencia** (GAC0, ajustes de cada característica, habilidades de ladrón…): las de AD&D que trae O.R.C.O. son de ejemplo. Para usar las de tu manual sin publicarlas, ponlas en una carpeta tuya (`<carpeta>/adnd2e/`, una nota por tabla) y `ORCO_TABLAS_PRIVADAS=<carpeta>` en el `.env`. Mira `datos_locales/LEEME.md`.
 - **Historial de la mesa:** cada tirada y cada mensaje del chat se guardan en el propio mundo (`Mesa/registro.jsonl`), así que viajan
   con él. En la Mesa, panel **🎲 Mesa → 📜 Historial de la mesa** enseña los días de partida y todo lo que pasó (mensajes secretos
   incluidos: es solo del máster, no se ve por el enlace público); **💾 Guardar como nota** deja ese día en `Mesa/Sesión AAAA-MM-DD.md`.

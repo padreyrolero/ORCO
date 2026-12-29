@@ -172,6 +172,11 @@ def api_presence_list():
     return jsonify({"success": True, "present": get_presence()})
 
 
+def _cars(system: dict) -> dict:
+    from systems.caracteristicas import para_resumen
+    return para_resumen(system)
+
+
 @bp.get("/sheet-pj/<slug>")
 def api_sheet_pj(slug: str):
     """La ficha resumida de un PJ del mundo por su fichero, aunque no esté en la iniciativa (el móvil del jugador)."""
@@ -180,7 +185,7 @@ def api_sheet_pj(slug: str):
     meta = fichas.jugador(system, slug)
     if not meta:
         return jsonify({"success": True, "sheet": None, "system": system_id})
-    return jsonify({"success": True, "system": system_id, "sheet": summarize(system_id, meta, False, hoja=system.get("sheets", {}).get("pj"))})
+    return jsonify({"success": True, "system": system_id, "sheet": summarize(system_id, meta, False, hoja=system.get("sheets", {}).get("pj"), cars=_cars(system))})
 
 
 @bp.get("/sheet/<int:char_id>")
@@ -197,4 +202,4 @@ def api_sheet(char_id: int):
     if not meta:
         return jsonify({"success": True, "sheet": None, "system": system_id})
     hoja = None if is_monster else system.get("sheets", {}).get("pj")
-    return jsonify({"success": True, "system": system_id, "sheet": summarize(system_id, meta, is_monster, hoja=hoja)})
+    return jsonify({"success": True, "system": system_id, "sheet": summarize(system_id, meta, is_monster, hoja=hoja, cars=_cars(system))})

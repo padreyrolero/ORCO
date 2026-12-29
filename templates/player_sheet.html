@@ -134,6 +134,7 @@
   .stat-box { border: 1px solid var(--line); border-radius: 8px; background: var(--card); text-align: center; padding: 8px 4px; box-shadow: 0 2px 5px rgba(0,0,0,.3); }
   .stat-box .k { font-family: 'Cinzel', serif; font-size: 13px; letter-spacing: .12em; color: var(--muted); display: block; }
   .stat-box .v { font-family: 'Cinzel', serif; font-size: 28px; color: var(--gold); display: block; margin-top: 2px; min-height: 1em; }
+  .stat-box .v .stat-mod { font-size: 14px; color: var(--muted); }
   .stat-derived { margin-top: 6px; border-top: 1px solid var(--line); padding-top: 4px; }
   .stat-derived-row { display: grid; grid-template-columns: 1fr auto; gap: 6px; align-items: baseline; font-size: 13px; line-height: 1.4; font-family: 'IM Fell English', Georgia, serif; padding: 2px 0; }
   .stat-derived-row .dk { color: var(--muted); text-align: left; }
@@ -295,6 +296,33 @@
     }
     .prov-check.filled { background: #000 !important; }
     a[href]::after { content: none !important; }
+
+    /* Tamaño de papel: en pantalla la ficha es grande, en A4 tiene que caber. Todo más compacto para que la
+       página 1 lleve cabecera, atributos, combate, salvaciones y movimiento sin que un apartado salte entero. */
+    @page { size: A4; margin: 10mm; }
+    .sheet { border: none !important; padding: 0 !important; }
+    .sheet-section { margin-bottom: 8px; }
+    .sheet-section-title { font-size: 9px; margin-bottom: 4px; padding-bottom: 2px; }
+    .sheet-header { padding-bottom: 6px !important; margin-bottom: 8px !important; }
+    .sheet-portrait, .sheet-portrait--empty { width: 70px !important; height: 70px !important; font-size: 28px !important; }
+    .sheet-header h1 { font-size: 20px !important; }
+    .identity-grid, .stat-grid, .combat-grid, .save-grid, .move-grid { gap: 4px; }
+    .identity-box { padding: 2px 4px; box-shadow: none; }
+    .identity-box .v { font-size: 11px; }
+    .stat-box { padding: 3px 4px; box-shadow: none; }
+    .stat-box .k { font-size: 10px; }
+    .stat-box .v { font-size: 18px; }
+    .stat-derived { margin-top: 2px; padding-top: 2px; }
+    .stat-derived-row { font-size: 10px; line-height: 1.15; padding: 0; }
+    .stat-derived-row .dv { font-size: 11px; }
+    .combat-box, .save-box, .move-box { padding: 3px 4px; box-shadow: none; }
+    .combat-box .v { font-size: 18px; }
+    .save-box .v, .move-box .v { font-size: 13px; }
+    .habilidades-list { font-size: 10px; margin: 0; }
+    .sheet-table th, .sheet-table td { padding-top: 2px !important; padding-bottom: 2px !important; }
+    /* Las notas sí pueden pasar a la página siguiente (son líneas para escribir a mano) */
+    .sheet-section--fill { break-inside: auto; page-break-inside: auto; }
+    .sheet-table-wrap { overflow: visible !important; box-shadow: none !important; }
   }
 </style>
 </head>
@@ -400,15 +428,16 @@
       </section>
       {% endif %}
 
-      {% set attrs = [('FUE', 'fue', metadata.fue), ('DES', 'des', metadata.des), ('CON', 'con', metadata.con), ('INT', 'int', metadata.int), ('SAB', 'sab', metadata.sab), ('CAR', 'car', metadata.car)] %}
-      {% if attrs|selectattr('2', 'defined')|list|length > 0 %}
+      {# Las características del sistema (sección «Características» del editor), con su modificador #}
+      {% if atributos %}
       <section class="sheet-section">
         <h3 class="sheet-section-title">Atributos</h3>
         <div class="stat-grid">
-          {% for label, key, val in attrs %}
+          {% for a in atributos %}
+          {% set key, val = a.clave, a.valor %}
           <div class="stat-box">
-            <span class="k">{{ label }}</span>
-            <span class="v">{{ val if val is not none else '' }}</span>
+            <span class="k">{{ a.etiqueta }}</span>
+            <span class="v">{{ val if val is not none else '' }}{% if a.mod and not (derivados and derivados[key]) %} <small class="stat-mod">{{ a.mod }}</small>{% endif %}</span>
             {% if derivados and derivados[key] %}
             <div class="stat-derived">
               {% for dk, dv in derivados[key].items() %}
@@ -427,25 +456,31 @@
 
       <section class="sheet-section">
         <h3 class="sheet-section-title">Combate</h3>
+        {# Por papeles del sistema (vida máxima, defensa, ataque, iniciativa, PX), se llamen como se llamen los campos #}
         <div class="combat-grid">
+          {% for c in combate %}
           <div class="combat-box">
-            <span class="k">PG Máx</span>
-            <span class="v">{{ metadata.hp_max if metadata.hp_max is not none and metadata.hp_max != '' else '' }}</span>
+            <span class="k">{{ c.etiqueta }}</span>
+            <span class="v">{{ c.valor if c.valor is not none and c.valor != '' else '' }}</span>
           </div>
-          <div class="combat-box">
-            <span class="k">CA</span>
-            <span class="v">{{ metadata.ca if metadata.ca is not none and metadata.ca != '' else '' }}</span>
-          </div>
-          <div class="combat-box">
-            <span class="k">GAC0</span>
-            <span class="v">{{ metadata.thac0 if metadata.thac0 is not none and metadata.thac0 != '' else '' }}</span>
-          </div>
-          <div class="combat-box">
-            <span class="k">PX</span>
-            <span class="v">{{ metadata.experiencia if metadata.experiencia is not none and metadata.experiencia != '' else '' }}</span>
-          </div>
+          {% endfor %}
         </div>
       </section>
+
+      {# Los campos del sistema que este diseño no coloca en otro sitio, por grupos #}
+      {% for grupo, items in otros.items() %}
+      <section class="sheet-section">
+        <h3 class="sheet-section-title">{{ grupo }}</h3>
+        <div class="identity-grid">
+          {% for it in items %}
+          <div class="identity-box">
+            <span class="k">{{ it.etiqueta }}</span>
+            <span class="v">{{ it.valor if it.valor is not none and it.valor != '' else '' }}</span>
+          </div>
+          {% endfor %}
+        </div>
+      </section>
+      {% endfor %}
 
       {% set salvaciones = [('Muerte/Veneno', metadata.st_muerte), ('Varita', metadata.st_varita), ('Petri./Polim.', metadata.st_petrificacion), ('Aliento', metadata.st_aliento), ('Conjuros', metadata.st_conjuros)] %}
       {% if salvaciones|selectattr('1', 'defined')|list|length > 0 %}
@@ -523,7 +558,7 @@
          tabla — nada de fondos CSS) pero partiendo el texto por líneas en vez
          de por comas, y con una sección--fill para que el <section> ocupe el
          resto de la página disponible antes del salto. #}
-      {% macro tabla_notas(titulo, raw_value, min_rows=34) %}
+      {% macro tabla_notas(titulo, raw_value, min_rows=24) %}
       {% set items = (raw_value.split('\n') | list) if raw_value else [] %}
       <section class="sheet-section sheet-section--fill">
         <h3 class="sheet-section-title">{{ titulo }}</h3>
@@ -545,6 +580,7 @@
       {# ── Página 1: combate, pericias e idiomas ── #}
       {% set armas_field = (system.player_fields | selectattr('key', 'equalto', 'armas_combate') | first) %}
       {% if armas_field %}{{ tabla_campo(armas_field, metadata) }}{% endif %}
+      {% for f in tablas_extra %}{{ tabla_campo(f, metadata) }}{% endfor %}
 
       {% set texto_pagina1 = [('Ataques especiales', metadata.ataques_especiales), ('Munición', metadata.municion), ('Habilidades especiales (adicionales)', metadata.habilidades_especiales)] %}
       {% if texto_pagina1|selectattr('1', 'defined')|list|length > 0 %}
@@ -583,6 +619,13 @@
       {% if metadata is mapping and 'pericias' in metadata %}{{ tabla_lista('Pericias (no armas)', metadata.pericias, 4) }}{% endif %}
       {% if metadata is mapping and 'pericias_armas' in metadata %}{{ tabla_lista('Pericias en armas', metadata.pericias_armas, 4) }}{% endif %}
       {% if metadata is mapping and 'idiomas' in metadata %}{{ tabla_lista('Idiomas', metadata.idiomas) }}{% endif %}
+
+      {% for tx in textos_extra %}
+      <section class="sheet-section">
+        <h3 class="sheet-section-title">{{ tx.etiqueta }}</h3>
+        <div class="text-block"><p class="text-block-body">{{ tx.valor or '' }}</p></div>
+      </section>
+      {% endfor %}
 
       {{ tabla_notas('Notas', metadata.notas if metadata is mapping else none) }}
 

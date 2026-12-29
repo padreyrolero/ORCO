@@ -1410,7 +1410,7 @@ function pnjD30Abrir() {
     document.body.appendChild(caja);
     caja.addEventListener('click', e => { if (e.target === caja) caja.hidden = true; });
     document.getElementById('pnjD30Cerrar').onclick = () => { caja.hidden = true; };
-    document.getElementById('pnjD30Guardar').onclick = pnjD30Guardar;
+    document.getElementById('pnjD30Guardar').onclick = () => pnjD30Guardar();   // sin argumentos: lee la ficha del d30
   }
   caja.hidden = false;
 }
@@ -2962,12 +2962,25 @@ function updateActiveTurnDisplay(char) {
   const img = document.getElementById('active-turn-img');
   const name = document.getElementById('active-turn-name');
 
+  // El nombre sale siempre; sin retrato, un hueco con el icono del tipo (PJ o criatura)
+  container.style.display = 'block';
+  name.textContent = char.name;
+  let hueco = document.getElementById('active-turn-sin-img');
+  if (!hueco) {
+    hueco = document.createElement('span');
+    hueco.id = 'active-turn-sin-img';
+    hueco.setAttribute('aria-hidden', 'true');
+    container.insertBefore(hueco, name);
+  }
   if (char.portrait_path) {
-    container.style.display = 'block';
     img.src = char.portrait_path;
-    name.textContent = char.name;
+    img.style.display = '';
+    hueco.style.display = 'none';
   } else {
-    container.style.display = 'none';
+    img.removeAttribute('src');
+    img.style.display = 'none';
+    hueco.textContent = char.type === 'monster' ? '👹' : '👤';
+    hueco.style.display = '';
   }
 
   loadActiveTurnSheet(char.id);
@@ -2994,9 +3007,9 @@ function loadActiveTurnSheet(charId) {
 
 /**
  * Renders the stat chips + body (attacks/description) for the active-turn
- * character. Supports both the 5e/Dark Sun field schema (hp/ac/challenge/xp)
- * and the AD&D2e schema (ca/thac0/dg/movimiento/px), plus plain player
- * sheets (hp_max/ca/atributos/ataques).
+ * character. Sheets with a schema bring `papeles` (vida, defensa, ataque…
+ * by the system's roles); grimoire creatures without one fall back to the
+ * usual keys (hp/ac/challenge/xp, ca/thac0/dg/movimiento/px).
  * @param {{metadata: object, html: string}|null} sheet
  * @returns {void}
  */
@@ -3018,15 +3031,26 @@ function renderActiveTurnSheet(sheet) {
     }
   };
 
-  addChip(systemConfig.hp_label || 'PV', m.hp ?? m.hp_max);
-  addChip('CA', m.ac ?? m.ca);
-  addChip('Desafío', m.challenge ?? m.desafio);
-  addChip('THAC0', m.thac0);
-  addChip('Dados de Golpe', m.dg);
-  addChip('PX', m.xp ?? m.px);
-  addChip('Movimiento', m.movimiento ?? m.speed);
-  addChip('Clase', m.clase);
-  addChip('Nivel', m.nivel);
+  if (sheet.papeles && sheet.papeles.length) {
+    // Ficha con esquema: los datos de combate por papeles del sistema (vida, defensa, ataque, nivel, PX)
+    addChip('Clase', m.clase);
+    sheet.papeles.forEach(p => addChip(p.etiqueta, p.valor));
+    addChip('Movimiento', m.movimiento ?? m.speed);
+  } else {
+    // Criatura del grimorio sin esquema: los nombres de siempre
+    addChip(systemConfig.hp_label || 'PV', m.hp ?? m.hp_max);
+    addChip('CA', m.ac ?? m.ca);
+    addChip('Desafío', m.challenge ?? m.desafio);
+    addChip('THAC0', m.thac0);
+    addChip('Dados de Golpe', m.dg);
+    addChip('PX', m.xp ?? m.px);
+    addChip('Movimiento', m.movimiento ?? m.speed);
+    addChip('Clase', m.clase);
+    addChip('Nivel', m.nivel);
+  }
+
+  // Las características del sistema, con su modificador (también si la ficha no tiene datos de combate)
+  (sheet.caracteristicas || []).forEach(c => addChip(c.etiqueta, c.mod ? `${c.valor} ${c.mod}` : c.valor));
 
   let bodyHtml = '';
   if (sheet.html) {

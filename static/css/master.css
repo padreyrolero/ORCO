@@ -255,6 +255,12 @@ button.danger:hover{
   object-fit: cover;
   border:1px solid rgba(255,255,255,.12);
 }
+#active-turn-sin-img{
+  display:inline-flex; align-items:center; justify-content:center; vertical-align:middle;
+  width: 48px; height:48px; margin-right:10px;
+  border-radius: 10px; font-size: 24px;
+  border:1px solid rgba(255,255,255,.12); background: rgba(255,255,255,.04);
+}
 #active-turn-name{
   font-weight: 700;
   color: var(--text);
@@ -839,6 +845,13 @@ button.danger:hover{
   font-size: 14px;
   color: var(--text);
 }
+/* resumen de la ficha de un PJ (al pulsarlo en la Mesa) */
+.pj-resumen{margin-top:12px;display:flex;flex-direction:column;gap:10px}
+.pj-resumen__titulo{margin:0 0 6px;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.pj-resumen__items{display:flex;flex-wrap:wrap;gap:6px}
+.pj-resumen .stat--ancho{flex:1 1 100%}
+.pj-resumen .stat--ancho .stat__v{font-weight:400;font-size:13px;white-space:pre-line}
+.pj-resumen__mod{font-size:12px;color:var(--accent,#c9a84c);margin-left:2px}
 .content-detail__divider{
   border:0;
   border-top: 1px solid rgba(255,255,255,.10);

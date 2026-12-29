@@ -25,6 +25,17 @@ asistente:
   nombre: Gygax
   icono: 📜
   biblioteca: adnd2e
+caracteristicas:
+  tirada: 3d6
+  min: 3
+  max: 25
+  lista:
+  - {clave: fue, nombre: Fuerza, corto: FUE, modificador: {tabla: Ajustes de Fuerza, columna: Prob. golpe}}
+  - {clave: des, nombre: Destreza, corto: DES, modificador: {tabla: Ajustes de Destreza, columna: Aj. reacción}}
+  - {clave: con, nombre: Constitución, corto: CON, modificador: {tabla: Ajustes de Constitución, columna: Aj. PG/dado}}
+  - {clave: int, nombre: Inteligencia, corto: INT}
+  - {clave: sab, nombre: Sabiduría, corto: SAB, modificador: {tabla: Ajustes de Sabiduría, columna: Aj. salv. mágica}}
+  - {clave: car, nombre: Carisma, corto: CAR, modificador: {tabla: Ajustes de Carisma, columna: Aj. reacción}}
 fichas:
   pj:
     nombre: Personaje jugador
@@ -38,8 +49,8 @@ fichas:
     - {clave: alineamiento, nombre: Alineamiento, tipo: lista, opciones: [Legal Bueno, Neutral Bueno, Caótico Bueno, Legal Neutral, Neutral Puro, Caótico Neutral, Legal Malvado, Neutral Malvado, Caótico Malvado]}
     - {clave: hp_max, nombre: PG Máx, tipo: numero, papel: vida_max}
     - {clave: ca, nombre: CA, tipo: numero, papel: defensa}
-    - {clave: armadura_ladron, nombre: Armadura (solo afecta a habilidades de ladrón), tipo: lista, opciones: [Sin armadura, Cuero acolchado o tachonado, Cota de mallas élfica]}
-    - {clave: thac0, nombre: GAC0, tipo: numero, papel: ataque}
+    - {clave: armadura_ladron, nombre: Armadura (solo afecta a habilidades de ladrón), tipo: lista, opciones_de: Habilidades de ladrón por armadura, opciones: [Sin armadura, Cuero, Cota de mallas]}
+    - {clave: thac0, nombre: GAC0, tipo: calculado, papel: ataque, formula: 'tabla("GAC0 por nivel", nivel, tabla("Clases", clase, "Grupo"))'}
     - {clave: experiencia, nombre: Experiencia (PX), tipo: numero, papel: px}
     - {clave: deidad, nombre: Deidad, tipo: texto}
     - {clave: altura, nombre: Altura, tipo: texto}

@@ -7,7 +7,7 @@ from flask import Blueprint, abort, current_app, jsonify, redirect, render_templ
 from database.services.character_service import get_active_characters
 from database.services.game_state_service import get_game_state
 from database.services.system_state_service import get_active_system_id, set_active_system_id
-from systems import fichas
+from systems import caracteristicas, fichas
 from systems.registry import get_all_systems, get_system, DEFAULT_SYSTEM
 from version import VERSION
 from utils.markdown_content import load_markdown_content, get_markdown_detail, parse_dg
@@ -184,6 +184,7 @@ def master():
         grimorio_spells=spells,
         grimorio_rules=rules,
         grimorio_players=players,
+        caracteristicas=caracteristicas.para_navegador(system),
         version=VERSION,
         biblioteca_url=get_biblioteca_url(),
     )
@@ -323,10 +324,67 @@ def get_content_detail(ctype, slug):
         entries = generator_service.list_entries(slug, rules_dir=dir_path)
         return render_template("generator_detail.html", metadata=metadata, entries=entries, slug=slug)
 
-    return render_template("content_detail.html", metadata=metadata, contenido=html, type=ctype)
+    resumen = None
+    if ctype == "player" and system["sheets"].get("pj"):          # PJ: resumen de la ficha con los modificadores, como en el móvil
+        from utils.sheet_summary import summarize
+        resumen = summarize(system["id"], metadata, False, hoja=system["sheets"]["pj"],
+                            cars=caracteristicas.para_resumen(system))["sections"]
+    return render_template("content_detail.html", metadata=metadata, contenido=html, type=ctype, resumen=resumen, slug=slug)
 
 
 ADND2E_FAMILY = {"adnd2e"}
+
+# Claves que la ficha imprimible ya coloca en su diseño (el de AD&D): el resto de campos del sistema salen en «Otros datos»
+_CLAVES_DISENO = set("""nombre title slug portrait_path raza clase nivel alineamiento jugador campaña deidad altura peso edad
+    pais_origen sexo categoria_social rango_nacimiento pelo ojos aspecto honor honor_base ajuste_reaccion familia feudo_patron
+    raza_clan status num_hermanos st_muerte st_varita st_petrificacion st_aliento st_conjuros mov_indice_base mov_ligero
+    mov_moderado mov_fuerte mov_severo armas_combate ataques_especiales municion habilidades_especiales pericias pericias_armas
+    idiomas notas equipo prov_agua_vino prov_raciones prov_comida tesoro_monedas tesoro_gemas tesoro_otros servidores
+    conjuros armadura_ladron""".split())
+# Papeles que van en el recuadro «Combate», en este orden (con lo que ponía antes la ficha de AD&D si el sistema no los marca)
+_COMBATE = [("vida_max", "hp_max", "PG Máx"), ("defensa", "ca", "CA"), ("ataque", "thac0", "GAC0"), ("iniciativa", None, "Iniciativa"),
+            ("px", "experiencia", "PX")]
+
+
+def _para_imprimir(system: dict, metadata: dict) -> dict:
+    """Lo que la ficha imprimible saca del sistema y no de claves fijas: características (con su modificador), el recuadro de
+    combate por papeles y los campos que el diseño no coloca (agrupados), para que cualquier sistema salga entero."""
+    from systems.caracteristicas import modificador, para_resumen
+    hoja = system["sheets"]["pj"]
+    campos = {f["key"]: f for f in hoja.get("fields", [])}
+    cars = para_resumen(system)
+    lista = [c for k, c in cars.items() if k != "_tablas"]
+    if lista:
+        atributos = []
+        for c in lista:
+            m = modificador(c, metadata.get(c["key"]), cars.get("_tablas"))
+            atributos.append({"etiqueta": c.get("short") or c.get("label") or c["key"], "clave": c["key"], "valor": metadata.get(c["key"]),
+                              "mod": None if m is None else ("+" if m > 0 else "−" if m < 0 else "±") + str(abs(m))})
+    else:                                                        # sistema sin características declaradas: las seis de siempre
+        atributos = [{"etiqueta": k.upper(), "clave": k, "valor": metadata.get(k), "mod": None} for k in ("fue", "des", "con", "int", "sab", "car")
+                     if k in campos or k in metadata]
+    roles = hoja.get("roles", {})
+    combate, usadas = [], {c["clave"] for c in atributos}
+    for papel, antigua, etiqueta in _COMBATE:
+        clave = roles.get(papel) or (antigua if antigua and antigua in campos else None)
+        if not clave:
+            continue
+        usadas.add(clave)
+        combate.append({"etiqueta": campos.get(clave, {}).get("label") or etiqueta, "valor": metadata.get(clave)})
+    otros, tablas, textos = {}, [], []
+    for f in hoja.get("fields", []):
+        k = f["key"]
+        if k in _CLAVES_DISENO or k in usadas:
+            continue
+        if f.get("type") == "table":
+            tablas.append(f)
+        elif f.get("type") == "textarea":
+            textos.append({"etiqueta": f.get("label") or k, "valor": metadata.get(k)})
+        elif str(f.get("group") or "").strip().lower() == "combate":   # su grupo ya tiene recuadro: van con los papeles
+            combate.append({"etiqueta": f.get("label") or k, "valor": metadata.get(k)})
+        else:
+            otros.setdefault(f.get("group") or "Otros datos", []).append({"etiqueta": f.get("label") or k, "valor": metadata.get(k)})
+    return {"atributos": atributos, "combate": combate, "otros": otros, "tablas_extra": tablas, "textos_extra": textos}
 
 
 @bp.route("/sheet/player/<slug>")
@@ -348,12 +406,13 @@ def player_sheet(slug):
     habilidades_raza = None
     habilidades_clase = None
     if system["id"] in ADND2E_FAMILY:
-        from systems.adnd2e_data import (
-            FUE_DERIVADOS, DES_DERIVADOS, CON_DERIVADOS, INT_DERIVADOS,
-            SAB_DERIVADOS, CAR_DERIVADOS, derivados_caracteristica, DERIVADOS_LABELS,
-            calcular_pericias_ladron, PERICIAS_LADRON_LABELS,
-            RAZAS_ADND2E, HABILIDADES_CLASE,
-        )
+        from systems import reglas_adnd2e                      # de las tablas de referencia del sistema
+        r = reglas_adnd2e.datos(system)
+        FUE_DERIVADOS, DES_DERIVADOS, CON_DERIVADOS = r.FUE_DERIVADOS, r.DES_DERIVADOS, r.CON_DERIVADOS
+        INT_DERIVADOS, SAB_DERIVADOS, CAR_DERIVADOS = r.INT_DERIVADOS, r.SAB_DERIVADOS, r.CAR_DERIVADOS
+        derivados_caracteristica, DERIVADOS_LABELS = r.derivados_caracteristica, r.DERIVADOS_LABELS
+        calcular_pericias_ladron, PERICIAS_LADRON_LABELS = r.calcular_pericias_ladron, r.PERICIAS_LADRON_LABELS
+        RAZAS_ADND2E, HABILIDADES_CLASE = r.RAZAS_ADND2E, r.HABILIDADES_CLASE
         derivados = {
             "fue": derivados_caracteristica(FUE_DERIVADOS, metadata.get("fue")),
             "des": derivados_caracteristica(DES_DERIVADOS, metadata.get("des")),
@@ -401,7 +460,7 @@ def player_sheet(slug):
                     conjuros_no_encontrados.append(nombre)
 
     return render_template(
-        "player_sheet.html", metadata=metadata, contenido=html, system=system, slug=slug,
+        "player_sheet.html", metadata=metadata, contenido=html, system=system, slug=slug, **_para_imprimir(system, metadata),
         derivados=derivados, derivados_labels=derivados_labels,
         pericias_ladron=pericias_ladron, pericias_ladron_labels=pericias_ladron_labels,
         habilidades_raza=habilidades_raza, habilidades_clase=habilidades_clase,

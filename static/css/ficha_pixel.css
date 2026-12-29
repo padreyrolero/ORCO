@@ -302,3 +302,5 @@ button.tp-it:active { transform: scale(.97); }
 /* mi PJ no está en la iniciativa: aviso y botón para entrar */
 .tp-fuera { margin-top: 10px; padding: 10px; border: 1px dashed var(--line); border-radius: 6px; font-size: 13px; color: var(--muted); text-align: center; }
 .tp-fuera button { display: block; width: 100%; margin-top: 8px; padding: 10px; font: inherit; font-weight: 700; color: var(--text, inherit); background: transparent; border: 1px solid var(--line); border-radius: 6px; cursor: pointer; }
+
+.tp-it .tp-mod { font-style: normal; opacity: .7; font-size: 13px; }

@@ -5,7 +5,6 @@ from database.services.game_state_service import get_game_state, touch as touch_
 from systems import fichas
 from systems.registry import get_system
 from database.services.system_state_service import get_active_system_id
-from systems.adnd2e_data import es_elegible_bono_px
 from utils.state_files import save_screen_command
 from utils.markdown_content import parse_px
 
@@ -206,7 +205,30 @@ def api_get_character_sheet(char_id: int):
     if not metadata:
         return jsonify({"success": True, "sheet": None})
 
-    return jsonify({"success": True, "sheet": {"metadata": metadata, "html": html}})
+    # Los datos de combate por papeles del sistema (se llamen como se llamen los campos); las criaturas del grimorio
+    # sin esquema se quedan sin ellos y la Mesa usa los nombres de siempre (hp, ca, thac0…).
+    tipos = ["pj"] if ch.type_character != "monster" else ["criatura", "pnj"]
+    papeles = []
+    for papel, defecto in (("vida_max", "PG"), ("defensa", "CA"), ("ataque", "Ataque"), ("nivel", "Nivel"), ("px", "PX")):
+        for tipo in tipos:
+            hoja = system["sheets"].get(tipo) or {}
+            clave = hoja.get("roles", {}).get(papel)
+            if clave and metadata.get(clave) not in (None, ""):
+                campo = next((f for f in hoja.get("fields", []) if f["key"] == clave), {})
+                papeles.append({"papel": papel, "etiqueta": campo.get("label") or defecto, "valor": metadata[clave]})
+                break
+    # Y las características del sistema que tenga la ficha, con su modificador (FUE 16 +2)
+    from systems.caracteristicas import modificador, para_resumen
+    cars = para_resumen(system)
+    caracteristicas = []
+    for k, c in cars.items():
+        if k == "_tablas" or metadata.get(k) in (None, ""):
+            continue
+        m = modificador(c, metadata.get(k), cars.get("_tablas"))
+        caracteristicas.append({"etiqueta": c.get("short") or c.get("label") or k, "valor": metadata[k],
+                                "mod": None if m is None else ("+" if m > 0 else "−" if m < 0 else "±") + str(abs(m))})
+    return jsonify({"success": True, "sheet": {"metadata": metadata, "html": html, "papeles": papeles,
+                                               "caracteristicas": caracteristicas}})
 
 
 @bp.get("/xp-summary")
@@ -220,6 +242,8 @@ def api_xp_summary():
     system = get_system(get_active_system_id())
     players_dir = system["resources"].get("players")
     px_criatura = fichas.papel(system, "criatura", "px", "px")
+    from systems import reglas_adnd2e                          # el bono de +10 % PX, de la tabla «Clases» del sistema
+    es_elegible_bono_px = reglas_adnd2e.datos(system).es_elegible_bono_px
 
     monsters = []
     for meta in fichas.criaturas(system):

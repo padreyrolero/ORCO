@@ -46,16 +46,51 @@ def _completar(sistema: dict, mundo: dict | None = None) -> dict:
         serie = cargador.biblioteca(None).get(sistema["id"])
         if serie:
             sistema["sheets"] = {**{t: h for t, h in serie["sheets"].items() if t in TIPOS_GRIMORIO}, **sistema["sheets"]}
+    if not sistema.get("caracteristicas_propias"):            # copia del sistema anterior a las características: las de serie
+        serie = cargador.biblioteca(None).get(sistema["id"])
+        if serie and serie.get("caracteristicas", {}).get("lista"):
+            sistema["caracteristicas"] = serie["caracteristicas"]
     from utils import grimorio                                 # el grimorio compartido del sistema (Grimorios/<id>/), si ya lo tiene
     propias = grimorio.rutas(_raiz_mundos(), sistema["id"])
     if propias:
         sistema["resources"] = {**sistema["resources"], **propias}
     sistema["world_dirs"] = {}
+    sistema["mundo_ruta"] = str(mundo["ruta"]) if mundo else ""
     if mundo:
         sistema["world_dirs"] = {tipo: str(mundo["ruta"] / h["folder"]) for tipo, h in sistema["sheets"].items()
                                  if tipo not in TIPOS_GRIMORIO}
         sistema["resources"]["players"] = sistema["world_dirs"]["pj"]
+    _opciones_de_tablas(sistema)
+    from systems import calculados                             # lo que necesitan los campos calculados al leer una ficha
+    ctx = calculados.contexto(sistema)
+    for hoja in sistema["sheets"].values():
+        if any(c.get("type") == "calc" for c in hoja.get("fields", [])):
+            hoja["calculo"] = ctx
     return sistema
+
+
+def _opciones_de_tablas(sistema: dict) -> None:
+    """Las listas con «opciones_de» toman sus opciones de la primera columna de esa tabla de referencia (la del mundo, la
+    privada o la de serie). Una copia del sistema anterior que no lo tenga lo hereda del campo con la misma clave en el de serie."""
+    serie = None
+    tablas = None
+    for tipo, hoja in sistema["sheets"].items():
+        for campo in hoja.get("fields", []):
+            if campo.get("type") != "select":
+                continue
+            if not campo.get("options_from"):
+                if serie is None:
+                    serie = cargador.biblioteca(None).get(sistema["id"]) or {}
+                igual = next((c for c in (serie.get("sheets", {}).get(tipo) or {}).get("fields", []) if c["key"] == campo["key"]), None)
+                if not (igual and igual.get("options_from")):
+                    continue
+                campo["options_from"] = igual["options_from"]
+            if tablas is None:
+                from systems.caracteristicas import tablas_de
+                tablas = tablas_de(sistema)
+            tabla = tablas.get(campo["options_from"])
+            if tabla and tabla.get("filas"):
+                campo["options"] = [str(f[0]).strip() for f in tabla["filas"] if str(f[0]).strip()]
 
 
 def get_system(system_id: str) -> dict:

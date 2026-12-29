@@ -17,6 +17,8 @@ from pathlib import Path
 
 import yaml
 
+from systems import caracteristicas
+
 BASE_DIR = Path(__file__).resolve().parent.parent
 SERIE = BASE_DIR / "sistemas"                      # biblioteca de serie
 FICHERO = "sistema.yaml"
@@ -24,10 +26,12 @@ CARPETA_MUNDO = "Sistema"
 FORMATO = 1
 
 # tipos de campo: en el fichero (castellano) ↔ en la app
-TIPOS = {"texto": "text", "numero": "number", "lista": "select", "texto_largo": "textarea", "tabla": "table"}
+TIPOS = {"texto": "text", "numero": "number", "lista": "select", "texto_largo": "textarea", "tabla": "table",
+         "calculado": "calc"}
 TIPOS_INV = {v: k for k, v in TIPOS.items()}
 ATRIBUTOS = {"clave": "key", "nombre": "label", "tipo": "type", "opciones": "options", "grupo": "group",
-             "obligatorio": "required", "filas_min": "min_rows", "columnas": "columns", "papel": "role"}
+             "obligatorio": "required", "filas_min": "min_rows", "columnas": "columns", "papel": "role",
+             "opciones_de": "options_from", "formula": "formula"}                 # lista: las opciones son la primera columna de esa tabla de referencia
 # Papeles: lo que la Mesa necesita saber de una ficha, sea del sistema que sea (cada uno, en un campo como mucho)
 PAPELES = {"vida_max": "vida máxima (PG, PV…)", "defensa": "defensa (CA…)", "ataque": "ataque (GAC0, bono…)",
            "dado_vida": "dado para tirar la vida (3d8+3)", "nivel": "nivel o dados de golpe", "px": "experiencia que da o tiene",
@@ -66,6 +70,16 @@ def _campo_a_app(c: dict, donde: str) -> dict:
             campo[ATRIBUTOS[k]] = v
     campo.setdefault("type", TIPOS[tipo])
     campo.setdefault("label", str(c["clave"]))
+    if campo["type"] == "calc":
+        from systems import calculados
+        from utils.formulas import FormulaInvalida
+        if not str(campo.get("formula") or "").strip():
+            raise SistemaInvalido(f"{donde}: el campo calculado «{c['clave']}» necesita «formula»")
+        try:
+            calculados.validar(str(campo["formula"]))
+        except FormulaInvalida as e:
+            raise SistemaInvalido(f"{donde}: campo «{c['clave']}»: {e}")
+        campo["formula"] = str(campo["formula"]).strip()
     if "role" in campo and campo["role"] not in PAPELES:
         raise SistemaInvalido(f"{donde}: el campo «{c['clave']}» tiene un papel desconocido ({campo['role']}); valen: {', '.join(PAPELES)}")
     return campo
@@ -152,6 +166,11 @@ def a_app(datos: dict, origen: str = "") -> dict:
         "dice": list(datos.get("dados") or []),
         "sistema_nombre": nombre,
     }
+    try:                                                        # FUE, DES…: su tirada, su rango y su modificador
+        sistema["caracteristicas"] = caracteristicas.normalizar(datos.get("caracteristicas"))
+        sistema["caracteristicas_propias"] = "caracteristicas" in datos   # si no las trae (copias antiguas), se toman las de serie
+    except caracteristicas.CaracteristicaInvalida as e:
+        raise SistemaInvalido(f"{origen}: {e}")
     return sistema
 
 
@@ -191,6 +210,8 @@ def _en_linea(v, clave=None):
         hijo = {k: _en_linea(x, k) for k, x in v.items()}
         return hijo
     if isinstance(v, list):
+        if clave == "lista" and all(isinstance(x, dict) for x in v):       # las características, una por línea
+            return [_EnLinea({k: x for k, x in c.items()}) for c in v]
         if clave in ("campos", "columnas"):
             return [_EnLinea({k: (_ListaEnLinea(x) if isinstance(x, list) and k == "opciones" else
                                   [_EnLinea(col) for col in x] if k == "columnas" else x) for k, x in c.items()}) for c in v]
@@ -289,6 +310,17 @@ def entradas_biblioteca(raiz_mundos: Path | None = None) -> list[dict]:
     return lista
 
 
+def carpeta_serie(sid: str) -> Path | None:
+    """La carpeta del sistema de serie con ese id (sistemas/AD&D 2e para adnd2e), o None."""
+    for c in carpetas_biblioteca(None):
+        try:
+            if (yaml.safe_load((c / FICHERO).read_text(encoding="utf-8")) or {}).get("id") == sid:
+                return c
+        except (OSError, yaml.YAMLError, AttributeError):
+            continue
+    return None
+
+
 def carpeta_de(ref: str, raiz_mundos: Path | None = None) -> Path | None:
     """La carpeta de la biblioteca de una «ref» (serie:AD&D 2e, tuya:Mi sistema), o None si no existe."""
     origen, _, nombre = str(ref or "").partition(":")
@@ -300,7 +332,9 @@ def carpeta_de(ref: str, raiz_mundos: Path | None = None) -> Path | None:
 
 
 def _copiar(origen: Path, destino: Path) -> None:
-    shutil.copytree(origen, destino, dirs_exist_ok=True)
+    # Las tablas de referencia de serie no se copian: se leen de su sitio (y así las privadas mandan sobre ellas en el mundo).
+    de_serie = SERIE.resolve() in Path(origen).resolve().parents or Path(origen).resolve() == SERIE.resolve()
+    shutil.copytree(origen, destino, dirs_exist_ok=True, ignore=shutil.ignore_patterns("Tablas de referencia") if de_serie else None)
     for f in [destino, *destino.rglob("*")]:                       # mismos permisos que el resto del vault (WebDAV)
         os.chmod(f, 0o775 if f.is_dir() else 0o664)
 

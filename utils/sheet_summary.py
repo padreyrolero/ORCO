@@ -140,7 +140,7 @@ def _texto(v):
     return str(v).strip()
 
 
-def desde_esquema(hoja, meta):
+def desde_esquema(hoja, meta, cars=None):
     """La ficha completa a partir del esquema del sistema (sheets.pj del sistema del mundo): TODOS los campos, en su orden y
     con sus grupos; los vacíos salen como «—». Las tiradas se deducen del esquema: el campo con papel «ataque» (d20), las
     salvaciones (grupo «Salvaciones» o clave st_*: d20 ≥ valor) y, en las tablas, las columnas de daño (pulsar = tirar)."""
@@ -185,6 +185,11 @@ def desde_esquema(hoja, meta):
             roll, target, titulo = "1d20", {"op": ">=", "value": _num(valor)}, f"Salvación: {label}"
         it = _item(label, valor, roll=roll, target=target, title=titulo)
         it["key"], it["type"] = k, tipo                          # el jugador puede pedir que se cambie (lo acepta el máster)
+        if cars and k in cars:                                   # característica: su modificador al lado del valor
+            from systems.caracteristicas import modificador
+            m = modificador(cars[k], meta.get(k), cars.get("_tablas"))
+            if m is not None:
+                it["mod"] = ("+" if m > 0 else "−" if m < 0 else "±") + str(abs(m))
         if f.get("options"):
             it["options"] = [str(o) for o in f["options"]]
         if tipo == "textarea":
@@ -193,10 +198,10 @@ def desde_esquema(hoja, meta):
     return [{"title": t, "items": secciones[t]} for t in orden if secciones.get(t)]
 
 
-def summarize(system_id, meta, is_monster=False, hoja=None):
+def summarize(system_id, meta, is_monster=False, hoja=None, cars=None):
     meta = meta or {}
     if hoja and not is_monster:                                  # PJ: la ficha completa sale del esquema del sistema del mundo
-        return {"title": _v(meta, "nombre", "title"), "sections": desde_esquema(hoja, meta)}
+        return {"title": _v(meta, "nombre", "title"), "sections": desde_esquema(hoja, meta, cars)}
     if is_monster:
         secs = _monstruo(meta)
     elif system_id in ADND2E_FAMILY:

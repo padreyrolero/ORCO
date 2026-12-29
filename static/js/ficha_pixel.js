@@ -482,7 +482,7 @@
     }
     const allowed = canAct(id);
     const resultBox = boxId === 'tp-sum' ? 'tp-sheet-result-h' : 'tp-sheet-result2';
-    const editable = it => allowed && it.key && boxId === 'tp-sum';
+    const editable = it => allowed && it.key && it.type !== 'calc' && boxId === 'tp-sum';   // un calculado sale de su fórmula
     const items = [];
     box.innerHTML = sheet.sections.map(sec => `
       <div class="tp-sum-sec">
@@ -491,7 +491,7 @@
           const rollable = it.roll && allowed;
           const attrs = rollable ? ` role="button" tabindex="0" data-roll="${esc(it.roll)}" data-label="${esc(it.title || it.label)}" data-target="${it.target ? esc(JSON.stringify(it.target)) : ''}"` : '';
           const lapiz = editable(it) ? `<button type="button" class="tp-ed" data-ed="${items.push(it) - 1}" aria-label="Pedir cambio de ${esc(it.label)}">✎</button>` : '';
-          return `<div class="tp-it ${it.roll ? 'rl' : ''} ${it.roll && !allowed ? 'ro' : ''} ${it.wide ? 'wide' : ''}"${attrs}>${it.label ? `<span>${esc(it.label)}</span>` : ''}<b>${esc(it.value || '—')}</b>${lapiz}</div>`;
+          return `<div class="tp-it ${it.roll ? 'rl' : ''} ${it.roll && !allowed ? 'ro' : ''} ${it.wide ? 'wide' : ''}"${attrs}>${it.label ? `<span>${esc(it.label)}</span>` : ''}<b>${esc(it.value || '—')}${it.mod ? ` <i class="tp-mod" title="Modificador">${esc(it.mod)}</i>` : ''}</b>${lapiz}</div>`;
         }).join('')}</div>
       </div>`).join('') + (allowed ? '' : '<div class="tp-sh-ro">Solo el dueño del personaje (o el máster) puede tirar o pedir cambios desde la ficha.</div>');
     box.querySelectorAll('[data-roll]').forEach(b => b.onclick = () => {

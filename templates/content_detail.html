@@ -75,6 +75,13 @@
           {% endfor %}
         {% endif %}
 
+      {% elif type == 'player' and resumen is not none %}
+        <!-- PJ: acciones; el resumen de la ficha va debajo -->
+        {% if metadata.clase %}<span class="chip">{{ metadata.clase }}{% if metadata.nivel %} · Nv {{ metadata.nivel }}{% endif %}</span>{% endif %}
+        {% if metadata.jugador %}<span class="chip">{{ metadata.jugador }}</span>{% endif %}
+        <button type="button" class="btn-sm" onclick="window.open('/sheet/player/{{ slug|urlencode }}', 'fichaJugador-{{ slug|e }}')" title="Ficha completa, para imprimir">📄 Imprimir</button>
+        <button type="button" class="btn-sm btn-player-edit" data-slug="{{ slug|e }}" onclick="if (typeof hideModal === 'function') hideModal()" title="Editar la ficha">✏️ Editar</button>
+
       {% else %}
         <!--
           Generic fallback:
@@ -187,7 +194,7 @@
   {% set adnd_alineamiento = metadata.alineamiento if metadata.alineamiento is defined else None %}
   {% set adnd_tamaño = metadata["tamaño"] if "tamaño" in metadata else None %}
 
-  {% if ca is not none or dg is not none or thac0 is not none %}
+  {% if resumen is none and (ca is not none or dg is not none or thac0 is not none) %}
     <section class="content-detail__stats">
       {% if ca is not none %}
         <div class="stat"><span class="stat__k">CA</span><span class="stat__v">{{ ca }}</span></div>
@@ -226,6 +233,23 @@
   <hr class="content-detail__divider">
 
   <!-- Main content body -->
+  {% if resumen %}
+  <section class="pj-resumen">
+    {% for sec in resumen %}
+    <div class="pj-resumen__grupo">
+      <h3 class="pj-resumen__titulo">{{ sec.title }}</h3>
+      <div class="pj-resumen__items">
+        {% for it in sec["items"] %}
+          {% if it.label or it.value %}
+          <div class="stat{% if it.wide %} stat--ancho{% endif %}"><span class="stat__k">{{ it.label }}</span><span class="stat__v">{{ it.value if it.value not in ('', None) else '—' }}{% if it.mod %} <span class="pj-resumen__mod">{{ it.mod }}</span>{% endif %}</span></div>
+          {% endif %}
+        {% endfor %}
+      </div>
+    </div>
+    {% endfor %}
+  </section>
+  {% endif %}
+
   <section class="content-detail__body markdown-body">
     {{ contenido|safe }}
   </section>

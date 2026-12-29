@@ -15,6 +15,7 @@ Biblioteca (los de serie en sistemas/; los tuyos en <carpeta madre de mundos>/Si
   POST /api/sistema/biblioteca/traer       {ref}: el mundo juega con una copia de ese (el de antes queda en «Sistema (antes …)»)
   POST /api/sistema/biblioteca/duplicar    {ref, nombre}
   POST /api/sistema/biblioteca/quitar      {ref}: solo los tuyos
+  POST /api/sistema/probar-formula        {formula, tipo}: si vale y qué da en las fichas de ese tipo del mundo
   GET  /api/sistema/exportar[?ref=]        .zip del sistema del mundo (o de uno de la biblioteca)
   POST /api/sistema/importar               multipart: zip (y nombre, si ya hay uno igual)
 """
@@ -98,6 +99,120 @@ def pagina_biblioteca():
     return render_template("sistema.html", mundo=hexmapa.MUNDO, ref="", modo="biblioteca")
 
 
+# ───────────────────────────────── tablas de referencia (GAC0, ajustes, salvaciones…)
+def _tablas_actuales() -> tuple[dict, Path | None]:
+    """Las tablas de lo que se edita y la carpeta donde escribir (la del mundo; None con ?ref=, que solo se mira)."""
+    from systems import caracteristicas
+    from utils import tablas_referencia as tr
+    ruta, ref = _destino()
+    if ruta is None:
+        return {}, None
+    if ref:                                                    # un sistema de la biblioteca: solo sus tablas, de serie
+        return {n: {**t, "origen": "serie"} for n, t in tr.leer_carpeta(ruta.parent / tr.CARPETA).items()}, None
+    from database.services.system_state_service import get_active_system_id
+    from systems.registry import get_system
+    return caracteristicas.tablas_de(get_system(get_active_system_id())), ruta.parent / tr.CARPETA
+
+
+@bp.get("/api/sistema/tablas")
+def tablas_lista():
+    tablas, carpeta = _tablas_actuales()
+    base = Path(hexmapa.MUNDO["ruta"]) if hexmapa.MUNDO and carpeta else None
+    salida = []
+    for n, t in sorted(tablas.items(), key=lambda x: x[0].lower()):
+        en_mundo = t.get("origen") == "mundo" and base and Path(t["ruta"]).resolve().is_relative_to(base.resolve())
+        salida.append({"nombre": n, "descripcion": t.get("descripcion", ""), "origen": t.get("origen"), "columnas": t["columnas"],
+                       "filas": t["filas"][:400], "total": len(t["filas"]),
+                       "campana": Path(t["ruta"]).resolve().relative_to(base.resolve()).as_posix() if en_mundo else ""})
+    return _json({"tablas": salida, "editable": carpeta is not None})
+
+
+def _nombre_tabla(v) -> str:
+    n = re.sub(r'[\\/:*?"<>|#^\[\]]', "", str(v or "")).strip()[:80]
+    if not n:
+        raise ValueError("ponle un nombre a la tabla")
+    return n
+
+
+@bp.post("/api/sistema/tablas/copiar")
+def tablas_copiar():
+    """Copia una tabla (de serie o privada) a la carpeta del mundo para editarla allí; o crea una nueva vacía."""
+    from utils import tablas_referencia as tr
+    tablas, carpeta = _tablas_actuales()
+    if carpeta is None:
+        return jsonify({"error": "Las tablas se editan en el sistema de un mundo"}), 400
+    d = request.get_json(silent=True) or {}
+    try:
+        nombre = _nombre_tabla(d.get("nombre"))
+    except ValueError as e:
+        return jsonify({"error": str(e)}), 400
+    destino = carpeta / f"{nombre}.md"
+    if destino.exists():
+        return jsonify({"error": f"Este mundo ya tiene su tabla «{nombre}»"}), 409
+    t = tablas.get(nombre)
+    if d.get("nueva"):
+        if t:
+            return jsonify({"error": f"Ya hay una tabla «{nombre}»: edítala en vez de crear otra"}), 409
+        texto = tr.a_markdown(["Valor", "Resultado"], [["1", ""], ["2", ""]], str(d.get("descripcion") or "").strip()[:200])
+    elif not t:
+        return jsonify({"error": "Esa tabla no existe"}), 404
+    elif Path(t.get("ruta", "")).suffix == ".md" and Path(t["ruta"]).is_file():
+        texto = Path(t["ruta"]).read_text(encoding="utf-8")
+    else:                                                      # tablas antiguas convertidas en memoria
+        texto = tr.a_markdown(t["columnas"], t["filas"], t.get("descripcion", ""))
+    carpeta.mkdir(parents=True, exist_ok=True)
+    destino.write_text(texto, encoding="utf-8")
+    os.chmod(destino, 0o664)
+    return jsonify({"ok": True, "campana": destino.resolve().relative_to(Path(hexmapa.MUNDO["ruta"]).resolve()).as_posix()})
+
+
+@bp.post("/api/sistema/tablas/quitar")
+def tablas_quitar():
+    """Quita la copia del mundo de una tabla (a la papelera de la carpeta de trabajo): vuelve a valer la privada o la de serie."""
+    tablas, carpeta = _tablas_actuales()
+    if carpeta is None:
+        return jsonify({"error": "Las tablas se editan en el sistema de un mundo"}), 400
+    try:
+        nombre = _nombre_tabla((request.get_json(silent=True) or {}).get("nombre"))
+    except ValueError as e:
+        return jsonify({"error": str(e)}), 400
+    p = carpeta / f"{nombre}.md"
+    if not p.is_file():
+        return jsonify({"error": "Este mundo no tiene su propia copia de esa tabla"}), 404
+    destino = Path(hexmapa.PARTIDAS) / ".trash" / f"{Path(hexmapa.MUNDO['ruta']).name}-tablas-{time.strftime('%Y%m%d-%H%M%S')}" / p.name
+    destino.parent.mkdir(parents=True, exist_ok=True)
+    shutil.move(str(p), str(destino))
+    return jsonify({"ok": True})
+
+
+@bp.post("/api/sistema/probar-formula")
+def probar_formula():
+    """{formula, tipo}: si la fórmula vale y qué da en las fichas de ese tipo del mundo activo (hasta 8)."""
+    from database.services.system_state_service import get_active_system_id
+    from systems import calculados
+    from systems.registry import get_system
+    from utils.formulas import FormulaInvalida
+    d = request.get_json(silent=True) or {}
+    formula, tipo = str(d.get("formula") or "").strip(), str(d.get("tipo") or "pj")
+    try:
+        calculados.validar(formula)
+    except FormulaInvalida as e:
+        return jsonify({"ok": False, "error": str(e)})
+    if request.args.get("ref") or not hexmapa.MUNDO.get("ruta"):
+        return jsonify({"ok": True, "fichas": []})               # en la biblioteca no hay fichas con las que probar
+    sistema = get_system(get_active_system_id())
+    hoja = sistema["sheets"].get(tipo)
+    if not hoja:
+        return jsonify({"ok": True, "fichas": []})
+    prueba = {"fields": [{"key": "__prueba", "type": "calc", "formula": formula}], "calculo": calculados.contexto(sistema)}
+    salida = []
+    for meta in fichas.listar(hexmapa.MUNDO["ruta"] / hoja["folder"], hoja)[:8]:
+        m = dict(meta)
+        fallos = calculados.aplicar(prueba, m)
+        salida.append({"nombre": meta.get("nombre"), "valor": m.get("__prueba"), "motivo": fallos.get("__prueba")})
+    return jsonify({"ok": True, "fichas": salida})
+
+
 @bp.get("/api/sistema")
 def leer():
     ruta, ref = _destino()
@@ -108,6 +223,14 @@ def leer():
         sistema = cargador.a_app(datos, str(ruta))
     except cargador.SistemaInvalido as e:
         return jsonify({"error": f"El sistema tiene un error y no se puede editar aquí: {e}"}), 422
+    if "caracteristicas" not in datos:                         # copia anterior a las características: se enseñan las de serie
+        serie = cargador.carpeta_serie(sistema["id"])
+        try:
+            extra = yaml.safe_load((serie / cargador.FICHERO).read_text(encoding="utf-8")).get("caracteristicas") if serie else None
+        except (OSError, AttributeError, yaml.YAMLError):
+            extra = None
+        if extra:
+            datos["caracteristicas"] = extra
     return _json({"datos": datos, "version": _version(ruta), "mundo": None if ref else hexmapa.MUNDO["nombre"], "ref": ref,
                     "editable": not ref or ref.startswith("tuya:"), "uso": {} if ref else _uso(sistema),
                     "papeles": cargador.PAPELES, "tipos": list(cargador.TIPOS), "temas": TEMAS,

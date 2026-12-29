@@ -147,6 +147,8 @@ def leer(ruta: Path, hoja: dict) -> dict:
         del lineas[a:b]
     meta["slug"] = ruta.stem
     meta.setdefault("nombre", ruta.stem)
+    from systems import calculados
+    calculados.aplicar(hoja, meta)                                # los campos calculados, con su valor
     return {"meta": meta, "cuerpo": "\n".join(lineas).strip("\n")}
 
 
@@ -166,8 +168,8 @@ def escribir(ruta: Path, hoja: dict, datos: dict, cuerpo: str | None = None) -> 
     libre = "\n".join(lineas).strip("\n") if cuerpo is None else str(cuerpo).strip("\n")
 
     for k, v in datos.items():
-        if k in ("slug",) or k in tablas:
-            continue
+        if k in ("slug",) or k in tablas or campos.get(k, {}).get("type") == "calc":
+            continue                                              # los calculados no se guardan: salen de la fórmula
         if k in campos and (v is None or (isinstance(v, str) and not v.strip())):
             meta.pop(k, None)                                     # un campo del esquema vacío no se escribe (Obsidian lo agradece)
             continue

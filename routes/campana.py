@@ -197,10 +197,47 @@ def esquema():
     carpeta = p.parent.relative_to(raiz()).as_posix() if p.parent != raiz() else ""
     for tipo, hoja in (sistema.get("sheets") or {}).items():
         if carpeta == hoja.get("folder"):
+            from systems import caracteristicas
+            claves = {c["key"] for c in hoja.get("fields") or []}
             return jsonify({"tipo": tipo, "nombre": hoja.get("name", tipo), "campos": [
                 {"clave": c["key"], "nombre": c.get("label") or c["key"], "tipo": c.get("type", "text"), "grupo": c.get("group") or "",
-                 "opciones": c.get("options") or []} for c in hoja.get("fields") or [] if c.get("type") != "table"]})
+                 "opciones": c.get("options") or [], **({"formula": c["formula"]} if c.get("formula") else {})}
+                for c in hoja.get("fields") or [] if c.get("type") != "table"],
+                "caracteristicas": [c for c in caracteristicas.para_navegador(sistema) if c["clave"] in claves]})
     return jsonify({"tipo": None})
+
+
+@bp.post("/api/campana/calcular")
+def calcular():
+    """{ruta, props}: los campos calculados de esa ficha con las propiedades que tiene ahora el editor (sin guardar).
+    → {valores: {clave: valor}, fallos: {clave: motivo}}"""
+    from database.services.system_state_service import get_active_system_id
+    from systems import calculados
+    from systems.registry import get_system
+    d = request.get_json(silent=True) or {}
+    p = dentro(d.get("ruta", ""))
+    sistema = get_system(get_active_system_id())
+    carpeta = p.parent.relative_to(raiz()).as_posix() if p.parent != raiz() else ""
+    hoja = next((h for h in (sistema.get("sheets") or {}).values() if h.get("folder") == carpeta), None)
+    props = d.get("props") if isinstance(d.get("props"), dict) else {}
+    if not hoja or not hoja.get("calculo"):
+        return jsonify({"valores": {}, "fallos": {}})
+    meta = dict(props)
+    fallos = calculados.aplicar(hoja, meta)
+    claves = [c["key"] for c in hoja["fields"] if c.get("type") == "calc"]
+    return jsonify({"valores": {k: meta.get(k) for k in claves if k not in fallos or meta.get(k) not in (None, "")}, "fallos": fallos})
+
+
+@bp.post("/api/campana/tirar-caracteristicas")
+def tirar_caracteristicas():
+    """Tira las características del sistema activo (las que pida el navegador, o todas): {clave: {valor, detalle}}."""
+    from database.services.system_state_service import get_active_system_id
+    from systems import caracteristicas
+    from systems.registry import get_system
+    pedidas = set((request.get_json(silent=True) or {}).get("claves") or [])
+    lista = [c for c in (get_system(get_active_system_id()).get("caracteristicas") or {}).get("lista", [])
+             if not pedidas or c["key"] in pedidas]
+    return jsonify({c["key"]: t for c in lista if (t := caracteristicas.tirar(c))})
 
 
 @bp.post("/api/campana/renombrar")
@@ -286,6 +323,30 @@ def duplicar():
         texto = f"---\n{cab}\n---\n" + texto[m.end():]
     escribir(destino, texto)
     return jsonify({"ruta": rel(destino)})
+
+
+@bp.post("/api/campana/borrar")
+def borrar():
+    """Quita una nota (o un adjunto): no se borra, pasa a la papelera de la carpeta de trabajo (.trash/), con su ruta dentro del
+    mundo, de donde se puede recuperar a mano. Nada de O.R.C.O. mira dentro de la papelera."""
+    import shutil
+    d = request.get_json(force=True)
+    p = dentro(d.get("ruta", ""))
+    if not p.is_file():
+        abort(404)
+    try:
+        from modulos.hexmapa import servidor as hexmapa
+        madre = Path(hexmapa.PARTIDAS).resolve() if hexmapa.MUNDO else raiz()
+    except Exception:
+        madre = raiz()
+    base = raiz()
+    nombre_mundo = base.name if base != madre else "notas"
+    destino = madre / ".trash" / f"{nombre_mundo}-notas-{time.strftime('%Y%m%d')}" / p.relative_to(base)
+    if destino.exists():
+        destino = destino.with_name(f"{destino.stem} ({time.strftime('%H%M%S')}){destino.suffix}")
+    destino.parent.mkdir(parents=True, exist_ok=True)
+    shutil.move(str(p), str(destino))
+    return jsonify({"ok": True, "papelera": destino.relative_to(madre).as_posix()})
 
 
 def yaml_texto(v: str) -> str:

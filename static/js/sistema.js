@@ -10,7 +10,7 @@ const MODO = document.body.dataset.editor || "mundo", REF = document.body.datase
 let EDITABLE = true;
 const conRef = url => REF ? url + (url.includes("?") ? "&" : "?") + "ref=" + encodeURIComponent(REF) : url;
 
-const NOMBRE_TIPO = { texto: "Texto", numero: "Número", lista: "Lista de opciones", texto_largo: "Texto largo", tabla: "Tabla" };
+const NOMBRE_TIPO = { texto: "Texto", numero: "Número", lista: "Lista de opciones", texto_largo: "Texto largo", tabla: "Tabla", calculado: "Calculado" };
 const PAPEL_CORTO = { vida_max: "Vida máx.", defensa: "Defensa", ataque: "Ataque", dado_vida: "Dado de vida", nivel: "Nivel / DG", px: "PX", iniciativa: "Iniciativa" };
 const DADOS_COMUNES = ["d2", "d3", "d4", "d6", "d8", "d10", "d12", "d20", "d100"];
 
@@ -55,6 +55,13 @@ function marcar() {
 }
 function errores() {
   const lista = [];
+  const C = S.caracteristicas || {}, vistas = {};
+  for (const x of C.lista || []) {
+    if (!String(x.clave || "").trim()) lista.push("Características: una no tiene campo");
+    else if (vistas[x.clave]) lista.push(`Características: «${x.clave}» está dos veces`);
+    vistas[x.clave] = 1;
+  }
+  if (C.modificador && typeof C.modificador === "object" && !Object.keys(C.modificador).length) lista.push("Características: el modificador por tramos no tiene ningún tramo");
   for (const [tipo, f] of Object.entries(S.fichas || {})) {
     const claves = {}, papeles = {};
     if (!String(f.carpeta || "").trim()) lista.push(`${f.nombre || tipo}: falta la carpeta`);
@@ -84,7 +91,10 @@ function pintarIndice() {
   const boton = (clave, texto, detalle) => h("button", { "aria-current": SECCION === clave ? "true" : "false", onclick: () => { SECCION = clave; pintar(); } },
     h("span", {}, texto), detalle ? h("small", {}, detalle) : null);
   if (MODO === "biblioteca") { nav.append(boton("biblioteca", "Sistemas", "Ver, editar, duplicar, .zip")); $("sisNombre").textContent = ""; return; }
-  nav.append(boton("identidad", "Identidad"), boton("dados", "Dados", (S.dados || []).join(" ")), boton("iniciativa", "Iniciativa y nombres"));
+  const car = S.caracteristicas || {};
+  nav.append(boton("identidad", "Identidad"), boton("dados", "Dados", (S.dados || []).join(" ")), boton("iniciativa", "Iniciativa y nombres"),
+    boton("caracteristicas", "Características", (car.lista || []).length ? `${car.lista.length} · ${car.tirada || "sin tirada"}` : "ninguna"),
+    boton("tablas", "Tablas de referencia", TABLAS ? `${TABLAS.tablas.length} tablas` : "GAC0, ajustes, salvaciones…"));
   nav.append(h("div", { class: "grupo" }, "Tipos de ficha"));
   for (const [tipo, f] of Object.entries(S.fichas || {}))
     nav.append(boton("ficha:" + tipo, f.nombre || tipo, `${(f.campos || []).length} campos · ${f.carpeta || "?"}/`));
@@ -154,6 +164,146 @@ function pintarIniciativa(c) {
       campoTexto("Reglas", pe.reglas, v => { pe.reglas = v; cambio(); }, { max: 20, ph: "Reglas" })));
 }
 
+// ───────────────────────────────── características: tirada, rango, modificador (fórmula o tramos) y lista
+function pintarCaracteristicas(c) {
+  $("titulo").textContent = "Características";
+  const C = (S.caracteristicas ||= {}); C.lista ||= [];
+  const numericos = [...new Set(Object.values(S.fichas || {}).flatMap(f => (f.campos || []).filter(x => x.tipo === "numero").map(x => x.clave)))];
+  const tipoMod = C.modificador == null || C.modificador === "" ? "ninguno" : typeof C.modificador === "object" ? "tramos" : "formula";
+  const elegirMod = v => { C.modificador = v === "formula" ? "(valor - 10) // 2" : v === "tramos" ? { "3": -3, "4-5": -2, "6-8": -1, "9-12": 0, "13-15": 1, "16-17": 2, "18": 3 } : null;
+    if (C.modificador === null) delete C.modificador; cambio(true); };
+  const pest = h("div", { class: "pest", role: "radiogroup", "aria-label": "Modificador" },
+    [["ninguno", "Sin modificador"], ["formula", "Fórmula"], ["tramos", "Por tramos"]].map(([v, t]) =>
+      h("button", { role: "radio", "aria-pressed": tipoMod === v ? "true" : "false", onclick: () => elegirMod(v) }, t)));
+  let detalleMod = null;
+  if (tipoMod === "formula") detalleMod = campoTexto("Fórmula del modificador", C.modificador, v => { C.modificador = v; cambio(); },
+    { mono: true, max: 300, ph: "(valor - 10) // 2", nota: "«valor» es la puntuación. Se admiten + − * / // %, paréntesis, min(), max(), abs(), redondear(), arriba() y abajo()." });
+  if (tipoMod === "tramos") {
+    const filas = Object.entries(C.modificador).map(([rango, mod]) => {
+      const [a, b] = String(rango).split("-");
+      return { a: a ?? "", b: b ?? "", mod };
+    }).sort((x, y) => Number(x.a) - Number(y.a));                // en orden: el navegador pone antes las claves «3», «18»…
+    const volcar = () => { const o = {}; for (const f of filas) if (String(f.a).trim() !== "") o[String(f.b).trim() && f.b !== f.a ? `${f.a}-${f.b}` : String(f.a)] = Number(f.mod) || 0; C.modificador = o; cambio(); };
+    detalleMod = h("div", { class: "tramos" }, h("div", { class: "tramo cab" }, h("span", {}, "Desde"), h("span", {}, "Hasta"), h("span", {}, "Modificador"), h("span", {})),
+      filas.map((f, i) => h("div", { class: "tramo" },
+        h("input", { type: "number", value: f.a, oninput: e => { f.a = e.target.value; volcar(); } }),
+        h("input", { type: "number", value: f.b, placeholder: "igual", oninput: e => { f.b = e.target.value; volcar(); } }),
+        h("input", { type: "number", value: f.mod, oninput: e => { f.mod = e.target.value; volcar(); } }),
+        h("button", { class: "celda", title: "Quitar el tramo", onclick: () => { filas.splice(i, 1); volcar(); cambio(true); } }, ico("x")))),
+      h("button", { class: "celda", onclick: () => {                // el tramo nuevo empieza donde acaba el último
+        const ult = filas[filas.length - 1], sig = ult ? (Number(String(ult.b).trim() || ult.a) || 0) + 1 : 3;
+        C.modificador[String(sig)] = 0; cambio(true); } }, ico("plus"), "Tramo"));
+  }
+  if (!TABLAS) cargarTablas().then(() => SECCION === "caracteristicas" && pintar());     // para el modificador «de una tabla»
+  const opcionesMod = x => {                                    // «el común» o una columna de una tabla cuya primera columna es esta característica
+    const ops = [["", "el común"]];
+    for (const t of (TABLAS || {}).tablas || []) if ([x.nombre, x.corto, x.clave].filter(Boolean).map(v => v.toLowerCase()).includes(String(t.columnas[0] || "").toLowerCase()))
+      for (const col of t.columnas.slice(1)) ops.push([JSON.stringify({ tabla: t.nombre, columna: col }), `${col} (${t.nombre})`]);
+    if (x.modificador && typeof x.modificador === "object" && x.modificador.tabla && !ops.some(o => o[0] === JSON.stringify({ tabla: x.modificador.tabla, columna: x.modificador.columna })))
+      ops.push([JSON.stringify({ tabla: x.modificador.tabla, columna: x.modificador.columna }), `${x.modificador.columna} (${x.modificador.tabla})`]);
+    if (x.modificador && (typeof x.modificador !== "object" || !x.modificador.tabla)) ops.push(["propio", "propio (editado a mano)"]);
+    return ops;
+  };
+  const valorMod = x => !x.modificador ? "" : typeof x.modificador === "object" && x.modificador.tabla ? JSON.stringify({ tabla: x.modificador.tabla, columna: x.modificador.columna }) : "propio";
+  const lista = h("div", { class: "lista-car" }, h("div", { class: "car cab" }, h("span", {}, "Campo de la ficha"), h("span", {}, "Nombre"), h("span", {}, "Corto"), h("span", {}, "Tirada propia"), h("span", {}, "Modificador"), h("span", {})),
+    C.lista.map((x, i) => h("div", { class: "car" },
+      selector([...new Set([x.clave, ...numericos])].filter(Boolean).map(k => [k, k]), x.clave, v => { x.clave = v; cambio(); }, { "aria-label": "Campo" }),
+      h("input", { value: x.nombre || "", maxlength: 40, placeholder: "Fuerza", oninput: e => { x.nombre = e.target.value; cambio(); } }),
+      h("input", { value: x.corto || "", maxlength: 8, placeholder: "FUE", oninput: e => { x.corto = e.target.value; cambio(); } }),
+      h("input", { value: x.tirada || "", maxlength: 30, class: "mono", placeholder: C.tirada || "la común", oninput: e => { if (e.target.value.trim()) x.tirada = e.target.value.trim(); else delete x.tirada; cambio(); } }),
+      selector(opcionesMod(x), valorMod(x), v => { if (v === "propio") return; if (v) x.modificador = JSON.parse(v); else delete x.modificador; cambio(); }, { "aria-label": "Modificador" }),
+      h("span", { class: "acciones" },
+        h("button", { class: "celda", title: "Subir", disabled: i === 0, onclick: () => mover(C.lista, i, -1) }, "↑"),
+        h("button", { class: "celda", title: "Quitar", onclick: () => { C.lista.splice(i, 1); cambio(true); } }, ico("x"))))),
+    h("button", { class: "celda", onclick: () => { const libre = numericos.find(k => !C.lista.some(x => x.clave === k)) || ""; C.lista.push({ clave: libre, nombre: "", corto: "" }); cambio(true); } }, ico("plus"), "Característica"));
+  c.append(h("p", { class: "intro" }, "Las puntuaciones del personaje (FUE, DES… o las que use tu juego). Cada una es un campo numérico de las fichas; aquí se dice cómo se tira y qué modificador da. En Campaña, las fichas enseñan el modificador junto al valor y tienen «🎲 Tirar características»."),
+    h("div", { class: "rejilla" },
+      campoTexto("Tirada", C.tirada, v => { C.tirada = v.trim(); cambio(); }, { mono: true, max: 30, ph: "3d6", nota: "Mira «¿Cómo se escriben las tiradas?» aquí debajo." }),
+      h("label", { class: "fila" }, h("span", { class: "etq" }, "Mínimo"), h("input", { type: "number", value: C.min ?? "", placeholder: "3", oninput: e => { e.target.value === "" ? delete C.min : C.min = Number(e.target.value); cambio(); } })),
+      h("label", { class: "fila" }, h("span", { class: "etq" }, "Máximo"), h("input", { type: "number", value: C.max ?? "", placeholder: "18", oninput: e => { e.target.value === "" ? delete C.max : C.max = Number(e.target.value); cambio(); } }))),
+    leyendaTiradas(),
+    h("h3", {}, "Modificador"), pest, detalleMod || "",
+    h("h3", {}, "Lista"), lista);
+}
+
+/** Qué se puede escribir en la fórmula de un campo calculado (utils/formulas.py y systems/calculados.py). */
+function leyendaFormulas() {
+  const fila = (expr, texto) => h("tr", {}, h("td", { class: "mono" }, expr), h("td", {}, texto));
+  return h("details", { class: "leyenda" }, h("summary", {}, "¿Qué se puede poner en una fórmula?"),
+    h("table", {}, h("tbody", {},
+      fila("nivel, fue, clase…", "la clave de cualquier campo de la ficha (también de otro calculado)"),
+      fila("+  -  *  /  //  %", "sumar, restar, multiplicar, dividir, dividir sin decimales, resto"),
+      fila("mod(fue)", "el modificador de esa característica, según lo que diga «Características»"),
+      fila('tabla("GAC0 por nivel", nivel, "Combatiente")', "la celda de una tabla de referencia: la fila cuya primera columna es «nivel», en la columna «Combatiente»"),
+      fila('tabla("GAC0 por nivel", nivel, tabla("Clases", clase, "Grupo"))', "se pueden meter unas dentro de otras: aquí la columna sale del grupo de la clase"),
+      fila("min(a, b)  max(a, b)  abs(x)", "el menor, el mayor, sin signo"),
+      fila("redondear(x)  arriba(x)  abajo(x)", "redondear, hacia arriba, hacia abajo"),
+      fila('1 if nivel >= 5 else 0', "elegir según una condición (también clase == \"Ladrón\")"))),
+    h("small", {}, "El valor se calcula al abrir la ficha y no se guarda en la nota. Si no se puede calcular (falta un dato o no está en la tabla), se usa lo que tenga escrito la nota en ese campo."));
+}
+
+/** Cómo se escriben las tiradas (lo que entiende utils/dice.py). */
+function leyendaTiradas() {
+  const fila = (expr, texto) => h("tr", {}, h("td", { class: "mono" }, expr), h("td", {}, texto));
+  return h("details", { class: "leyenda" }, h("summary", {}, "¿Cómo se escriben las tiradas?"),
+    h("table", {}, h("tbody", {},
+      fila("3d6", "tres dados de seis caras, sumados (de 3 a 18)"),
+      fila("4d6kh3", "cuatro dados de seis y se suman los 3 más altos (kh = keep highest, «quedarse con los altos»)"),
+      fila("2d20kl1", "dos de veinte y se queda el más bajo (kl = keep lowest, «quedarse con los bajos»)"),
+      fila("2d6+6", "dos dados de seis más 6 fijos (de 8 a 18)"),
+      fila("1d6+1d4-1", "se pueden sumar dados distintos y restar números"))),
+    h("small", {}, "El resultado se ajusta al mínimo y al máximo de arriba. Cada característica puede tener su tirada propia en la lista; si no, usa esta."));
+}
+
+// ───────────────────────────────── tablas de referencia: de serie, privadas o del mundo
+let TABLAS = null, TABLA_ABIERTA = "";
+const ORIGEN = { serie: "de serie", privada: "privada", mundo: "de este mundo" };
+async function cargarTablas() {
+  try { const r = await fetch(conRef("/api/sistema/tablas")); TABLAS = await r.json(); if (!r.ok) throw new Error(TABLAS.error); }
+  catch (e) { TABLAS = { tablas: [], editable: false, error: e.message }; }
+}
+async function accionTabla(url, cuerpo) {
+  const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cuerpo) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) { aviso(j.error || "No se pudo.", "mal"); return null; }
+  return j;
+}
+function pintarTablas(c) {
+  $("titulo").textContent = "Tablas de referencia";
+  if (!TABLAS) { c.append(h("p", { class: "intro" }, "Cargando…")); cargarTablas().then(() => SECCION === "tablas" && pintar()); return; }
+  c.append(h("p", { class: "intro" }, "Tablas que usan las reglas del sistema: GAC0 por nivel, ajustes de cada característica, habilidades de ladrón… "
+    + "Cada una es una nota Markdown con una tabla. Las «de serie» vienen con O.R.C.O. (de ejemplo); las «privadas» son las tuyas completas, fuera del repositorio; "
+    + "y si editas una, este mundo tiene su propia copia, que manda sobre las otras."));
+  if (TABLAS.error) c.append(h("p", { class: "aviso mal" }, TABLAS.error));
+  if (TABLAS.editable) {
+    const nueva = h("input", { placeholder: "Nombre de una tabla nueva", maxlength: 80 });
+    c.append(h("div", { class: "linea-tabla" }, nueva, h("button", { class: "celda", onclick: async () => {
+      const nombre = nueva.value.trim(); if (!nombre) return;
+      const j = await accionTabla("/api/sistema/tablas/copiar", { nombre, nueva: true }); if (!j) return;
+      open("/campana#" + encodeURIComponent(j.campana), "orco-campana"); await cargarTablas(); pintar(); } }, ico("plus"), "Nueva tabla")));
+  }
+  if (!TABLAS.tablas.length) c.append(h("p", { class: "nota" }, "Este sistema no tiene tablas de referencia."));
+  for (const t of TABLAS.tablas) {
+    const abierta = TABLA_ABIERTA === t.nombre;
+    const acciones = [];
+    if (TABLAS.editable && t.origen !== "mundo") acciones.push(h("button", { class: "celda", title: "Copiar la tabla a este mundo y abrirla en Campaña", onclick: async () => {
+      const j = await accionTabla("/api/sistema/tablas/copiar", { nombre: t.nombre }); if (!j) return;
+      open("/campana#" + encodeURIComponent(j.campana), "orco-campana"); await cargarTablas(); pintar(); } }, ico("pencil"), "Editar en este mundo"));
+    if (t.campana) acciones.push(h("a", { class: "celda", href: "/campana#" + encodeURIComponent(t.campana), target: "orco-campana" }, ico("external-link"), "Abrir en Campaña"));
+    if (TABLAS.editable && t.origen === "mundo") acciones.push(h("button", { class: "celda peligro", title: "Quitar la copia de este mundo (va a la papelera): vuelve a valer la privada o la de serie",
+      onclick: async () => { if (!await confirmar("Volver a la tabla original", `«${t.nombre}» de este mundo pasa a la papelera y vuelve a valer la privada o la de serie (si hay).`, "Quitar la copia")) return;
+        if (await accionTabla("/api/sistema/tablas/quitar", { nombre: t.nombre })) { await cargarTablas(); pintar(); } } }, ico("x"), "Volver a la original"));
+    const filas = abierta ? t.filas : t.filas.slice(0, 4);
+    c.append(h("section", { class: "tabla-ref" },
+      h("div", { class: "tabla-ref-cab" }, h("button", { class: "tabla-ref-nombre", onclick: () => { TABLA_ABIERTA = abierta ? "" : t.nombre; pintar(); } }, ico(abierta ? "chevron-down" : "chevron-right"), t.nombre),
+        h("span", { class: "chip-origen " + t.origen }, ORIGEN[t.origen] || t.origen), h("span", { class: "acciones" }, acciones)),
+      t.descripcion ? h("p", { class: "nota" }, t.descripcion) : null,
+      h("div", { class: "tabla-ref-cuerpo" }, h("table", {}, h("thead", {}, h("tr", {}, t.columnas.map(col => h("th", {}, col)))),
+        h("tbody", {}, filas.map(f => h("tr", {}, f.map(x => h("td", {}, x))))))),
+      !abierta && t.total > 4 ? h("button", { class: "mas-filas", onclick: () => { TABLA_ABIERTA = t.nombre; pintar(); } }, `Ver las ${t.total} filas`) : null));
+  }
+}
+
 // ───────────────────────────────── tipos de ficha y sus campos
 const claveDe = nombre => String(nombre || "").toLowerCase().normalize("NFD").replace(/ñ/g, "ñ").replace(/[̀-ͯ]/g, "")
   .replace(/[^a-z0-9ñ]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 40);
@@ -193,7 +343,7 @@ function filaCampo(f, tipo, campo, i, uso) {
     h("input", { class: "c-nombre", value: campo.nombre, maxlength: 60, "aria-label": "Nombre", placeholder: "Nombre del campo",
       oninput: e => { campo.nombre = e.target.value; if (campo._nueva) { campo.clave = claveDe(campo.nombre); clave.value = campo.clave; } cambio(); } }),
     h("span", { class: "c-clave-celda" }, clave, n ? h("small", { title: `Tiene datos en ${n} ficha${n === 1 ? "" : "s"}` }, `${n}`) : null),
-    selector(Object.entries(NOMBRE_TIPO), campo.tipo || "texto", v => { campo.tipo = v; if (v === "tabla" && !campo.columnas) campo.columnas = [{ clave: "nombre", nombre: "Nombre" }]; if (v === "lista" && !campo.opciones) campo.opciones = []; if (v === "lista" || v === "tabla") campo._abierto = true; cambio(true); }, { "aria-label": "Tipo" }),
+    selector(Object.entries(NOMBRE_TIPO), campo.tipo || "texto", v => { campo.tipo = v; if (v === "tabla" && !campo.columnas) campo.columnas = [{ clave: "nombre", nombre: "Nombre" }]; if (v === "lista" && !campo.opciones) campo.opciones = []; if (v === "calculado" && campo.formula == null) campo.formula = ""; if (v !== "calculado") delete campo.formula; if (v === "lista" || v === "tabla" || v === "calculado") campo._abierto = true; cambio(true); }, { "aria-label": "Tipo" }),
     h("input", { value: campo.grupo || "", list: "grupos-" + tipo, maxlength: 40, "aria-label": "Grupo", placeholder: "—",
       oninput: e => { campo.grupo = e.target.value.trim() || undefined; if (!campo.grupo) delete campo.grupo; cambio(); } }),
     selector(papeles, campo.papel || "", v => { if (v) campo.papel = v; else delete campo.papel; cambio(true); },
@@ -207,14 +357,38 @@ function filaCampo(f, tipo, campo, i, uso) {
         onclick: () => { campo._abierto = !campo._abierto; pintar(); } }, "⋯"),
       h("button", { class: "mini borrar", title: "Quitar el campo", "aria-label": "Quitar el campo", onclick: () => quitarCampo(f, i, n) }, ico("x"))));
   if (!abierto) return [fila];
-  return [fila, detalleCampo(campo, n)];
+  return [fila, detalleCampo(campo, n, tipo)];
 }
 function mover(lista, i, d) { [lista[i], lista[i + d]] = [lista[i + d], lista[i]]; cambio(true); }
 
-function detalleCampo(campo, n) {
+function detalleCampo(campo, n, tipoFicha) {
   const caja = h("div", { class: "detalle-campo" });
-  if (campo.tipo === "lista") {
-    caja.append(campoTexto("Opciones, una por línea", (campo.opciones || []).join("\n"),
+  if (campo.tipo === "calculado") {
+    const resultado = h("div", { class: "prueba-formula", "aria-live": "polite" });
+    const probar = async () => {
+      resultado.replaceChildren(h("small", {}, "Probando…"));
+      let j;
+      try { const r = await fetch(conRef("/api/sistema/probar-formula"), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ formula: campo.formula || "", tipo: tipoFicha }) }); j = await r.json(); }
+      catch (e) { resultado.replaceChildren(h("small", { class: "mal" }, "No se pudo probar.")); return; }
+      if (!j.ok) { resultado.replaceChildren(h("small", { class: "mal" }, "La fórmula no vale: " + j.error)); return; }
+      if (!j.fichas.length) { resultado.replaceChildren(h("small", {}, "La fórmula vale. No hay fichas de este tipo en el mundo con las que probarla.")); return; }
+      resultado.replaceChildren(h("small", {}, "La fórmula vale. Lo que da en las fichas del mundo (sin guardar el sistema):"),
+        h("table", {}, h("tbody", {}, j.fichas.map(f => h("tr", {}, h("td", {}, f.nombre || "—"),
+          h("td", { class: "mono" }, f.valor != null ? String(f.valor) : "—"), h("td", {}, f.motivo ? h("small", {}, f.motivo) : ""))))));
+    };
+    caja.append(campoTexto("Fórmula", campo.formula, v => { campo.formula = v; cambio(); },
+      { mono: true, max: 300, ph: 'nivel + mod(fue)', largo: true }),
+      h("div", { class: "fila-botones" }, h("button", { class: "celda", onclick: probar }, "Probar con las fichas del mundo")),
+      resultado, leyendaFormulas());
+  } else if (campo.tipo === "lista") {
+    if (!TABLAS) cargarTablas().then(() => pintar());           // para «sacar las opciones de una tabla»
+    const nombres = ((TABLAS || {}).tablas || []).map(t => t.nombre);
+    if (campo.opciones_de && !nombres.includes(campo.opciones_de)) nombres.push(campo.opciones_de);
+    caja.append(h("label", { class: "fila" }, h("span", { class: "etq" }, "Opciones de una tabla"),
+      selector([["", "no: las escribo yo"], ...nombres.map(n => [n, n])], campo.opciones_de || "",
+        v => { if (v) campo.opciones_de = v; else delete campo.opciones_de; cambio(true); }, { "aria-label": "Tabla de las opciones" }),
+      h("small", {}, "Las opciones son la primera columna de esa tabla de referencia: para añadir una, añade una fila a la tabla.")));
+    if (!campo.opciones_de) caja.append(campoTexto("Opciones, una por línea", (campo.opciones || []).join("\n"),
       v => { campo.opciones = v.split("\n").map(x => x.trim()).filter(Boolean); cambio(); }, { largo: true }));
   } else if (campo.tipo === "tabla") {
     campo.columnas ||= [];
@@ -364,6 +538,7 @@ function pintarPrevia() {
       h("tbody", {}, h("tr", {}, (c.columnas || []).map(() => h("td", {})))));
     else if (c.tipo === "lista") control = selector([["", "—"], ...(c.opciones || []).map(o => [o, o])], "", () => {}, { tabindex: -1 });
     else if (c.tipo === "texto_largo") control = h("textarea", { rows: 2, tabindex: -1, readonly: true });
+    else if (c.tipo === "calculado") control = h("input", { tabindex: -1, readonly: true, class: "num", placeholder: "= calculado", title: c.formula || "" });
     else control = h("input", { tabindex: -1, readonly: true, class: c.tipo === "numero" ? "num" : null });
     caja.append(h("label", { class: c.tipo === "tabla" || c.tipo === "texto_largo" ? "ancho" : null }, etq, control));
   }
@@ -377,6 +552,8 @@ function pintar() {
   if (SECCION === "identidad") pintarIdentidad(c);
   else if (SECCION === "dados") pintarDados(c);
   else if (SECCION === "iniciativa") pintarIniciativa(c);
+  else if (SECCION === "caracteristicas") pintarCaracteristicas(c);
+  else if (SECCION === "tablas") pintarTablas(c);
   else if (SECCION.startsWith("ficha:") && S.fichas[SECCION.slice(6)]) pintarFicha(c, SECCION.slice(6));
   else if (SECCION === "biblioteca") pintarBiblioteca(c);
   else { SECCION = "identidad"; return pintar(); }
@@ -391,7 +568,7 @@ async function cargar() {
   if (!r.ok) { aviso(j.error || "No se pudo cargar el sistema.", "mal"); $("contenido").replaceChildren(); return; }
   ({ papeles: PAPELES, tipos: TIPOS, temas: TEMAS, tipos_ficha: TIPOS_FICHA, uso: USO, version: VERSION } = j);
   EDITABLE = j.editable !== false;
-  S = j.datos; S.fichas ||= {}; marcar(); ORIG = limpio();
+  S = j.datos; S.fichas ||= {}; S.caracteristicas ||= {}; S.caracteristicas.lista ||= []; marcar(); ORIG = limpio();
   try { const s = sessionStorage.getItem("orco.sistema.seccion" + MODO); if (s && (MODO === "mundo" || s !== "biblioteca")) SECCION = s; } catch {}
   if (!EDITABLE) { $("guardar").hidden = true;
     const avisoSerie = h("div", {}, `«${S.nombre}» es un sistema de serie: se puede ver, pero no cambiar. `,
