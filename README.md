@@ -10,6 +10,11 @@ instala en tu ordenador y se usa desde el navegador, también desde la tablet o 
 - **Mesa:** iniciativa con PG, grimorio, pizarra, música ambiente, antorcha, tiradas compartidas y fichas de personaje.
 - **Pantalla de jugadores:** para la tele o un segundo monitor. Proyecta el mapa con su niebla, imágenes, tarjetas y
   notas de la campaña.
+- **Relaciones:** PJ, PNJ y facciones como hexágonos unidos por sus relaciones, sacadas de las notas.
+- **Sistema de juego:** cada mundo define el suyo (características, tablas de referencia, campos que se calculan solos y
+  fichas), o usa uno de serie.
+- **Jugadores en el móvil:** entran con un QR por la Wi-Fi de la mesa, con su ficha, sus tiradas y el chat. Todo funciona
+  **sin internet**.
 
 Tiene tema **claro**, **oscuro** y **tomo antiguo**.
 
@@ -29,13 +34,13 @@ Necesitas **Python 3.10 o superior**.
 
 Sin configurar nada arranca con un **ejemplo**: el mundo de Aethelgard (mapa, fichas, encuentros y bestiario) y una
 campaña de muestra, «El vado de las sales». Los pasos para probarlo y para usar tus propios datos están en
-[`INSTALAR.md`](INSTALAR.md); el uso detallado de la Mesa, en [`MANUAL.md`](MANUAL.md).
+[`INSTALAR.md`](INSTALAR.md); cómo se usa cada pantalla, en el [manual](MANUAL.md).
 
 ## Lo que no viene incluido
 
 - **Grimorio:** monstruos, conjuros y reglas son texto de manuales con derechos de autor, así que no se incluyen. Se
-  añaden como Markdown en `resources/<sistema>/` (formato en [`contributing.md`](contributing.md)). El ejemplo trae
-  su propio bestiario.
+  añaden como Markdown en `Grimorios/<sistema>/` de tu carpeta de trabajo (formato en [`contributing.md`](contributing.md)).
+  El ejemplo trae su propio bestiario.
 - **Asistente con IA** (preguntas a tus manuales en PDF): opcional, con `./install.sh --ia` y
   [Ollama](https://ollama.com) o una clave de Claude.
 
@@ -52,5 +57,5 @@ O.R.C.O. nace de juntar en un solo paquete la *Pantalla digital de máster* (la 
   (Richard J. LeBlanc Jr. / New Big Dragon Games Unlimited), bajo la Open Game License 1.0a. Texto de la licencia y avisos de copyright en
   [`d30/ogl.html`](d30/ogl.html).
 - **Reglas y bestiario de AD&D 2.ª edición:** **no se incluyen**, porque proceden de manuales con derechos de autor. El repositorio trae
-  tablas y criaturas de ejemplo inventadas (`systems/adnd2e_data.py`, `ejemplo/.../Bestiario/bestiario_PLANTILLA.json`). Cada usuario puede
+  tablas y criaturas de ejemplo inventadas (`sistemas/AD&D 2e/Tablas de referencia/`, `ejemplo/.../Bestiario/bestiario_PLANTILLA.json`). Cada usuario puede
   cargar las suyas: mira `datos_locales/LEEME.md` y `ejemplo/.../Bestiario/LEEME.md`.

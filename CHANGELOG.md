@@ -1,5 +1,22 @@
 # Changelog de O.R.C.O.
 
+## [2.37] — 2026-12-30 — Manual de uso nuevo
+
+### Contexto
+El `MANUAL.md` era todavía el del antiguo Pantallasistemas, de la primera versión pública: no hablaba de mundos, Campaña, el Mapa, el
+diseñador de sistemas, Relaciones ni el móvil, y daba datos que ya no valían.
+
+### Cambiado
+- **`MANUAL.md` reescrito** como el manual de uso de O.R.C.O., un apartado por pantalla: la barra, Mundos, Ajustes del mundo, Mesa
+  (iniciativa, paneles, escenario y multimedia, grimorio, tiradas e historial, ficha imprimible), pantalla de jugadores, Campaña, Mapa,
+  Relaciones y facciones, Sistema de juego (características, tablas de referencia, campos calculados, biblioteca), fichas y grimorio,
+  jugadores en el móvil, vistas para tablet, asistente con IA, uso sin internet y temas.
+- **`INSTALAR.md`** se queda para instalar y empezar: lo del uso pasa al manual.
+- **`README.md`:** las novedades (Relaciones, sistema de juego, móvil sin internet) y las rutas actuales del grimorio y de las tablas de ejemplo.
+
+### Ficheros modificados
+- `MANUAL.md`, `INSTALAR.md`, `README.md`, `version.py`, `CHANGELOG.md`
+
 ## [2.36] — 2026-12-30 — Mapa de relaciones con facciones, y una Mesa más cómoda
 
 ### Contexto
