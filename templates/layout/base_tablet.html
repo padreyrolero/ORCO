@@ -13,7 +13,7 @@
 
   <link rel="stylesheet" href="{{ url_for('static', filename='css/themes/' + ('adnd2e' if (system is defined and system and system.theme == 'orco' and orco_tema == 'tomo') else (system.theme if system is defined and system else 'orco')) + '.css') }}?v=1">
 
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/tablet.css') }}?v=7">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/tablet.css') }}?v=8">
   {% block head %}{% endblock %}
 </head>
 <body class="tablet-body theme-{{ system.theme if system is defined and system else 'orco' }}">

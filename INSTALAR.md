@@ -114,6 +114,33 @@ sus campañas; todos viven dentro de la carpeta madre (`ORCO_CAMPANAS` en `.env`
 - **Campañas:** **Ajustes → Campañas** lista las campañas del mundo (con sus grupos y su fecha) y crea otras. Varias
   campañas pueden compartir mundo: cada una lleva su propio grupo en el mapa, su fecha y su diario. Una campaña es un `CAMPANA.md`; es de un
   mundo si está dentro de su carpeta (normalmente en `Campañas/`) o si declara `mundo: Nombre` en su cabecera, aunque esté en otro sitio.
+- **Mapa de relaciones** (Mapa → **Relaciones**; solo para el máster, no se proyecta): los PJ, PNJ y otras notas del mundo como
+  hexágonos con su retrato, unidos por sus relaciones. Hay un tablero por campaña. Se pone a alguien pulsando su nombre a la izquierda y
+  luego un hexágono (o arrastrándolo), se mueve arrastrándolo, y se relaciona con «Relacionar con…». Todo se guarda en las notas, así que
+  también se puede escribir a mano en Obsidian:
+
+  ```yaml
+  relaciones:
+  - "[[Mirela]] (amor no correspondido, tenso)"
+  - "[[Bram]] (amistad, bien)"
+  relaciones_pos:
+    El vado de las sales: [3, 2]      # su hexágono en el tablero de cada campaña
+  ```
+
+  El texto entre paréntesis es libre; el tono del final (`bien`, `mal`, `tenso` o `familia`) da el color de la línea. Las relaciones son
+  recíprocas: basta con escribirla en una de las dos notas, y si las dos la tienen se ve una sola línea con los dos textos. También se lee el
+  formato de texto `relaciones: "Tobías (lealtad), Mirela (desconfianza)"`. Las menciones `[[ ]]` del texto salen como línea punteada.
+  Cada línea lleva una flecha hacia aquel a quien se refiere; si las dos notas la tienen, salen dos líneas en paralelo, cada una con su tono.
+
+  **Facciones:** una nota con `tipo: facción` (la plantilla «Facción» de Campaña). Se pertenece de dos formas, que valen las dos:
+  `faccion: "[[Hermandad del Puente]]"` en la nota del personaje (una lista para varias) o un `[[enlace]]` en el apartado «## Miembros» de la
+  facción. En el tablero, cada facción es un reborde de color alrededor de sus miembros (su color sale solo o del `color: "#3f767c"` de su
+  nota); la lista de la izquierda se agrupa por facción, y al pulsar una facción se resaltan los suyos. La propia facción también se puede
+  poner en el tablero y relacionar. Desde el panel de un personaje se le añade o se le quita una facción (en su nota). **+ Facción** (arriba
+  a la derecha del tablero, o «Otra nueva…» en el panel de un personaje) crea la nota de la facción en `Facciones/`, con su color.
+
+  Al pulsar a alguien, el panel enseña lo que se sabe de él: los textos largos de su ficha (historia, trasfondo…) y el texto de su nota, con
+  su formato; debajo, plegado, el resumen de su ficha.
 - **Calendario:** cada mundo tiene el suyo en `Calendario.json`. Se edita en el Mapa, panel **Viaje** → **Calendario…**: meses con sus
   días, su mes real equivalente (el clima del d30 se tira por ese mes) y su estación; los días de la semana; y el cielo, con lunas (ciclo y
   fase) y soles. Hay plantillas del calendario común y del de Aethelgard. La fecha de cada campaña lleva día, mes y año; un mundo sin

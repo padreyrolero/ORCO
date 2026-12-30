@@ -6,7 +6,7 @@
 {% block head_extra %}
   <link rel="stylesheet" href="/static/css/fuentes.css">
   <script src="{{ url_for('static', filename='js/fabric.min.js') }}"></script>
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/player.css') }}?v=5">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/player.css') }}?v=6">
   {% if system is defined and system and system.theme == 'orco' and orco_tema != 'tomo' %}
   <link rel="stylesheet" href="{{ url_for('static', filename='css/themes/player_orco.css') }}">
   {% elif system is defined and system and system.theme in ('adnd2e', 'orco') %}

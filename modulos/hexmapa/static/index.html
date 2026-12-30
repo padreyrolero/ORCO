@@ -381,6 +381,7 @@ body.jugadores #arte.hay{display:block}
     <button id="poblar" hidden title="Tira NFP e IPD del d30 en todos los subhexes"><i data-i="dices"></i>Poblar región</button>
     <button class="chip" id="capaCtx" aria-pressed="true" hidden title="Ver los hexes vecinos alrededor de la región (doble clic en uno para ir a su región)"><i data-i="compass"></i><span>Alrededores</span></button>
     <button class="chip" id="capaViaje" aria-pressed="false" title="Viaje: velocidad del grupo, fecha y clima del día"><i data-i="cloud"></i><span id="viajeChip">Viaje</span></button>
+    <button class="chip" id="irRelaciones" hidden title="Mapa de relaciones de la campaña del grupo: PJ y PNJ unidos por sus relaciones (solo para el máster)"><i data-i="spline"></i><span>Relaciones</span></button>
     <button class="chip" id="capaDesc" aria-pressed="true" title="Doble trazo en los hexes con descripción"><i data-i="scroll-text"></i><span>Descritos</span> <b></b></button>
     <button class="chip" id="capaExp" aria-pressed="true" title="Contorno punteado alrededor de lo explorado"><i data-i="footprints"></i><span>Explorados</span> <b></b></button>
   </div>
@@ -2198,6 +2199,7 @@ async function tirarClima(cambios = {}) {
 }
 $("capaViaje").onclick = () => { const v = $("viaje"); v.hidden = !v.hidden; $("capaViaje").setAttribute("aria-pressed", String(!v.hidden)); if (!v.hidden) pintarViaje(); };
 $("vCerrar").onclick = () => $("capaViaje").click();
+$("irRelaciones").onclick = () => { const c = campanaDe(P && P.grupo); location.href = "/relaciones" + (c ? "?campana=" + encodeURIComponent(c.nombre) : ""); };
 $("vMr").onchange = () => grupoDatos({ mr: Number($("vMr").value) || 12 });
 $("vForzada").onchange = () => grupoDatos({ forzada: $("vForzada").checked });
 $("vGrupo").onchange = () => { GRUPO_ID = $("vGrupo").value; try { localStorage.setItem("hexmapa.grupo", GRUPO_ID); } catch {} elegirGrupo(); pintarViaje(); redibujarVista(); };
@@ -2397,6 +2399,7 @@ const tirarDados = txt => txt.replace(/(\d+)d(\d+)([+-]\d+)?/g, (m, n, c, k) => 
 const totalDe = txt => { const m = /=\s*(\d+)/.exec(txt); return m ? Number(m[1]) : (/^\d+$/.test((txt || "").trim()) ? Number(txt) : 0); };
 let ENC_HOY = [];                                            // encuentros del último «Tirar el día»: [{nombre, n}] para llevarlos a la Mesa
 const EN_ORCO = location.pathname.startsWith("/mapa");
+if (EN_ORCO && !JUGADORES) $("irRelaciones").hidden = false;     // el mapa de relaciones es de O.R.C.O. y solo del máster
 function pgDe(dados) {                                       // «2d8+2», o DG de AD&D («3+1», «1/2», «8») → PG tirados
   const m = /^(\d+)d(\d+)([+-]\d+)?$/.exec((dados || "").replace(/\s/g, ""));
   if (m) { let t = Number(m[3] || 0); for (let i = 0; i < Number(m[1]); i++) t += dado(Number(m[2])); return Math.max(1, t); }

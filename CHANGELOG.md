@@ -1,5 +1,33 @@
 # Changelog de O.R.C.O.
 
+## [2.36] — 2026-12-30 — Mapa de relaciones con facciones, y una Mesa más cómoda
+
+### Contexto
+Ver de un vistazo quién es quién en una campaña: qué siente cada PJ y PNJ por los demás, y a qué bando pertenece cada uno. Todo sale de las notas, así que también se puede escribir a mano en Obsidian. De paso, retoques de la Mesa pedidos al usarla.
+
+### Añadido
+- **Mapa de relaciones** (botón **Relaciones** en la barra de arriba y en el Mapa; solo para el máster, no se proyecta): los PJ, PNJ, facciones y otras notas del mundo como hexágonos con su retrato, unidos por sus relaciones. Hay un tablero por campaña.
+  - **Poner** a alguien: se pulsa su nombre en la columna izquierda y luego un hexágono libre, o se arrastra. **Mover**: arrastrando. **Relacionar**: «Relacionar con…» y se pulsa al otro.
+  - Cada relación es un texto libre con un **tono** opcional (bien, mal, tenso o familia), que da el color de la línea, y una **flecha** hacia aquel a quien se refiere. Son recíprocas: basta con escribirla en una nota. Si las dos notas la tienen, salen dos líneas en paralelo, cada una con su tono y su texto.
+  - Las menciones `[[ ]]` del texto salen como línea punteada.
+  - Al pulsar a alguien, el panel enseña lo que se sabe de él (historia, trasfondo y el texto de su nota, con su formato) y, debajo, el resumen de su ficha, sus facciones y sus relaciones.
+  - En las notas queda así: `relaciones: ["[[Bram]] (amistad, bien)"]` y su sitio en `relaciones_pos`. También se lee el formato de texto `relaciones: "Tobías (lealtad), Mirela (desconfianza)"`.
+- **Facciones:** notas con `tipo: facción` (la plantilla «Facción» de Campaña). Se pertenece con `faccion: "[[Hermandad del Puente]]"` en el personaje o con un `[[enlace]]` en «## Miembros» de la facción; un personaje puede ser de varias.
+  - En el tablero, un **reborde de color** por facción; la columna izquierda las lista (al pulsar una se resaltan los suyos) y agrupa por facción a los que faltan por poner. La propia facción también se pone y se relaciona.
+  - **+ Facción** crea su nota en `Facciones/` con el color que elijas; desde el panel de un personaje se le añade o se le quita una facción.
+- **Mesa: paneles laterales plegables y de ancho ajustable.** Iniciativa y Grimorio tienen un botón para plegarlos en una tira estrecha y dar todo el sitio al centro (la pizarra se ensancha); entre cada uno y el centro hay un asa para cambiar el ancho (doble clic: el de serie). Se recuerda en el navegador.
+
+### Cambiado
+- **Ficha de la Mesa más pequeña:** la de un PJ o un monstruo sale en una ventana compacta, de la altura de su contenido; el resumen del PJ ya no enseña los campos vacíos y los botones de abajo pasan a dos filas.
+- **Retratos:** en la ficha de la Mesa y de la tablet se ven enteros y escalados, en vez de recortados a todo el ancho; y en todos los recortes (turno activo, miniaturas, pantalla de jugadores, tablero de relaciones) se prioriza la parte de arriba, donde suele estar la cara.
+- La Mesa ya no enseña la pantalla de presentación con el logo de Pargen al abrirse.
+
+### Ficheros modificados
+- Nuevos: `routes/relaciones.py`, `utils/relaciones.py`, `templates/relaciones.html`, `static/js/relaciones.js`, `static/css/relaciones.css`, `static/js/mesa-paneles.js`
+- `app.py`, `templates/layout/orco_barra.html`, `static/js/orco-iconos.js`, `modulos/hexmapa/static/index.html`, `modulos/hexmapa/servidor.py`
+- `templates/master.html`, `templates/content_detail.html`, `templates/player.html`, `templates/layout/base.html`, `templates/layout/base_tablet.html`, `static/css/master.css`, `static/css/tablet.css`, `static/css/player.css`, `static/css/themes/orco.css`
+- `INSTALAR.md`, `version.py`, `CHANGELOG.md`
+
 ## [2.35] — 2026-12-29 — Entrar con orco.local, sin IP
 
 ### Contexto

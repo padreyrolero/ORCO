@@ -1,11 +1,12 @@
 {# Barra común de O.R.C.O. (la misma en todas las pantallas, arriba y con los mismos botones en el mismo orden):
-   {% set orco_activo = "campana" %}{% include "layout/orco_barra.html" %}   — claves: mesa, campana, mapa, sistema, jugadores, mundos; con orco_estado = true enseña la casilla «Estado» #}
+   {% set orco_activo = "campana" %}{% include "layout/orco_barra.html" %}   — claves: mesa, campana, mapa, relaciones, sistema, jugadores, mundos; con orco_estado = true enseña la casilla «Estado» #}
 <div class="orco-barra" role="banner">
   <a class="marca" href="/master" title="Organizador Rolero de Campañas OSR"><i data-i="orco"></i><div><b>O.R.C.O.</b><small>Campañas OSR</small></div></a>
   <nav aria-label="Módulos">
     <a href="/master"{% if orco_activo == "mesa" %} aria-current="page"{% endif %} title="La Mesa: iniciativa, escenario y grimorio"><i data-i="swords"></i><span>Mesa</span></a>
     <a href="/campana"{% if orco_activo == "campana" %} aria-current="page"{% endif %} title="Notas de la campaña"><i data-i="scroll-text"></i><span>Campaña</span></a>
     <a href="/mapa/"{% if orco_activo == "mapa" %} aria-current="page"{% endif %} title="Mapa: hexes, regiones, grupos, viaje y encuentros"><i data-i="map"></i><span>Mapa</span></a>
+    <a href="/relaciones"{% if orco_activo == "relaciones" %} aria-current="page"{% endif %} title="Mapa de relaciones: PJ, PNJ y facciones de la campaña (solo para el máster)"><i data-i="spline"></i><span>Relaciones</span></a>
     <a href="/player/screen" target="_blank" rel="noopener" title="La pantalla de los jugadores (se abre en otra ventana)"><i data-i="monitor"></i><span>Pantalla</span></a>
     <a href="/jugadores"{% if orco_activo == "jugadores" %} aria-current="page"{% endif %} title="Códigos QR para que los jugadores entren desde el móvil"><i data-i="users"></i><span>Jugadores</span></a>
     <a href="/ajustes"{% if orco_activo == "ajustes" %} aria-current="page"{% endif %} title="Ajustes del mundo: herramientas de la Mesa, campañas, tablas, archivos…"><i data-i="settings"></i><span>Ajustes</span></a>

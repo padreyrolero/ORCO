@@ -60,6 +60,7 @@ body.theme-orco{background:radial-gradient(1200px 600px at 30% 10%, var(--hoja) 
 .theme-orco .hp-input{background:rgb(var(--tinta-rgb) / 0.075)}
 .theme-orco #active-turn-container{border:1px solid rgb(var(--rojo-rgb) / 0.3);background:rgb(var(--rojo-rgb) / 0.08)}
 .theme-orco #active-turn-container img{border:1px solid rgb(var(--tinta-rgb) / 0.108)}
+.theme-orco #active-turn-sin-img{border:1px solid rgb(var(--tinta-rgb) / 0.108);background:rgb(var(--tinta-rgb) / 0.036)}
 .theme-orco .active-turn-sheet{border:1px solid rgb(var(--rojo-rgb) / 0.3);background:rgb(var(--rojo-rgb) / 0.05)}
 .theme-orco .active-turn-sheet__stats .stat{background:rgb(var(--tinta-rgb) / 0.045)}
 .theme-orco .active-turn-sheet__stats .stat__k{color:var(--muted,#aaa)}
@@ -103,6 +104,7 @@ body.theme-orco{background:radial-gradient(1200px 600px at 30% 10%, var(--hoja) 
 .theme-orco .chip{background:rgb(var(--tinta-rgb) / 0.054);border:1px solid rgb(var(--tinta-rgb) / 0.090)}
 .theme-orco .content-detail__portrait img{border:1px solid rgb(var(--tinta-rgb) / 0.090)}
 .theme-orco .stat{background:rgb(var(--tinta-rgb) / 0.045);border:1px solid rgb(var(--tinta-rgb) / 0.072)}
+.theme-orco .pj-resumen__mod{color:var(--accent,#c9a84c)}
 .theme-orco .content-detail__divider{border-top:1px solid rgb(var(--tinta-rgb) / 0.090)}
 .theme-orco .generator-roll{background:rgb(var(--tinta-rgb) / 0.036);border:1px solid rgb(var(--tinta-rgb) / 0.090)}
 .theme-orco .generator-roll__btn{background:var(--accent, #6b4fbb);color:var(--tinta)}

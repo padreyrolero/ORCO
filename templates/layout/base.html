@@ -15,7 +15,7 @@
     button, input, select, textarea { font: inherit; }
   </style>
 
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/master.css') }}?v=37">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/master.css') }}?v=41">
   {# O.R.C.O.: con el tema orco, el selector puede pedir el «tomo antiguo» de siempre (adnd2e) #}
   {% set tema_css = 'adnd2e' if (system is defined and system and system.theme == 'orco' and orco_tema == 'tomo') else (system.theme if system is defined and system else 'orco') %}
   <link rel="stylesheet" href="{{ url_for('static', filename='css/themes/' + tema_css + '.css') }}?v=17">

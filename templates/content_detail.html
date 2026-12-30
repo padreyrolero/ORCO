@@ -236,16 +236,18 @@
   {% if resumen %}
   <section class="pj-resumen">
     {% for sec in resumen %}
+    {% if sec["items"]|selectattr("value")|list %}{# solo los apartados con algo escrito: la ficha cabe en una ventana pequeña #}
     <div class="pj-resumen__grupo">
       <h3 class="pj-resumen__titulo">{{ sec.title }}</h3>
       <div class="pj-resumen__items">
         {% for it in sec["items"] %}
-          {% if it.label or it.value %}
+          {% if it.value %}
           <div class="stat{% if it.wide %} stat--ancho{% endif %}"><span class="stat__k">{{ it.label }}</span><span class="stat__v">{{ it.value if it.value not in ('', None) else '—' }}{% if it.mod %} <span class="pj-resumen__mod">{{ it.mod }}</span>{% endif %}</span></div>
           {% endif %}
         {% endfor %}
       </div>
     </div>
+    {% endif %}
     {% endfor %}
   </section>
   {% endif %}

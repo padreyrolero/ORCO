@@ -567,10 +567,13 @@ body.rt-modal-open .tablet-header { display: none; }
   font-size: 12px;
 }
 .rt-modal-body .content-detail__portrait { margin: 12px 0 0 0; }
-.rt-modal-body .content-detail__portrait img {
-  width: 100%;
+.rt-modal-body .content-detail__portrait img {   /* el retrato entero, escalado */
+  display: block;
+  width: auto;
+  max-width: 100%;
   max-height: 260px;
-  object-fit: cover;
+  margin: 0 auto;
+  object-fit: contain;
   border-radius: 14px;
   border: 1px solid var(--papiro-line, #b08840);
 }

@@ -94,6 +94,39 @@ button.change-system-link.active{ color:var(--accent); border-color:var(--accent
   padding:12px;
   height: calc(100vh - 74px);
 }
+/* Paneles laterales de la Mesa: plegables y de ancho ajustable (static/js/mesa-paneles.js). Con el script, la rejilla lleva
+   un asa entre cada lateral y el centro; los anchos van en --mesa-izq / --mesa-der (se recuerdan en el navegador). */
+.main-container.con-asas{
+  grid-template-columns: var(--mesa-izq, 340px) 10px minmax(0, 1fr) 10px var(--mesa-der, 360px);
+  column-gap: 1px;
+}
+.main-container.izq-plegado{ --mesa-izq: 40px; }
+.main-container.der-plegado{ --mesa-der: 40px; }
+.mesa-asa{ cursor: col-resize; position: relative; touch-action: none; border-radius: 6px; }
+.mesa-asa::after{ content: ""; position: absolute; top: 50%; left: 50%; width: 4px; height: 44px; margin: -22px 0 0 -2px;
+  border-radius: 2px; background: var(--line, #444); opacity: .7; }
+.mesa-asa:hover::after, .mesa-asa.activa::after{ background: var(--accent, #c9a84c); opacity: 1; }
+.izq-plegado > .mesa-asa--izq, .der-plegado > .mesa-asa--der{ pointer-events: none; }
+.izq-plegado > .mesa-asa--izq::after, .der-plegado > .mesa-asa--der::after{ display: none; }
+.main-container button.mesa-plegar{ position: absolute; top: 6px; z-index: 3; width: 30px; height: 30px; padding: 0 0 2px; border-radius: 7px;
+  display: flex; align-items: center; justify-content: center; font: 800 20px/1 system-ui, sans-serif; cursor: pointer;
+  background: var(--accent, #c9a84c); border: 0; color: #fff; box-shadow: 0 2px 6px rgba(0,0,0,.28); }
+.main-container button.mesa-plegar:hover{ background: var(--accent, #c9a84c); filter: brightness(1.12); transform: scale(1.06); }
+.main-container button.mesa-plegar:focus-visible{ outline: 2px solid var(--text, #fff); outline-offset: 2px; }
+.mesa-lateral{ position: relative; }
+.mesa-lateral--izq .mesa-plegar{ right: 8px; }
+.mesa-lateral--der .mesa-plegar{ left: 8px; }
+.main-container > .panel.mesa-lateral.plegado{ padding: 0; overflow: hidden; cursor: pointer;
+  background: color-mix(in srgb, var(--accent, #c9a84c) 14%, transparent); border-color: var(--accent, #c9a84c); }
+.main-container > .panel.mesa-lateral.plegado:hover{ background: color-mix(in srgb, var(--accent, #c9a84c) 24%, transparent); }
+.mesa-lateral.plegado > :not(.mesa-plegar):not(.mesa-tira){ display: none !important; }
+.mesa-lateral .mesa-tira{ display: none; }
+.mesa-lateral.plegado .mesa-tira{ display: block; writing-mode: vertical-rl; transform: rotate(180deg); margin: 48px auto 0;
+  font: 700 12.5px var(--f, system-ui), sans-serif; letter-spacing: .12em; text-transform: uppercase; color: var(--text, #ddd); white-space: nowrap; }
+.mesa-lateral.plegado .mesa-plegar{ left: 4px; right: auto; }
+.mesa-lateral--der{ padding-top: 44px; }
+.main-container.arrastrando{ cursor: col-resize; user-select: none; }
+.main-container.arrastrando iframe{ pointer-events: none; }
 
 .panel{
   background: linear-gradient(180deg, rgba(20,24,33,.96) 0%, rgba(16,20,28,.96) 100%);
@@ -253,6 +286,7 @@ button.danger:hover{
   width: 48px; height:48px;
   border-radius: 10px;
   object-fit: cover;
+  object-position: center 20%;            /* retratos: la cara suele estar arriba */
   border:1px solid rgba(255,255,255,.12);
 }
 #active-turn-sin-img{
@@ -718,6 +752,14 @@ button.danger:hover{
   display:flex;
   flex-direction: column;
 }
+/* La ficha de un PJ o de un monstruo: ventana compacta, de la altura de su contenido (las reglas y conjuros, con tablas
+   anchas, siguen a tamaño grande) */
+#monsterModal .modal-content:has(.content-detail--player, .content-detail--monster){
+  max-width: 640px;
+  height: auto;
+  max-height: calc(100vh - 60px);
+}
+#monsterModal .modal-content:has(.content-detail--player, .content-detail--monster) .modal-footer{ flex-wrap: wrap; }
 .modal-content--compact{
   max-width: 800px;
   height: auto;
@@ -816,10 +858,13 @@ button.danger:hover{
 .content-detail__portrait{
   margin: 12px 0 0 0;
 }
-.content-detail__portrait img{
-  width: 100%;
+.content-detail__portrait img{            /* el retrato entero, escalado (no recortado para llenar el ancho) */
+  display: block;
+  width: auto;
+  max-width: 100%;
   max-height: 260px;
-  object-fit: cover;
+  margin: 0 auto;
+  object-fit: contain;
   border-radius: 14px;
   border:1px solid rgba(255,255,255,.10);
 }
@@ -1145,10 +1190,14 @@ button.danger:hover{
 
 /* Responsive */
 @media (max-width: 1100px){
-  .main-container{
+  .main-container, .main-container.con-asas{
     grid-template-columns: 1fr;
     height: auto;
   }
+  .mesa-asa, .mesa-plegar{ display: none !important; }
+  .mesa-lateral.plegado > :not(.mesa-plegar):not(.mesa-tira){ display: revert !important; }
+  .mesa-lateral.plegado{ padding: 12px; overflow: visible; cursor: auto; }
+  .mesa-lateral.plegado .mesa-tira{ display: none; }
   header{ position: static; }
 }
 

@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="es" data-modo="{{ orco_modo }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Relaciones · O.R.C.O.</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/orco.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/relaciones.css') }}">
+</head>
+<body>
+{% set orco_activo = "relaciones" %}{% include "layout/orco_barra.html" %}
+
+<aside id="lado" aria-label="Campaña y personajes">
+  <div class="cab"><span>Relaciones</span><a class="boton-mini" href="/mapa/" title="Ir al Mapa"><i data-i="map"></i>Mapa</a></div>
+  <label class="campo"><span>Campaña</span><select id="campana" aria-label="Campaña"></select></label>
+  <p class="nota">Solo para el máster: no se proyecta. Todo sale de las notas y se guarda en ellas.</p>
+  <div class="cab"><span>Facciones</span><button id="nuevaFaccion" class="boton-mini" title="Crear una facción: su nota en Facciones/ del mundo, con su color"><i data-i="plus"></i>Facción</button></div>
+  <p class="nota" id="sinFacciones" hidden>Aún no hay facciones. Crea una con «+ Facción» o pon <code>tipo: facción</code> en una nota.</p>
+  <ul id="facciones" class="lista facciones"></ul>
+  <div class="cab"><span>Para poner en el tablero</span></div>
+  <div class="buscar"><i data-i="search"></i><input id="filtro" type="search" placeholder="Buscar…" autocomplete="off"></div>
+  <ul id="disponibles" class="lista"></ul>
+  <details class="ayuda">
+    <summary>Cómo se usa</summary>
+    <ul>
+      <li><b>Poner:</b> pulsa un nombre de la lista y luego un hexágono libre (o arrástralo).</li>
+      <li><b>Mover:</b> arrastra un hexágono a otro sitio.</li>
+      <li><b>Relacionar:</b> pulsa uno, «Relacionar con…» y pulsa el otro.</li>
+      <li><b>Ver o cambiar una relación:</b> pulsa la línea.</li>
+      <li><b>Facciones:</b> una nota con <code>tipo: facción</code>. Se pertenece con <code>faccion: "[[Hermandad del Puente]]"</code> en el personaje o con un <code>[[enlace]]</code> en «## Miembros» de la facción. Su color es el reborde; pulsa una facción para resaltar a los suyos.</li>
+      <li><b>Moverse por el tablero:</b> arrastra el fondo; rueda del ratón o pellizco para acercar.</li>
+      <li>En la nota queda así: <code>relaciones: ["[[Bram]] (amistad, bien)"]</code>. Basta con escribirla en una de las dos notas.</li>
+    </ul>
+  </details>
+</aside>
+
+<main id="centro">
+  <div class="herramientas">
+    <span id="aviso" role="status" aria-live="polite"></span>
+    <label class="interruptor" title="Las notas que se mencionan con [[ ]] en el texto, sin ser una relación"><input type="checkbox" id="verMenciones" checked> Menciones</label>
+    <button id="centrar" class="boton-mini" title="Encuadrar a todos"><i data-i="refresh-cw"></i>Encuadrar</button>
+  </div>
+  <svg id="tablero" role="img" aria-label="Tablero de relaciones">
+    <defs id="defs"></defs>
+    <g id="vista"><g id="rejilla"></g><g id="capaMenciones"></g><g id="capaUniones"></g><g id="capaNodos"></g><g id="capaEtiquetas"></g><g id="capaFantasma"></g></g>
+  </svg>
+  <p id="vacio" class="vacio" hidden>Aún no hay nadie en el tablero de esta campaña. Pulsa un nombre de la izquierda y luego un hexágono.</p>
+</main>
+
+<aside id="panel" aria-label="Detalle" hidden>
+  <div id="panelContenido"></div>
+</aside>
+
+<dialog id="dRelacion">
+  <h2 id="drTitulo">Relación</h2>
+  <label class="campo"><span>Cómo es</span><input id="drTexto" maxlength="160" placeholder="amistad, deuda, amor no correspondido…"></label>
+  <fieldset class="tonos"><legend>Tono (el color de la línea)</legend><div id="drTonos"></div></fieldset>
+  <p class="nota" id="drDonde"></p>
+  <div class="pie"><button id="drQuitar" class="peligro" hidden>Quitar</button><span></span><button id="drCancelar">Cancelar</button><button id="drGuardar" class="fuerte">Guardar</button></div>
+</dialog>
+
+<dialog id="dFaccion">
+  <h2>Nueva facción</h2>
+  <label class="campo"><span>Nombre</span><input id="dfNombre" maxlength="80" placeholder="La Hermandad del Puente, la Compañía del Cuervo…"></label>
+  <label class="campo color"><span>Color en el tablero</span><input id="dfColor" type="color" value="#3f767c"></label>
+  <p class="nota" id="dfDonde">Se crea su nota en <b>Facciones/</b> con la plantilla de facción (qué buscan, recursos, relojes y miembros).</p>
+  <div class="pie"><span></span><button id="dfCancelar">Cancelar</button><button id="dfCrear" class="fuerte">Crear</button></div>
+</dialog>
+
+<script src="{{ url_for('static', filename='js/orco-iconos.js') }}"></script>
+<script src="{{ url_for('static', filename='js/orco-tema.js') }}"></script>
+<script src="{{ url_for('static', filename='js/relaciones.js') }}"></script>
+</body>
+</html>
