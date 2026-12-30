@@ -38,6 +38,7 @@ from routes.api_peticiones import bp as api_peticiones_bp
 from routes.campana import bp as campana_bp
 from routes.mapa import bp as mapa_bp
 from routes.relaciones import bp as relaciones_bp
+from routes.ayuda import bp as ayuda_bp
 from routes.mundos import bp as mundos_bp, pagina as mundos_pagina_bp
 from routes.orco import bp as orco_bp
 from routes.red import bp as red_bp
@@ -89,6 +90,7 @@ def create_app():
     app.register_blueprint(red_bp)
     app.register_blueprint(sistema_bp)
     app.register_blueprint(relaciones_bp)
+    app.register_blueprint(ayuda_bp)
 
     db.init_app(app)
 

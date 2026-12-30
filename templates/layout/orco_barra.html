@@ -1,5 +1,5 @@
 {# Barra común de O.R.C.O. (la misma en todas las pantallas, arriba y con los mismos botones en el mismo orden):
-   {% set orco_activo = "campana" %}{% include "layout/orco_barra.html" %}   — claves: mesa, campana, mapa, relaciones, sistema, jugadores, mundos; con orco_estado = true enseña la casilla «Estado» #}
+   {% set orco_activo = "campana" %}{% include "layout/orco_barra.html" %}   — claves: mesa, campana, mapa, relaciones, sistema, jugadores, mundos, ayuda; con orco_estado = true enseña la casilla «Estado» #}
 <div class="orco-barra" role="banner">
   <a class="marca" href="/master" title="Organizador Rolero de Campañas OSR"><i data-i="orco"></i><div><b>O.R.C.O.</b><small>Campañas OSR</small></div></a>
   <nav aria-label="Módulos">
@@ -13,6 +13,7 @@
     <a href="/mundos"{% if orco_activo == "mundos" %} aria-current="page"{% endif %} title="Elegir o crear otro mundo{% if mundo_activo %} (ahora: {{ mundo_activo.nombre }}){% endif %}"><i data-i="globe"></i><span>{{ mundo_activo.nombre if mundo_activo else "Mundos" }}</span></a>
   </nav>
   <div class="hueco"></div>
+  <a class="ayuda" href="/ayuda"{% if orco_activo == "ayuda" %} aria-current="page"{% endif %} title="Ayuda: el manual de O.R.C.O."><i data-i="circle-help"></i><span>Ayuda</span></a>
   <div class="estado"><span>Tema</span><select class="orco-tema" aria-label="Tema" title="Tema de O.R.C.O."><option value="claro">Claro</option><option value="oscuro">Oscuro</option><option value="auto">Automático</option><option value="tomo">Tomo antiguo (AD&amp;D)</option></select></div>
   {% if orco_estado %}<div class="estado" id="orcoEstadoC"><span>Estado</span><b id="orcoEstado">Listo</b></div>{% endif %}
 </div>

@@ -29,6 +29,7 @@ Arriba, en todas las pantallas:
 | **Jugadores** | Los códigos QR para que los jugadores entren desde el móvil |
 | **Ajustes** | Los ajustes del mundo activo |
 | **🌍 (nombre del mundo)** | La pantalla de mundos, para cambiar de mundo o crear otro |
+| **Ayuda** | Este manual, la guía de instalación y las novedades de cada versión |
 
 A la derecha, **Tema**: claro, oscuro, automático o tomo antiguo.
 

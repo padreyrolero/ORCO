@@ -1,10 +1,14 @@
 # Changelog de O.R.C.O.
 
-## [2.37] — 2026-12-30 — Manual de uso nuevo
+## [2.37] — 2026-12-30 — Manual de uso nuevo y botón de Ayuda
 
 ### Contexto
 El `MANUAL.md` era todavía el del antiguo Pantallasistemas, de la primera versión pública: no hablaba de mundos, Campaña, el Mapa, el
 diseñador de sistemas, Relaciones ni el móvil, y daba datos que ya no valían.
+
+### Añadido
+- **Botón «Ayuda»** en la barra de arriba, en todas las pantallas: abre el manual dentro de O.R.C.O. (también sin internet), con un
+  índice para saltar a cada apartado, y la guía de instalación, las novedades de cada versión y la presentación.
 
 ### Cambiado
 - **`MANUAL.md` reescrito** como el manual de uso de O.R.C.O., un apartado por pantalla: la barra, Mundos, Ajustes del mundo, Mesa
@@ -15,7 +19,9 @@ diseñador de sistemas, Relaciones ni el móvil, y daba datos que ya no valían.
 - **`README.md`:** las novedades (Relaciones, sistema de juego, móvil sin internet) y las rutas actuales del grimorio y de las tablas de ejemplo.
 
 ### Ficheros modificados
-- `MANUAL.md`, `INSTALAR.md`, `README.md`, `version.py`, `CHANGELOG.md`
+- Nuevos: `routes/ayuda.py`, `templates/ayuda.html`
+- `MANUAL.md`, `INSTALAR.md`, `README.md`, `app.py`, `templates/layout/orco_barra.html`, `static/css/orco.css`, `static/js/orco-iconos.js`,
+  `version.py`, `CHANGELOG.md`
 
 ## [2.36] — 2026-12-30 — Mapa de relaciones con facciones, y una Mesa más cómoda
 

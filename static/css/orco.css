@@ -41,6 +41,9 @@ html[data-modo="oscuro"]{
 .orco-barra nav a:hover{color:var(--tinta);background:var(--papel)}
 .orco-barra nav a[aria-current=page]{color:var(--tinta);box-shadow:inset 0 -3px 0 var(--rojo)}
 .orco-barra .hueco{flex:1}
+.orco-barra .ayuda{display:flex;align-items:center;gap:7px;padding:0 16px;border-left:1px solid var(--regla2);color:var(--tenue);text-decoration:none;font-weight:600;font-size:13.5px}
+.orco-barra .ayuda:hover{color:var(--tinta);background:var(--papel)}
+.orco-barra .ayuda[aria-current=page]{color:var(--tinta);box-shadow:inset 0 -3px 0 var(--rojo)}
 .orco-barra .estado{display:flex;flex-direction:column;justify-content:center;padding:0 16px;border-left:1px solid var(--regla2);font-size:13px}
 .orco-barra .estado span{font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--form);font-weight:600}
 .orco-barra .estado.error b{color:var(--rojo)}

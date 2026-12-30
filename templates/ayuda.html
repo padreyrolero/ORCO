@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="es" data-modo="{{ orco_modo }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ titulo }} · Ayuda · O.R.C.O.</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/orco.css') }}">
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--papel);color:var(--tinta);font:15px/1.6 var(--f)}
+  body{display:grid;grid-template-columns:250px minmax(0,1fr);grid-template-rows:var(--barra) minmax(0,1fr);height:100vh}
+  .orco-barra{grid-column:1/-1;position:static}
+  aside{background:var(--hoja);border-right:1px solid var(--regla);overflow:auto;padding:14px 0}
+  aside .cab{padding:4px 16px;font:600 10.5px var(--f);letter-spacing:.1em;text-transform:uppercase;color:var(--form)}
+  aside a{display:block;padding:5px 16px;color:var(--tinta);text-decoration:none;font-size:13.5px;border-left:3px solid transparent}
+  aside a:hover{background:var(--papel2)}
+  aside a[aria-current=page]{border-left-color:var(--rojo);font-weight:700}
+  aside hr{border:0;border-top:1px solid var(--regla2);margin:10px 0}
+  main{overflow:auto;padding:24px 32px 60px}
+  .doc{max-width:860px}
+  .doc h1{font-size:26px;margin:0 0 .6em}
+  .doc h2{font-size:20px;margin:1.6em 0 .5em;padding-top:.4em;border-top:1px solid var(--regla2)}
+  .doc h3{font-size:16px;margin:1.3em 0 .4em;color:var(--form)}
+  .doc a{color:var(--form)}
+  .doc code{font:13px var(--mono);background:var(--papel2);padding:1px 4px}
+  .doc pre{background:var(--blanco);border:1px solid var(--regla2);padding:10px 12px;overflow:auto}
+  .doc pre code{background:none;padding:0}
+  .doc table{border-collapse:collapse;margin:.6em 0;font-size:14px}
+  .doc th,.doc td{border:1px solid var(--regla2);padding:5px 9px;text-align:left;vertical-align:top}
+  .doc th{background:var(--papel2)}
+  .doc hr{border:0;border-top:1px solid var(--regla2);margin:1.6em 0}
+  .doc li{margin:.2em 0}
+  @media (max-width:800px){body{grid-template-columns:1fr}aside{display:none}main{padding:16px}}
+</style>
+</head>
+<body>
+{% set orco_activo = "ayuda" %}{% include "layout/orco_barra.html" %}
+<aside aria-label="Ayuda">
+  <div class="cab">Ayuda</div>
+  {% for clave, nombre in documentos %}<a href="/ayuda{{ '/' + clave if clave else '' }}"{% if clave == actual %} aria-current="page"{% endif %}>{{ nombre }}</a>{% endfor %}
+  {% if indice %}<hr><div class="cab">En esta página</div>
+  {% for t in indice %}<a href="#{{ t.id }}">{{ t.nombre }}</a>{% endfor %}{% endif %}
+</aside>
+<main><article class="doc">{{ html|safe }}</article></main>
+<script src="{{ url_for('static', filename='js/orco-iconos.js') }}"></script>
+<script src="{{ url_for('static', filename='js/orco-tema.js') }}"></script>
+<script>orcoPintarIconos();</script>
+</body>
+</html>
