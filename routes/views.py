@@ -190,6 +190,12 @@ def master():
     )
 
 
+@bp.route("/reproductor")
+def reproductor():
+    """El reproductor de música: una ventana propia para que la música de la Mesa siga sonando al cambiar de pantalla."""
+    return render_template("reproductor.html")
+
+
 @bp.route("/player")
 def player():
     system = _active_system()

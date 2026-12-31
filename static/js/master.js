@@ -4061,36 +4061,46 @@ function fmtTime(s) {
   return `${m}:${sec.toString().padStart(2, '0')}`;
 }
 
+// La música no suena en esta página sino en el Reproductor (/reproductor), una ventana propia que sigue sonando aunque
+// la Mesa se cierre al ir a Campaña, Mapa… Aquí se le mandan las órdenes y se enseña lo que él cuenta (BroadcastChannel).
+const reproductorCanal = ('BroadcastChannel' in window) ? new BroadcastChannel('orco-reproductor') : null;
+let reproductorLatido = 0;          // último estado recibido: si hace más de 2,5 s, el reproductor no está abierto
+let reproductorSonando = false;
+
+function aReproductor(m) {
+  if (!reproductorCanal) return;
+  if (m.tipo === 'reproducir' && Date.now() - reproductorLatido > 2500) {
+    try { localStorage.setItem('orcoReproductorPedido', JSON.stringify(m)); } catch (e) { /* nada */ }
+    const v = window.open('/reproductor', 'orco-reproductor', 'width=400,height=330');
+    if (!v) updateStatus('Permite las ventanas emergentes de O.R.C.O. para el reproductor de música');
+    else updateStatus('La música suena en la ventana «Reproductor»: sigue aunque cambies de pantalla');
+  }
+  reproductorCanal.postMessage(m);
+}
+
 function initAudio() {
   masterAudioElement = document.getElementById('master-audio-element');
   loadAudioList();
 
-  // Timeline events
+  // Lo que cuenta el reproductor: pista, tiempo, volumen y modos
   const timeline = document.getElementById('audioTimeline');
-  masterAudioElement.addEventListener('timeupdate', () => {
-    if (!masterAudioElement.duration) return;
-    const pct = (masterAudioElement.currentTime / masterAudioElement.duration) * 100;
-    timeline.value = pct;
-    document.getElementById('audioCurrentTime').textContent = fmtTime(masterAudioElement.currentTime);
-  });
-  masterAudioElement.addEventListener('loadedmetadata', () => {
-    document.getElementById('audioDuration').textContent = fmtTime(masterAudioElement.duration);
-    timeline.value = 0;
-    document.getElementById('audioCurrentTime').textContent = '0:00';
-  });
-  masterAudioElement.addEventListener('ended', () => {
-    timeline.value = 0;
-    document.getElementById('audioCurrentTime').textContent = '0:00';
-    if (audioLoop) {
-      masterAudioElement.play().catch(() => {});
-    } else {
-      playNextTrack();
-    }
-  });
-  timeline.addEventListener('input', () => {
-    if (!masterAudioElement.duration) return;
-    masterAudioElement.currentTime = (timeline.value / 100) * masterAudioElement.duration;
-  });
+  if (reproductorCanal) reproductorCanal.onmessage = ({ data: m }) => {
+    if (!m || m.tipo !== 'estado') return;
+    reproductorLatido = Date.now();
+    reproductorSonando = m.sonando;
+    if (m.total && document.activeElement !== timeline) timeline.value = (m.actual / m.total) * 100;
+    document.getElementById('audioCurrentTime').textContent = fmtTime(m.actual);
+    document.getElementById('audioDuration').textContent = fmtTime(m.total);
+    if (m.pista && m.pista !== audioSelectedTrack) selectAudioTrack(m.pista);
+    const ahora = document.getElementById('audioNowPlaying');
+    if (ahora) ahora.textContent = m.pista ? `${m.sonando ? '▶' : '⏸'} ${m.pista} · en el reproductor` : '';
+    audioLoop = m.repetir; audioShuffle = m.aleatorio;
+    document.getElementById('btnLoop').classList.toggle('on', audioLoop);
+    document.getElementById('btnShuffle').classList.toggle('on', audioShuffle);
+    const vol = document.getElementById('masterVolume');
+    if (vol && document.activeElement !== vol) vol.value = m.volumen;
+  };
+  timeline.addEventListener('input', () => aReproductor({ tipo: 'ir', pct: parseFloat(timeline.value) }));
 
   // Auto-set sistema activo al del sistema de juego actual
   const systemConfig = JSON.parse(document.getElementById('system-config').textContent || '{}');
@@ -4239,15 +4249,12 @@ function selectAudioTrack(filename) {
 function playNextTrack() {
   const filtered = getFilteredTracks();
   if (!filtered.length) return;
-  let next;
-  if (audioShuffle) {
-    next = filtered[Math.floor(Math.random() * filtered.length)].filename;
-  } else {
+  if (Date.now() - reproductorLatido > 2500) {           // sin reproductor abierto: elige aquí y lo abre
     const idx = filtered.findIndex(t => t.filename === audioSelectedTrack);
-    next = filtered[(idx + 1) % filtered.length].filename;
+    selectAudioTrack(audioShuffle ? filtered[Math.floor(Math.random() * filtered.length)].filename : filtered[(idx + 1) % filtered.length].filename);
+    return playMasterAudio();
   }
-  selectAudioTrack(next);
-  playMasterAudio();
+  aReproductor({ tipo: 'siguiente', cola: filtered.map(t => t.filename), aleatorio: audioShuffle });
 }
 
 function autoplayOnFilterChange() {
@@ -4269,12 +4276,13 @@ function toggleAutoplay() {
 function toggleLoop() {
   audioLoop = !audioLoop;
   document.getElementById('btnLoop').classList.toggle('on', audioLoop);
-  if (masterAudioElement) masterAudioElement.loop = false; // lo gestionamos nosotros via ended
+  aReproductor({ tipo: 'modo', repetir: audioLoop, aleatorio: audioShuffle });
 }
 
 function toggleShuffle() {
   audioShuffle = !audioShuffle;
   document.getElementById('btnShuffle').classList.toggle('on', audioShuffle);
+  aReproductor({ tipo: 'modo', repetir: audioLoop, aleatorio: audioShuffle });
 }
 
 function openAudioPicker() {
@@ -4282,20 +4290,17 @@ function openAudioPicker() {
 }
 
 function playMasterAudio() {
-  if (!masterAudioElement || !audioSelectedTrack) return;
-  masterAudioElement.src = `/static/uploads/audio/${audioSelectedTrack}`;
-  masterAudioElement.volume = parseFloat(document.getElementById('masterVolume').value);
-  masterAudioElement.play().catch(() => {});
+  if (!audioSelectedTrack) return;
+  aReproductor({ tipo: 'reproducir', pista: audioSelectedTrack, cola: getFilteredTracks().map(t => t.filename),
+                 repetir: audioLoop, aleatorio: audioShuffle, volumen: parseFloat(document.getElementById('masterVolume').value) });
 }
 
 function pauseMasterAudio() {
-  if (masterAudioElement) masterAudioElement.pause();
+  aReproductor({ tipo: 'pausa' });
 }
 
 function stopMasterAudio() {
-  if (!masterAudioElement) return;
-  masterAudioElement.pause();
-  masterAudioElement.currentTime = 0;
+  aReproductor({ tipo: 'parar' });
 }
 
 // ── Playlists ─────────────────────────────────────────────────────────────────
@@ -4467,7 +4472,7 @@ function saveAudioTagsFromModal() {
  * @returns {void}
  */
 function updateMasterVolume(value) {
-  if (masterAudioElement) masterAudioElement.volume = parseFloat(value);
+  aReproductor({ tipo: 'volumen', v: parseFloat(value) });
 }
 
 // ========== MARKDOWN VIEWER ==========

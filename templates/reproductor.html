@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="es" data-modo="{{ orco_modo }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>♪ Reproductor · O.R.C.O.</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/orco.css') }}">
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--hoja);color:var(--tinta);font:14px/1.4 var(--f)}
+  body{display:flex;flex-direction:column;gap:10px;padding:14px}
+  h1{margin:0;font:600 10.5px var(--f);letter-spacing:.12em;text-transform:uppercase;color:var(--form)}
+  #pista{font:700 15px var(--f);min-height:1.4em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .fila{display:flex;align-items:center;gap:8px}
+  button{font:inherit;cursor:pointer;border:1px solid var(--regla);background:var(--blanco);color:var(--tinta);padding:6px 12px;font-size:16px}
+  button:hover{border-color:var(--tinta)}
+  button[aria-pressed=true]{background:var(--tinta);color:var(--hoja);border-color:var(--tinta)}
+  #empezar{display:none;width:100%;padding:12px;font-size:16px;font-weight:700;background:var(--rojo);color:#fff;border:0}
+  #empezar.ver{display:block}
+  input[type=range]{flex:1;accent-color:var(--rojo)}
+  .tiempo{font:12px var(--mono);color:var(--tenue);min-width:3.2em;text-align:center}
+  .nota{font-size:11.5px;color:var(--tenue);margin:0}
+</style>
+</head>
+<body>
+  <h1>♪ Reproductor de O.R.C.O.</h1>
+  <div id="pista">Sin música</div>
+  <button id="empezar">▶ Empezar (el navegador pide pulsar una vez)</button>
+  <div class="fila">
+    <button id="bPlay" title="Reproducir o pausar">⏯</button>
+    <button id="bSig" title="Siguiente">⏭</button>
+    <button id="bStop" title="Parar">⏹</button>
+    <button id="bRep" aria-pressed="false" title="Repetir la pista">🔁</button>
+    <button id="bAle" aria-pressed="false" title="Aleatorio">🔀</button>
+  </div>
+  <div class="fila"><span class="tiempo" id="tAct">0:00</span><input id="barra" type="range" min="0" max="100" step="0.1" value="0" aria-label="Posición"><span class="tiempo" id="tTot">0:00</span></div>
+  <div class="fila"><span title="Volumen">🔊</span><input id="vol" type="range" min="0" max="1" step="0.01" value="0.8" aria-label="Volumen"></div>
+  <p class="nota">La música sigue aunque cambies de pantalla en O.R.C.O. Se controla también desde la pestaña Audio de la Mesa. Cierra esta ventana para pararla.</p>
+  <audio id="audio"></audio>
+<script src="{{ url_for('static', filename='js/orco-tema.js') }}"></script>
+<script src="{{ url_for('static', filename='js/reproductor.js') }}"></script>
+</body>
+</html>

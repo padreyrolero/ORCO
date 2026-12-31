@@ -1,5 +1,21 @@
 # Changelog de O.R.C.O.
 
+## [2.38] — 2026-12-31 — La música sigue sonando al cambiar de pantalla
+
+### Contexto
+La música de la pestaña Audio sonaba en la propia página de la Mesa: al ir a Campaña, al Mapa o a Relaciones, la Mesa se cerraba y la música se cortaba.
+
+### Añadido
+- **Reproductor de música:** al darle a ▶ en la pestaña Audio, la música suena en una ventanita propia de O.R.C.O. (`/reproductor`) que **sigue sonando aunque cambies de pantalla**. Él lleva la cola: al acabar una pista pasa a la siguiente, con aleatorio y repetir. Tiene sus propios botones (▶/⏸, ⏭, ⏹, repetir, aleatorio, posición y volumen); para pararla del todo, se cierra su ventana.
+
+### Cambiado
+- La pestaña **Audio** de la Mesa controla el reproductor (▶ ⏸ ⏹ ⏭, aleatorio, repetir, volumen, barra de tiempo, listas y filtros) y enseña lo que suena, también al volver a la Mesa desde otra pantalla.
+- La primera vez, el navegador puede pedir permiso para las ventanas emergentes de O.R.C.O., o que se pulse «▶ Empezar» en el reproductor.
+
+### Ficheros modificados
+- Nuevos: `templates/reproductor.html`, `static/js/reproductor.js`
+- `static/js/master.js`, `templates/master.html`, `routes/views.py`, `MANUAL.md`, `version.py`, `CHANGELOG.md`
+
 ## [2.37] — 2026-12-30 — Manual de uso nuevo y botón de Ayuda
 
 ### Contexto

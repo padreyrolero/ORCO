@@ -140,7 +140,10 @@ nombre las fichas que tengas fijadas, con su posición, para recuperarlas otro d
   - **Pizarra:** para dibujar mapas o esquemas de combate; se ve en la pantalla de jugadores.
   - **Campañas:** leer y proyectar notas de tus campañas.
   - **Web:** **🗺️ Proyectar mapa** pone el mapa de hexes con su niebla en la pantalla de jugadores (sigue al grupo), y también otras páginas.
-  - **Audio:** música y sonido ambiente, con listas de reproducción.
+  - **Audio:** música y sonido ambiente, con filtros, listas de reproducción, aleatorio y repetir. Al darle a ▶, la música
+    suena en una ventanita propia, el **Reproductor**, que **sigue sonando aunque cambies de pantalla** (Campaña, Mapa…) y pasa sola
+    a la siguiente pista; la pestaña Audio la sigue controlando y enseña lo que suena. La primera vez, el navegador puede pedir
+    permitir ventanas emergentes de O.R.C.O., o pulsar «▶ Empezar» en el reproductor. Para pararla del todo, cierra su ventana.
 
 ### Grimorio
 
