@@ -33,6 +33,7 @@ from routes.api_screen_config import bp as api_screen_config_bp
 from routes.api_torch import bp as api_torch_bp
 from routes.api_youtube_links import bp as api_youtube_links_bp
 from routes.api_prepared_media import bp as api_prepared_media_bp
+from routes.api_escenas import bp as api_escenas_bp, ficheros_bp as escenario_ficheros_bp
 from routes.api_table import bp as api_table_bp
 from routes.api_peticiones import bp as api_peticiones_bp
 from routes.campana import bp as campana_bp
@@ -80,6 +81,8 @@ def create_app():
     app.register_blueprint(api_torch_bp)
     app.register_blueprint(api_youtube_links_bp)
     app.register_blueprint(api_prepared_media_bp)
+    app.register_blueprint(api_escenas_bp)
+    app.register_blueprint(escenario_ficheros_bp)
     app.register_blueprint(api_table_bp)
     app.register_blueprint(api_peticiones_bp)
     app.register_blueprint(campana_bp)

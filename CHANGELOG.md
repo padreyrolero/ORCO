@@ -1,5 +1,35 @@
 # Changelog de O.R.C.O.
 
+## [2.39] — 2027-01-01 — Pestaña Escenario: lo que ven y lo que oyen, y escenas
+
+### Contexto
+Lo multimedia de la Mesa estaba repartido en tres sitios que no se hablaban: una fila de botones sueltos arriba (imagen, vídeo, YouTube, negro, limpiar), una pestaña Web casi vacía y una pestaña Audio con todo apilado, donde además se mezclaban imágenes y vídeos para la tele. Ahora todo está en una sola pestaña pensada para montar la escena.
+
+### Añadido
+- **Pestaña «🎬 Escenario»** en el centro de la Mesa (sustituye a Web y Audio), con dos carriles:
+  - **Tele · lo que ven:** una miniatura de **lo que hay ahora en la pantalla de jugadores** (con «Negro» y «Quitar»); una caja para **pegar un enlace o soltar un fichero** que reconoce imagen, vídeo, YouTube o web y abre una ficha con vista previa, **nombre y descripción** para proyectarlo ya o **guardarlo en la biblioteca**; **📂 Explorar**, que recorre por carpetas las imágenes y vídeos del mundo y lo ya subido; y la **biblioteca en rejilla con miniaturas** (un clic proyecta, lo puesto sale marcado; ✏ renombra y ✕ quita), siempre con Iniciativa, Mapa de hexes y Pizarra.
+  - **Sonido · lo que oyen:** el reproductor; **ambientes en botones grandes** (Combate, Exploración, Tensión, Ciudad, Mazmorra, Descanso, Ambiente) que ponen una pista de ese ambiente **con fundido**; **efectos** (las pistas etiquetadas «Efectos») que suenan **encima** de la música sin cortarla; y, plegados, todas las pistas con sus etiquetas y listas, y YouTube solo audio.
+- **Escenas:** «+ Guardar lo de ahora» guarda lo que hay en la tele, el ambiente que suena y la antorcha; un clic en la escena lo vuelve a montar todo a la vez. Se guardan por mundo.
+- **Volver a reproducir:** con un vídeo o un YouTube en la tele, «↻ Volver a reproducir» lo pone otra vez desde el principio.
+- **Sonido en la tele:** si el navegador de la pantalla de jugadores aún no deja sonar (nadie la ha tocado), los vídeos, YouTube y el audio arrancan en silencio con el aviso «Toca la pantalla para activar el sonido»; un toque y suenan, y lo siguiente ya suena directo.
+- **Iniciativa:** los monstruos con 0 PV o menos siguen en la lista, pero su turno se salta (los PJ, nunca).
+- Indexador de manuales: `--pdf NOMBRE` (con `--folder`) para indexar un solo PDF.
+
+### Cambiado
+- La **antorcha** pasa a la cabecera de la Mesa, junto a la ronda.
+- El reproductor de música hace **fundido** al cambiar de pista.
+- Los **vídeos proyectados** se reproducen una vez (antes, en bucle).
+- **Retratos en vídeo:** en la lista de la pantalla de iniciativa y en la ficha del turno de la Mesa se ve su primer fotograma, quieto; el retrato grande del turno se reproduce una vez al llegarle el turno.
+
+### Corregido
+- Mandar el mismo vídeo dos veces a la tele lo dejaba parado.
+- YouTube en la tele no arrancaba si no se había tocado la pantalla de jugadores.
+- La ficha del turno de la Mesa enseñaba una imagen rota con los retratos en vídeo.
+
+### Ficheros modificados
+- Nuevos: `static/js/escenario.js`, `static/css/escenario.css`, `routes/api_escenas.py`
+- `templates/master.html`, `static/js/master.js`, `static/js/player.js`, `templates/player.html`, `static/css/player.css`, `static/js/reproductor.js`, `templates/reproductor.html`, `routes/api_screen.py`, `routes/api_prepared_media.py`, `database/models/prepared_media.py`, `database/services/prepared_media_service.py`, `database/services/game_state_service.py`, `utils/state_files.py`, `utils/rag_indexer.py`, `app.py`, `MANUAL.md`, `CLAUDE.md`, `version.py`, `CHANGELOG.md`
+
 ## [2.38] — 2026-12-31 — La música sigue sonando al cambiar de pantalla
 
 ### Contexto

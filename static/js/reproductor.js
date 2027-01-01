@@ -26,14 +26,30 @@
     if (document.activeElement !== $("vol")) $("vol").value = S.volumen;
   }
 
+  // Fundido: al cambiar de pista con música sonando, baja la que suena y sube la nueva (un ambiente no corta en seco)
+  let fundido = null;
+  function rampa(de, a, ms, fin) {
+    clearInterval(fundido);
+    const t0 = Date.now();
+    audio.volume = de;
+    fundido = setInterval(() => {
+      const k = Math.min(1, (Date.now() - t0) / ms);
+      audio.volume = de + (a - de) * k;
+      if (k >= 1) { clearInterval(fundido); fundido = null; if (fin) fin(); }
+    }, 40);
+  }
+
   function sonar(pista) {
     if (!pista) return;
-    S.pista = pista;
-    audio.src = URL_PISTA(pista);
-    audio.volume = S.volumen;
-    audio.play().then(() => $("empezar").classList.remove("ver"))
-      .catch(() => $("empezar").classList.add("ver"));            // el navegador no deja empezar solo: que se pulse
-    estado();
+    const arrancar = () => {
+      S.pista = pista;
+      audio.src = URL_PISTA(pista);
+      audio.volume = 0;
+      audio.play().then(() => { $("empezar").classList.remove("ver"); rampa(0, S.volumen, 900); })
+        .catch(() => { audio.volume = S.volumen; $("empezar").classList.add("ver"); });   // el navegador no deja empezar solo: que se pulse
+      estado();
+    };
+    if (!audio.paused && audio.src) rampa(audio.volume, 0, 700, arrancar); else arrancar();
   }
 
   function siguiente() {
@@ -53,7 +69,7 @@
     if (Array.isArray(m.cola)) S.cola = m.cola;
     if (typeof m.repetir === "boolean") S.repetir = m.repetir;
     if (typeof m.aleatorio === "boolean") S.aleatorio = m.aleatorio;
-    if (typeof m.volumen === "number") { S.volumen = m.volumen; audio.volume = m.volumen; }
+    if (typeof m.volumen === "number") { S.volumen = m.volumen; if (!fundido) audio.volume = m.volumen; }
     switch (m.tipo) {
       case "reproducir": if (m.pista && (m.pista !== S.pista || audio.paused)) { if (m.pista === S.pista && audio.src) audio.play().catch(() => $("empezar").classList.add("ver")); else sonar(m.pista); } break;
       case "pausa": audio.pause(); break;
@@ -61,7 +77,7 @@
       case "parar": audio.pause(); audio.currentTime = 0; break;
       case "siguiente": siguiente(); break;
       case "ir": if (audio.duration) audio.currentTime = m.pct / 100 * audio.duration; break;
-      case "volumen": S.volumen = m.v; audio.volume = m.v; break;
+      case "volumen": S.volumen = m.v; if (!fundido) audio.volume = m.v; break;
     }
     estado();
   };

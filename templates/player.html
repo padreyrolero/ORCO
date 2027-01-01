@@ -49,7 +49,7 @@
         <!-- Portrait container: supports static image or looping muted video -->
         <div class="portrait-frame">
           <img id="active-portrait-large" src="" alt="Retrato">
-          <video id="active-portrait-video" muted loop playsinline></video>
+          <video id="active-portrait-video" muted playsinline></video>
         </div>
 
         <!-- Active entity name; placeholder '.' avoids empty layout jump -->
@@ -73,7 +73,7 @@
   -->
   <div id="media-container">
     <img id="media-image" src="" alt="">
-    <video id="media-video" loop playsinline></video>
+    <video id="media-video" playsinline></video>
 
     <!-- YouTube container: JS typically loads/controls the embedded player here -->
     <div id="youtube-wrapper">
@@ -149,7 +149,7 @@
 {% endblock %}
 
 {% block scripts %}
-  <script src="{{ url_for('static', filename='js/player.js') }}?v=4"></script>
+  <script src="{{ url_for('static', filename='js/player.js') }}?v=8"></script>
   <script src="{{ url_for('static', filename='js/dice_anim.js') }}?v=1"></script>
   <script src="{{ url_for('static', filename='js/table_feed.js') }}?v=3" data-mode="screen"></script>
   {% if herramientas is defined and herramientas.antorcha %}

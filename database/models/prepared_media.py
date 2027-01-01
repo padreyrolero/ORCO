@@ -10,7 +10,7 @@ class PreparedMedia(db.Model):
 
     id = db.Column(db.Integer, primary_key=True)
     nombre = db.Column(db.String(150), nullable=False)
-    tipo = db.Column(db.String(20), nullable=False)  # "audio" | "video" | "html" | "imagen"
+    tipo = db.Column(db.String(20), nullable=False)  # "audio" | "video" | "html" | "imagen" | "youtube"
     ruta = db.Column(db.String(500), nullable=False)
     descripcion = db.Column(db.String(500), nullable=True)
     time_created = db.Column(db.DateTime, server_default=db.func.now(), nullable=False)

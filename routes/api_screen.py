@@ -1,6 +1,6 @@
 import markdown as md
 from flask import Blueprint, current_app, jsonify, request
-from utils.state_files import save_screen_command, load_screen_command
+from utils.state_files import save_screen_command, load_screen_command, load_visible_command
 
 # Flask template registration
 bp = Blueprint("api_screen", __name__, url_prefix="/api/screen")
@@ -27,6 +27,12 @@ def api_set_command():
 @bp.get("/command")
 def api_get_command():
     return jsonify(load_screen_command(current_app.config["SCREEN_COMMAND_FILE"], default_type="initiative"))
+
+
+@bp.get("/visible")
+def api_get_visible():
+    """Lo que está viendo ahora la pantalla de jugadores (la última orden que no es solo de sonido)."""
+    return jsonify(load_visible_command(current_app.config["SCREEN_COMMAND_FILE"]))
 
 
 @bp.post("/show-card")
@@ -88,7 +94,8 @@ def api_show_video():
         Response: A JSON response with a success flag
     """
     data = request.get_json(silent=True) or {}
-    save_screen_command(current_app.config["SCREEN_COMMAND_FILE"], "video", {"url": data.get("url"), "autoplay": True})
+    save_screen_command(current_app.config["SCREEN_COMMAND_FILE"], "video", {"url": data.get("url"), "autoplay": True,
+                                                                           "reiniciar": bool(data.get("reiniciar"))})
     return jsonify({"success": True})
 
 

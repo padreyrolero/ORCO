@@ -83,9 +83,10 @@ Key config paths: `UPLOAD_DIR`, `MONSTERS_DIR`, `SPELLS_DIR`, `RULES_DIR`, `WHIT
 
 ## O.R.C.O. (rama `orco`)
 
-Evolución de Pantallasistemas hacia **O.R.C.O. — Organizador Rolero de Campañas OSR** (diseño en el vault: `0300-Rol y Ocio 🎲/Pantallasistemas/ORCO - documento de diseño.md`). Se desarrolla en el worktree `~/orco` (servicio de usuario `orco-dev`, puerto 5002); `~/Pantallasistemas` (rama `multisistema`, puerto 5001) sigue siendo el de la mesa.
+Evolución de Pantallasistemas hacia **O.R.C.O. — Organizador Rolero de Campañas OSR** (diseño en el vault: `0300-Rol y Ocio 🎲/Pantallasistemas/ORCO - documento de diseño.md`). Se desarrolla en `~/orco-publicar` (pruebas, puerto 5004) y la mesa es `~/orco-mesa` (puerto 5001). `~/Pantallasistemas` se retiró el 01-01-2027: su historial está en GitHub (`padreyrolero/Pantalla-digital-de-master`, ramas `multisistema`, `orco` y `archivo-multisistema`, esta con Star Wars D6 sin publicar).
 
+- **Mesa, pestaña Escenario** (`static/js/escenario.js`, `static/css/escenario.css`, `routes/api_escenas.py`): Tele (qué hay en la pantalla de jugadores vía `/api/screen/visible`, biblioteca de `/api/prepared-media`, pegar o soltar) y Sonido (reproductor, ambientes, efectos); escenas por mundo en `instance/escenas.json`.
 - **Fase 0:** barra común (`templates/layout/orco_barra.html`, `static/css/orco.css` con el tema «hoja de exploración» de Hexmapa, iconos en `static/js/orco-iconos.js`); enlaces Campaña/Mapa en la cabecera de `/master`.
 - **Fase 1, módulo Campaña** (`routes/campana.py`, `/campana`): notas `.md` de `ORCO_CAMPANAS` (o `VAULT_PARTIDAS`), compatibles con Obsidian. Guardado atómico con permisos 664 y conflicto 409 por mtime. El editor (CodeMirror 6 con vista enriquecida + markdown-it) se compila desde `frontend/` con `npm run build` a `static/vendor/orco-editor.js`, que se sube ya compilado para que funcione sin Node ni internet.
-- **Imágenes y subidas en el worktree:** `static/img/monsters`, `static/img/players`, `static/portrait` y `static/uploads` no están en git. En `~/orco` son enlaces simbólicos a las de `~/Pantallasistemas`; sin ellos no salen los retratos del turno activo ni lo subido. Igual con `resources` y `venv`.
+- **Imágenes y subidas:** `static/img/monsters`, `static/img/players`, `static/portrait` y `static/uploads` no están en git; cada copia (pruebas, mesa) tiene las suyas.
 

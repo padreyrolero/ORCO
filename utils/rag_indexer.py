@@ -276,14 +276,16 @@ def index_pdf(collection, pdf_path: Path, rel_path: str, system: str, game_line:
     return total_chunks
 
 
-def index_folder(collection, folder_rel: str):
-    """Indexa todos los PDFs de una carpeta (y subcarpetas)."""
+def index_folder(collection, folder_rel: str, only_pdf: str | None = None):
+    """Indexa todos los PDFs de una carpeta (y subcarpetas), o solo `only_pdf` (nombre de fichero)."""
     folder_abs = BIBLIOTECA / folder_rel
     if not folder_abs.exists():
         print(f"✗ Carpeta no encontrada: {folder_abs}")
         return
 
     pdfs = sorted(folder_abs.rglob("*.pdf"))
+    if only_pdf:
+        pdfs = [p for p in pdfs if p.name == only_pdf]
     if not pdfs:
         print(f"✗ Sin PDFs en: {folder_rel}")
         return
@@ -417,6 +419,7 @@ def list_indexed(client):
 def main():
     parser = argparse.ArgumentParser(description="Indexador RAG para PantallaDigitalMaster")
     parser.add_argument("--folder", metavar="CARPETA", help="Indexar una carpeta concreta de la biblioteca")
+    parser.add_argument("--pdf", metavar="NOMBRE", help="Con --folder: indexar solo el PDF con ese nombre de fichero")
     parser.add_argument("--grimoire-only", action="store_true", help="Solo indexar el grimorio markdown")
     parser.add_argument("--list", action="store_true", help="Mostrar resumen de lo indexado")
     parser.add_argument("--all", action="store_true", help="Indexar todas las carpetas de config.py")
@@ -441,7 +444,7 @@ def main():
         return
 
     if args.folder:
-        index_folder(col_pdfs, args.folder)
+        index_folder(col_pdfs, args.folder, only_pdf=args.pdf)
         index_grimoire(col_grimoire)
         return
 

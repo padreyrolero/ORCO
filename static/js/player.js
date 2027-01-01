@@ -373,7 +373,7 @@ async function executeCommand(cmd) {
 
     case 'video':
       showMediaLayer();
-      await showVideo(cmd?.data?.url || '');
+      await showVideo(cmd?.data?.url || '', !!cmd?.data?.reiniciar);
       break;
 
     case 'youtube':
@@ -425,6 +425,42 @@ async function executeCommand(cmd) {
       break;
   }
 }
+
+// ==============================
+// SONIDO BLOQUEADO POR EL NAVEGADOR
+// ==============================
+
+// Los navegadores no dejan que una página suene sola hasta que alguien la toca. La pantalla de jugadores casi nunca se toca,
+// así que si algo debía sonar y no pudo, arranca en silencio (el vídeo se ve igual) y sale un aviso: un toque o un clic en la
+// tele activa el sonido de lo que esté puesto y de todo lo que venga después en esta página.
+const pendientesDeSonido = new Set();
+const sonidoLibre = () => !!(navigator.userActivation && navigator.userActivation.hasBeenActive);
+
+function pedirSonido(reanudar) {
+  pendientesDeSonido.add(reanudar);
+  if (document.getElementById('audio-unlock-overlay')) return;   // ya está el aviso de inicio («Toca para iniciar la sesión»)
+  let aviso = document.getElementById('aviso-sonido');
+  if (!aviso) {
+    aviso = document.createElement('button');
+    aviso.id = 'aviso-sonido';
+    aviso.type = 'button';
+    aviso.textContent = '🔊 Toca la pantalla para activar el sonido';
+    aviso.style.cssText = 'position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:99999;padding:14px 26px;'
+      + 'font:600 20px/1.2 system-ui,sans-serif;color:#fff;background:rgba(20,20,20,.82);border:2px solid #fff;border-radius:999px;cursor:pointer;';
+    document.body.appendChild(aviso);
+  }
+  aviso.hidden = false;
+}
+
+function liberarSonido() {
+  const aviso = document.getElementById('aviso-sonido');
+  if (aviso) aviso.hidden = true;
+  const lista = [...pendientesDeSonido];
+  pendientesDeSonido.clear();
+  lista.forEach(f => { try { f(); } catch (_) {} });
+}
+document.addEventListener('pointerdown', liberarSonido, true);
+document.addEventListener('keydown', liberarSonido, true);
 
 // ==============================
 // LAYERS (VISIBILITY CONTROL)
@@ -498,6 +534,7 @@ function hideAll() {
   if (v) {
     v.pause();
     v.removeAttribute('src');
+    delete v.dataset.currentSrc;                  // si no, el mismo vídeo otra vez se daría por cargado y se quedaría parado
     v.load();
     v.style.display = 'none';
   }
@@ -542,7 +579,8 @@ function playAudio(url, loop = false, volume = 1.0) {
   _bgAudio = new Audio(url);
   _bgAudio.loop = loop;
   _bgAudio.volume = Math.max(0, Math.min(1, volume));
-  _bgAudio.play().catch(e => console.warn('[Player] Audio bloqueado por el navegador:', e));
+  const a = _bgAudio;
+  a.play().catch(() => pedirSonido(() => { if (_bgAudio === a) a.play().catch(() => {}); }));
 }
 
 function stopAudio() {
@@ -597,7 +635,7 @@ function showImage(url) {
  * @param {string} url - Video URL (absolute or relative).
  * @returns {Promise<void>}
  */
-async function showVideo(url) {
+async function showVideo(url, reiniciar = false) {
   const img = mediaImage();
   const v = mediaVideo();
   const yt = youtubeWrapper();
@@ -612,8 +650,11 @@ async function showVideo(url) {
   const fullUrl = absoluteUrl(url);
   if (!fullUrl) return;
 
-  // If already loaded, just play
+  v.loop = false;                                   // se reproduce una vez; desde la Mesa se puede volver a poner
+
+  // Ya cargado: sigue, o vuelve a empezar si la Mesa lo pide (o si ya había terminado)
   if (v.dataset.currentSrc === fullUrl) {
+    if (reiniciar || v.ended) v.currentTime = 0;
     if (v.paused) {
       try { await v.play(); } catch (_) {}
     }
@@ -633,9 +674,10 @@ async function showVideo(url) {
   try {
     await v.play();
   } catch (err) {
-    // If blocked, retry muted autoplay
+    // Sin permiso para sonar: en silencio, y con el aviso para activar el sonido
     v.muted = true;
     try { await v.play(); } catch (_) {}
+    pedirSonido(() => { if (v.dataset.currentSrc === fullUrl) { v.muted = false; v.play().catch(() => {}); } });
   }
 }
 
@@ -692,8 +734,12 @@ async function showYouTube(videoId, data = {}) {
     // Backend-configurable mute setting (defaults to true)
     const muted = (data && typeof data.muted === 'boolean') ? data.muted : true;
     try {
-      if (muted && youtubePlayer.mute) youtubePlayer.mute();
-      if (!muted && youtubePlayer.unMute) youtubePlayer.unMute();
+      if (muted) youtubePlayer.mute();
+      else if (sonidoLibre()) youtubePlayer.unMute();
+      else {                                   // aún nadie ha tocado la tele: el navegador no lo dejaría arrancar con sonido
+        youtubePlayer.mute(); youtubePlayer.playVideo();
+        pedirSonido(() => { youtubePlayer.unMute(); youtubePlayer.playVideo(); });
+      }
     } catch (_) {}
   }
 }
@@ -718,6 +764,7 @@ async function showYouTubeAudioOnly(videoId) {
   if (youtubeAudioPlayer && youtubeAudioPlayer.loadVideoById) {
     youtubeAudioPlayer.loadVideoById(videoId);
     try { if (youtubeAudioPlayer.unMute) youtubeAudioPlayer.unMute(); } catch (_) {}
+    if (!sonidoLibre()) pedirSonido(() => { try { youtubeAudioPlayer.unMute(); youtubeAudioPlayer.playVideo(); } catch (_) {} });
   }
 }
 
@@ -887,8 +934,8 @@ async function loadInitiative() {
       if (char.portrait_path) {
         const p = String(char.portrait_path).toLowerCase();
         const isVideo = p.endsWith('.mp4') || p.endsWith('.webm');
-        if (isVideo) {
-          miniAvatar = `<div class="mini-avatar mini-avatar-video"${borderStyle}>🎬</div>`;
+        if (isVideo) {                              // solo el primer fotograma: quieto, sin sonido
+          miniAvatar = `<video class="mini-avatar" src="${escapeAttr(char.portrait_path)}#t=0.1" muted playsinline preload="metadata"${borderStyle}></video>`;
         } else {
           miniAvatar = `<img class="mini-avatar" src="${escapeAttr(char.portrait_path)}" alt=""${borderStyle}>`;
         }
@@ -934,7 +981,7 @@ async function loadInitiative() {
               portraitVid.load();
 
               portraitVid.muted = true;
-              portraitVid.loop = true;
+              portraitVid.loop = false;             // una sola vez al llegar su turno; luego se queda en el último fotograma
 
               const pp = portraitVid.play();
               if (pp !== undefined) {

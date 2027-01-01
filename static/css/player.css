@@ -187,6 +187,7 @@ html, body {
   object-position: center 20%;
   transition: border-color .2s;
 }
+video.mini-avatar { display: block; flex-shrink: 0; background: #222; }
 .mini-avatar-video {
   display: flex;
   align-items: center;

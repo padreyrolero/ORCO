@@ -20,3 +20,15 @@ def delete_media(media_id: int) -> bool:
     db.session.delete(media)
     db.session.commit()
     return True
+
+
+def update_media(media_id: int, nombre: str | None = None, descripcion: str | None = None) -> PreparedMedia | None:
+    media = PreparedMedia.query.get(media_id)
+    if not media:
+        return None
+    if nombre:
+        media.nombre = nombre
+    if descripcion is not None:
+        media.descripcion = descripcion
+    db.session.commit()
+    return media

@@ -551,46 +551,23 @@ function openTab(tabId, btnEl) {
  * When switching to whiteboard, it recalculates Fabric's offsets so drawing coordinates
  * match the visible canvas position.
  *
- * @param {'whiteboard'|'markdown'} mode - Target center view.
+ * @param {'whiteboard'|'markdown'|'escenario'} mode - Target center view.
  * @returns {void}
  */
 function toggleCenterView(mode) {
-  const wb = document.getElementById('whiteboard-wrapper');
-  const md = document.getElementById('markdown-viewer-wrapper');
-  const btns = document.querySelectorAll('.center-tab-btn');
+  const vistas = {
+    whiteboard: document.getElementById('whiteboard-wrapper'),
+    markdown: document.getElementById('markdown-viewer-wrapper'),
+    escenario: document.getElementById('escenario'),
+  };
+  Object.entries(vistas).forEach(([m, el]) => el && el.classList.toggle('visible', m === mode));
 
-  const wp = document.getElementById('webpage-control-wrapper');
-  const au = document.getElementById('audioCenterWrapper');
+  if (mode === 'whiteboard' && masterCanvas) { masterCanvas.calcOffset(); resizeCanvas(); }
+  // Mientras estaba display:none no se podía medir su alto real (daría 0) — ahora que ya es visible, se recalcula.
+  if (mode === 'markdown' && window.ajustarAlturaVisorMdCentral) window.ajustarAlturaVisorMdCentral();
+  if (mode === 'escenario' && window.escenarioVisible) window.escenarioVisible();
 
-  if (mode === 'whiteboard') {
-    wb.classList.add('visible');
-    md.classList.remove('visible');
-    if (wp) wp.classList.remove('visible');
-    if (au) au.classList.remove('visible');
-    if (masterCanvas) { masterCanvas.calcOffset(); resizeCanvas(); }
-  } else if (mode === 'markdown') {
-    wb.classList.remove('visible');
-    md.classList.add('visible');
-    if (wp) wp.classList.remove('visible');
-    if (au) au.classList.remove('visible');
-    // Mientras estaba display:none no se podía medir su alto real (daría 0)
-    // — ahora que ya es visible, se recalcula el área de scroll.
-    if (window.ajustarAlturaVisorMdCentral) window.ajustarAlturaVisorMdCentral();
-  } else if (mode === 'webpage') {
-    wb.classList.remove('visible');
-    md.classList.remove('visible');
-    if (au) au.classList.remove('visible');
-    if (wp) wp.classList.add('visible');
-  } else if (mode === 'audio') {
-    wb.classList.remove('visible');
-    md.classList.remove('visible');
-    if (wp) wp.classList.remove('visible');
-    if (au) au.classList.add('visible');
-  }
-
-  btns.forEach(b => b.classList.remove('active'));
-  const activeBtn = [...btns].find(b => b.dataset.centerTab === mode);
-  if (activeBtn) activeBtn.classList.add('active');
+  document.querySelectorAll('.center-tab-btn').forEach(b => b.classList.toggle('active', b.dataset.centerTab === mode));
 }
 
 // ========== GRIMOIRE DATA LOADING ==========
@@ -2972,11 +2949,32 @@ function updateActiveTurnDisplay(char) {
     hueco.setAttribute('aria-hidden', 'true');
     container.insertBefore(hueco, name);
   }
-  if (char.portrait_path) {
+  // Retrato en vídeo: solo su primer fotograma, quieto y sin sonido
+  let vid = document.getElementById('active-turn-vid');
+  if (!vid) {
+    vid = document.createElement('video');
+    vid.id = 'active-turn-vid';
+    vid.muted = true; vid.playsInline = true; vid.preload = 'metadata';
+    vid.style.display = 'none';
+    container.insertBefore(vid, img);
+  }
+  const esVideo = char.portrait_path && /\.(mp4|webm|mov)(\?|#|$)/i.test(char.portrait_path);
+  if (esVideo) {
+    const src = char.portrait_path + '#t=0.1';
+    if (vid.getAttribute('src') !== src) vid.setAttribute('src', src);
+    vid.style.display = '';
+    img.removeAttribute('src');
+    img.style.display = 'none';
+    hueco.style.display = 'none';
+  } else if (char.portrait_path) {
+    vid.style.display = 'none';
+    vid.removeAttribute('src');
     img.src = char.portrait_path;
     img.style.display = '';
     hueco.style.display = 'none';
   } else {
+    vid.style.display = 'none';
+    vid.removeAttribute('src');
     img.removeAttribute('src');
     img.style.display = 'none';
     hueco.textContent = char.type === 'monster' ? '👹' : '👤';
@@ -4093,7 +4091,8 @@ function initAudio() {
     document.getElementById('audioDuration').textContent = fmtTime(m.total);
     if (m.pista && m.pista !== audioSelectedTrack) selectAudioTrack(m.pista);
     const ahora = document.getElementById('audioNowPlaying');
-    if (ahora) ahora.textContent = m.pista ? `${m.sonando ? '▶' : '⏸'} ${m.pista} · en el reproductor` : '';
+    if (ahora) ahora.textContent = m.pista ? `${m.sonando ? '▶' : '⏸'} ${m.pista}` : 'Sin música';
+    if (window.escenarioSonando) window.escenarioSonando(m);
     audioLoop = m.repetir; audioShuffle = m.aleatorio;
     document.getElementById('btnLoop').classList.toggle('on', audioLoop);
     document.getElementById('btnShuffle').classList.toggle('on', audioShuffle);

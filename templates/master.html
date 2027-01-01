@@ -4,6 +4,7 @@
 
 {% block head_extra %}
   <link rel="stylesheet" href="{{ url_for('static', filename='css/orco.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/escenario.css') }}?v=5">
   <style>
     /* la barra común de O.R.C.O. va fija arriba; la cabecera de la Mesa y los tres paneles se reparten el resto de la altura */
     #app{ padding-top: var(--barra); box-sizing: border-box; }
@@ -16,7 +17,7 @@
   </style>
   <script src="{{ url_for('static', filename='js/fabric.min.js') }}"></script>
   <style>
-    .center-tabs { display: grid !important; grid-template-columns: 1fr 1fr 1fr 1fr !important; gap: 8px; margin: 6px 0 10px 0; }
+    .center-tabs { display: grid !important; grid-template-columns: 1fr 1fr 1fr !important; gap: 8px; margin: 6px 0 10px 0; }
     .center-tab-btn { width: 100% !important; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
     .md-tb { font-size:10px; padding:2px 6px; background:var(--panel2,rgba(0,0,0,.3)); border:1px solid var(--line,#333); color:var(--muted,#aaa); border-radius:3px; cursor:pointer; }
     .md-tb:hover { color:var(--text,#ccc); border-color:var(--accent,#c9a84c); }
@@ -98,6 +99,19 @@
   <div class="status-bar">
     <span>{{ system.initiative_label }}: <strong id="currentTurnName">N/A</strong></span>
     <span>Ronda: <strong id="roundNumber">1</strong></span>
+    {% if herramientas.antorcha %}
+    <span class="cab-antorcha" id="torchControls" title="Antorcha">
+      <span class="cab-antorcha-i">🔥</span>
+      <input type="number" id="torchMinutes" value="60" min="1" max="999" title="Minutos" >
+      <button type="button" id="torchStart" title="Encender antorcha">Encender</button>
+      <button type="button" id="torchPause" title="Pausar" style="display:none;">⏸</button>
+      <button type="button" id="torchResume" title="Reanudar" style="display:none;">▶</button>
+      <button type="button" id="torchStop" class="danger" title="Apagar">🚫</button>
+      <button type="button" id="torchMinus" title="Quitar 5 minutos" style="display:none;">-5</button>
+      <button type="button" id="torchPlus" title="Añadir 5 minutos" style="display:none;">+5</button>
+      <span id="torchDisplay"></span>
+    </span>
+    {% endif %}
     <span class="status-indicator"></span>
     <span id="statusText">Listo</span>
     <a href="{{ biblioteca_url }}" target="_blank" class="change-system-link">📚 Biblioteca</a>
@@ -179,139 +193,147 @@
   <div class="panel">
     <h2>Escenario & Multimedia</h2>
 
-    <div class="row-tight">
-      <button data-action="pick-image" style="flex:1">🖼️ Img</button>
-      <button data-action="pick-video" style="flex:1">🎬 Vid</button>
-      <button id="selectImageBtn" style="display:none;"></button>
-      <button id="selectVideoBtn" style="display:none;"></button>
-      <button data-action="send-image">📺 Enviar</button>
-      <button data-action="send-video">▶ Play</button>
-    </div>
 
-    <div class="row-tight">
-      <input type="text" id="youtubeUrl" placeholder="URL YouTube" class="input-yt">
-      <button data-action="send-youtube">▶ YT</button>
-      <button data-action="toggle-youtube">⏯</button>
-      <button data-action="send-youtube-audio" title="Solo el audio de YouTube — no tapa lo que esté viendo el jugador (ej. la iniciativa)">🔊 Solo audio</button>
-      <button data-action="stop-youtube-audio" title="Parar el audio de YouTube de fondo">🔇</button>
-      <button id="blackoutBtn" data-action="blackout" style="background:black;">🌑</button>
-      <button data-action="clear-screen" style="background:#444;">🧹</button>
-    </div>
-
-    {% if herramientas.antorcha %}
-    <div class="row-tight" id="torchControls" style="align-items:center;">
-      <span style="font-size:16px;">🔥</span>
-      <input type="number" id="torchMinutes" value="60" min="1" max="999" title="Minutos" style="width:52px;">
-      <button type="button" id="torchStart" title="Encender antorcha">Encender</button>
-      <button type="button" id="torchPause" title="Pausar" style="display:none;">⏸</button>
-      <button type="button" id="torchResume" title="Reanudar" style="display:none;">▶</button>
-      <button type="button" id="torchStop" class="danger" title="Apagar">🚫</button>
-      <button type="button" id="torchMinus" title="Quitar 5 minutos" style="display:none;">-5</button>
-      <button type="button" id="torchPlus" title="Añadir 5 minutos" style="display:none;">+5</button>
-      <span id="torchDisplay" style="flex:1;text-align:right;font-family:'Cinzel',serif;font-size:14px;color:var(--accent,#c9a84c);"></span>
-    </div>
-    {% endif %}
 
 
     <div class="center-tabs">
       <button class="center-tab-btn" data-center-tab="whiteboard">🎨 Pizarra</button>
       <button class="center-tab-btn active" data-center-tab="markdown">📖 Campañas</button>
-      <button class="center-tab-btn" data-center-tab="webpage">🌐 Web</button>
-      <button class="center-tab-btn" data-center-tab="audio">🎵 Audio</button>
+      <button class="center-tab-btn" data-center-tab="escenario">🎬 Escenario</button>
     </div>
 
-    <div id="audioCenterWrapper" class="panel audio-section">
-      <h3>🎵 Audio Ambiente</h3>
-
-      <!-- Filtro por categoría -->
-      <div id="audioCategoryFilters" class="audio-filter-row">
-        <button class="audio-filter-btn active" data-cat="">Todas</button>
-        <button class="audio-filter-btn" data-cat="combate">Combate</button>
-        <button class="audio-filter-btn" data-cat="exploración">Explor.</button>
-        <button class="audio-filter-btn" data-cat="tensión">Tensión</button>
-        <button class="audio-filter-btn" data-cat="ciudad">Ciudad</button>
-        <button class="audio-filter-btn" data-cat="mazmorra">Mazm.</button>
-        <button class="audio-filter-btn" data-cat="descanso">Descans.</button>
-        <button class="audio-filter-btn" data-cat="sting">Sting</button>
-        <button class="audio-filter-btn" data-cat="ambiente">Ambiente</button>
-      </div>
-
-      <!-- Filtro por sistema -->
-      <div id="audioSystemFilters" class="audio-filter-row audio-filter-systems">
-        <span class="audio-filter-label">Sistema:</span>
-        <button class="audio-sys-btn active" data-sys="">Todos</button>
-        <button class="audio-sys-btn" data-sys="adnd2e">AD&D</button>
-      </div>
-
-      <!-- Lista de pistas -->
-      <div id="audioTrackList" class="audio-track-list"></div>
-
-      <!-- Controles -->
-      <div class="audio-controls">
-        <div class="audio-buttons">
-          <button class="btn" data-action="audio-play" title="Reproducir">▶</button>
-          <button class="btn" data-action="audio-pause" title="Pausar">⏸</button>
-          <button class="btn" data-action="audio-stop" title="Parar">⏹</button>
-          <button class="btn" data-action="audio-next" title="Siguiente">⏭</button>
-          <button class="btn audio-toggle-btn" id="btnLoop" data-action="audio-loop" title="Repetir pista">🔁</button>
-          <button class="btn audio-toggle-btn" id="btnShuffle" data-action="audio-shuffle" title="Aleatorio">🔀</button>
-          <button class="btn audio-toggle-btn" id="btnAutoplay" data-action="audio-autoplay" title="Autoplay al cambiar categoría">Auto▶</button>
-          <button class="btn" data-action="audio-upload" title="Subir nuevo audio">📁+</button>
+    <!-- ESCENARIO: lo que ve la mesa (Tele) y lo que se oye (Sonido), más las escenas preparadas (static/js/escenario.js) -->
+    <div id="escenario" class="esc">
+      <section class="esc-escenas" aria-label="Escenas">
+        <div class="esc-cab"><span>Escenas</span>
+          <button type="button" class="esc-mini" id="escGuardarEscena" title="Guarda como escena lo que hay ahora en la tele, el ambiente que suena y la antorcha">+ Guardar lo de ahora</button>
         </div>
-        <input type="range" id="masterVolume" min="0" max="1" step="0.05" value="0.5" class="volume-range">
-      </div>
+        <div id="escEscenas" class="esc-escenas-lista"></div>
+      </section>
 
-      <!-- Playlists -->
-      <div class="audio-playlist-bar">
-        <select id="playlistSelect" class="audio-playlist-select">
-          <option value="">— Mis playlists —</option>
-        </select>
-        <button class="btn" data-action="playlist-load" title="Cargar playlist">▶</button>
-        <button class="btn audio-toggle-btn" data-action="playlist-edit-mode" id="btnPlaylistEdit" title="Editar selección">✏️</button>
-        <button class="btn" data-action="playlist-save" title="Guardar selección como playlist">💾</button>
-        <button class="btn" data-action="playlist-delete" title="Borrar playlist seleccionada" style="color:var(--danger,#c0392b)">🗑</button>
-      </div>
-      <div id="audioNowPlaying" class="audio-now-playing"></div>
-      <div class="audio-timeline-row">
-        <span id="audioCurrentTime" class="audio-time">0:00</span>
-        <input type="range" id="audioTimeline" min="0" max="100" step="0.1" value="0" class="audio-timeline">
-        <span id="audioDuration" class="audio-time">0:00</span>
-      </div>
-      <audio id="master-audio-element"></audio>
+      <div class="esc-carriles">
+        <!-- TELE -->
+        <section class="esc-carril" aria-label="Tele">
+          <div class="esc-cab"><span>Tele · lo que ven</span>
+            <span class="esc-cab-acc">
+              <button type="button" class="esc-mini" data-action="blackout" title="Pantalla en negro">Negro</button>
+              <button type="button" class="esc-mini" data-action="clear-screen" title="Quitar lo que haya en la tele">Quitar</button>
+            </span>
+          </div>
+          <div id="escAhora" class="esc-ahora"></div>
 
-      <!-- Biblioteca de URLs de YouTube guardadas — nombre + enlace, para
-           reproducir solo el audio de fondo sin pegar la URL cada vez. -->
-      <div class="audio-yt-library" style="margin-top:10px;padding-top:8px;border-top:1px solid var(--line,#333);">
-        <h3 style="margin:0 0 6px 0;">📺 Biblioteca de YouTube</h3>
-        <div class="row-tight">
-          <input type="text" id="ytLinkNombre" placeholder="Nombre" class="search-box" style="max-width:130px;">
-          <input type="text" id="ytLinkUrl" placeholder="URL de YouTube" class="search-box">
-          <button data-action="yt-link-add">💾 Guardar</button>
-        </div>
-        <div id="ytLinkList" class="audio-track-list"></div>
-      </div>
+          <div id="escSoltar" class="esc-soltar" tabindex="0">
+            <input type="text" id="escUrl" placeholder="Pega un enlace (imagen, vídeo, YouTube, web) o suelta aquí un fichero">
+            <button type="button" class="esc-mini" id="escExplorar" aria-expanded="false" title="Ver las imágenes y vídeos que ya tienes: lo subido y la carpeta del mundo">📂 Explorar</button>
+            <button type="button" class="esc-mini" id="escSubir" title="Subir un fichero de este ordenador">Subir…</button>
 
-      <!-- Biblioteca de medios preparados — audio/vídeo/html/imagen ya
-           subidos o con URL propia, con descripción y botón de proyectar
-           directo a la pantalla de jugadores. -->
-      <div class="audio-yt-library" style="margin-top:10px;padding-top:8px;border-top:1px solid var(--line,#333);">
-        <h3 style="margin:0 0 6px 0;">🗂 Medios preparados</h3>
-        <div class="row-tight">
-          <input type="text" id="pmNombre" placeholder="Nombre" class="search-box" style="max-width:110px;">
-          <select id="pmTipo" class="search-box" style="max-width:90px;">
-            <option value="imagen">🖼 imagen</option>
-            <option value="audio">🔊 audio</option>
-            <option value="video">🎬 vídeo</option>
-            <option value="html">🌐 html</option>
-          </select>
-          <input type="text" id="pmRuta" placeholder="Ruta o URL" class="search-box">
-          <button id="pmUploadBtn" type="button" data-action="pm-upload" title="Subir archivo">📁</button>
-          <button data-action="pm-add">💾 Guardar</button>
-        </div>
-        <div class="row-tight">
-          <input type="text" id="pmDescripcion" placeholder="Descripción (opcional)" class="search-box">
-        </div>
-        <div id="pmList" class="audio-track-list"></div>
+            <div id="escExplorador" class="esc-explorador" hidden>
+              <div class="esc-exp-cab">
+                <button type="button" class="esc-chip" data-raiz="mundo" aria-pressed="true">Mundo</button>
+                <button type="button" class="esc-chip" data-raiz="subidas" aria-pressed="false">Subidas</button>
+                <nav id="escMigas" class="esc-migas" aria-label="Carpeta"></nav>
+              </div>
+              <div id="escExpLista" class="esc-exp-lista"></div>
+            </div>
+
+            <div id="escDetectado" class="esc-detectado" hidden>
+              <div class="esc-det-vista" id="escDetVista"></div>
+              <div class="esc-det-campos">
+                <span id="escDetectadoTxt" class="esc-det-tipo"></span>
+                <input type="text" id="escDetNombre" placeholder="Nombre" maxlength="150">
+                <input type="text" id="escDetDesc" placeholder="Descripción (opcional)" maxlength="500">
+                <div class="esc-det-acc">
+                  <button type="button" class="esc-mini esc-primario" id="escProyectarYa">📺 Proyectar</button>
+                  <button type="button" class="esc-mini" id="escGuardarMedio">💾 Guardar en la biblioteca</button>
+                  <button type="button" class="esc-mini" id="escDetCerrar" title="Descartar">✕</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="esc-filtros" id="escFiltros">
+            <button type="button" class="esc-chip" data-tipo="" aria-pressed="true">Todo</button>
+            <button type="button" class="esc-chip" data-tipo="imagen" aria-pressed="false">Imágenes</button>
+            <button type="button" class="esc-chip" data-tipo="video" aria-pressed="false">Vídeos</button>
+            <button type="button" class="esc-chip" data-tipo="web" aria-pressed="false">Web</button>
+            <input type="search" id="escBuscar" class="esc-buscar" placeholder="Buscar…">
+          </div>
+          <div id="escRejilla" class="esc-rejilla"></div>
+        </section>
+
+        <!-- SONIDO -->
+        <section class="esc-carril" aria-label="Sonido">
+          <div class="esc-cab"><span>Sonido · lo que oyen</span>
+            <span class="esc-cab-acc"><button type="button" class="esc-mini" data-action="audio-upload" title="Subir una pista de audio">+ Pista</button></span>
+          </div>
+
+          <div class="esc-repro">
+            <div id="audioNowPlaying" class="esc-suena">Sin música</div>
+            <div class="esc-repro-botones">
+              <button type="button" class="esc-ico" data-action="audio-play" title="Reproducir">▶</button>
+              <button type="button" class="esc-ico" data-action="audio-pause" title="Pausar">⏸</button>
+              <button type="button" class="esc-ico" data-action="audio-next" title="Siguiente">⏭</button>
+              <button type="button" class="esc-ico" data-action="audio-stop" title="Parar">⏹</button>
+              <button type="button" class="esc-ico audio-toggle-btn" id="btnLoop" data-action="audio-loop" title="Repetir pista">🔁</button>
+              <button type="button" class="esc-ico audio-toggle-btn" id="btnShuffle" data-action="audio-shuffle" title="Aleatorio">🔀</button>
+              <label class="esc-vol" title="Volumen">🔊<input type="range" id="masterVolume" min="0" max="1" step="0.05" value="0.5"></label>
+            </div>
+            <div class="esc-tiempo">
+              <span id="audioCurrentTime">0:00</span>
+              <input type="range" id="audioTimeline" min="0" max="100" step="0.1" value="0">
+              <span id="audioDuration">0:00</span>
+            </div>
+          </div>
+
+          <div class="esc-sub">Ambientes <small>un toque: pone esa música con fundido</small></div>
+          <div id="escAmbientes" class="esc-ambientes"></div>
+
+          <div class="esc-sub">Efectos <small>suenan encima de la música</small></div>
+          <div id="escEfectos" class="esc-efectos"></div>
+
+          <details class="esc-plegable" id="escPistas">
+            <summary>Pistas, etiquetas y listas</summary>
+            <div id="audioCategoryFilters" class="audio-filter-row">
+              <button class="audio-filter-btn active" data-cat="">Todas</button>
+              <button class="audio-filter-btn" data-cat="combate">Combate</button>
+              <button class="audio-filter-btn" data-cat="exploración">Explor.</button>
+              <button class="audio-filter-btn" data-cat="tensión">Tensión</button>
+              <button class="audio-filter-btn" data-cat="ciudad">Ciudad</button>
+              <button class="audio-filter-btn" data-cat="mazmorra">Mazm.</button>
+              <button class="audio-filter-btn" data-cat="descanso">Descans.</button>
+              <button class="audio-filter-btn" data-cat="sting">Efectos</button>
+              <button class="audio-filter-btn" data-cat="ambiente">Ambiente</button>
+            </div>
+            <div id="audioSystemFilters" class="audio-filter-row audio-filter-systems">
+              <span class="audio-filter-label">Sistema:</span>
+              <button class="audio-sys-btn active" data-sys="">Todos</button>
+              <button class="audio-sys-btn" data-sys="adnd2e">AD&D</button>
+            </div>
+            <div id="audioTrackList" class="audio-track-list"></div>
+            <div class="audio-playlist-bar">
+              <select id="playlistSelect" class="audio-playlist-select">
+                <option value="">— Mis listas —</option>
+              </select>
+              <button class="btn" data-action="playlist-load" title="Cargar lista">▶</button>
+              <button class="btn audio-toggle-btn" data-action="playlist-edit-mode" id="btnPlaylistEdit" title="Editar selección">✏️</button>
+              <button class="btn" data-action="playlist-save" title="Guardar selección como lista">💾</button>
+              <button class="btn" data-action="playlist-delete" title="Borrar la lista elegida" style="color:var(--danger,#c0392b)">🗑</button>
+              <button class="btn audio-toggle-btn" id="btnAutoplay" data-action="audio-autoplay" title="Empezar a sonar al cambiar de categoría">Auto▶</button>
+            </div>
+          </details>
+
+          <details class="esc-plegable" id="escYoutube">
+            <summary>YouTube (solo audio)</summary>
+            <div class="esc-fila">
+              <input type="text" id="ytLinkNombre" placeholder="Nombre" style="max-width:130px;">
+              <input type="text" id="ytLinkUrl" placeholder="URL de YouTube">
+              <button type="button" class="esc-mini" data-action="yt-link-add">Guardar</button>
+              <button type="button" class="esc-mini" data-action="stop-youtube-audio" title="Parar el audio de YouTube">Parar</button>
+            </div>
+            <div id="ytLinkList" class="audio-track-list"></div>
+          </details>
+          <audio id="master-audio-element"></audio>
+        </section>
       </div>
     </div>
 
@@ -436,31 +458,6 @@
           <rect id="wb-grid-rect" width="100%" height="100%" fill="url(#wb-pat-sq)"/>
         </svg>
       </div>
-    </div>
-
-    <div id="webpage-control-wrapper">
-      <div class="md-toolbar">
-        <input type="text" id="webpageUrl" placeholder="https://... o ruta de archivo subido" class="input-flex">
-      </div>
-      <div class="controls-row">
-        <button data-action="send-webpage" class="primary" style="flex:1">📺 Proyectar URL</button>
-        <button data-action="pick-html" style="flex:1">📄 Subir HTML local</button>
-      </div>
-      <div class="controls-row" style="margin-top:8px">
-        <button id="mapa-proyectar" class="primary" style="flex:2" title="El mapa de hexes con la niebla en la pantalla de jugadores; sigue solo al grupo">🗺️ Proyectar mapa</button>
-        <input type="text" id="mapa-grupo" placeholder="grupo (g1, g2…)" title="Vacío: el primer grupo" style="flex:1;min-width:0">
-      </div>
-      <script>
-        document.getElementById('mapa-proyectar').addEventListener('click', async () => {
-          const g = document.getElementById('mapa-grupo').value.trim();
-          const url = location.origin + '/mapa/jugadores' + (g ? '?grupo=' + encodeURIComponent(g) : '');
-          await fetch('/api/screen/show-webpage', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url }) });
-          if (typeof updateStatus === 'function') updateStatus('Mapa proyectado en la pantalla de jugadores');
-        });
-      </script>
-      <p style="font-size:11px;opacity:.5;margin:8px 0 0;">
-        Nota: muchas webs externas bloquean iframes. Para HTML propio o local siempre funciona.
-      </p>
     </div>
 
     <div id="markdown-viewer-wrapper" class="visible">
@@ -1346,8 +1343,9 @@
 {% block scripts %}
 <script src="{{ url_for('static', filename='js/orco-iconos.js') }}"></script>
 <script>orcoPintarIconos(document.querySelector('.orco-barra'));</script>
-  <script src="{{ url_for('static', filename='js/master.js') }}?v=28"></script>
+  <script src="{{ url_for('static', filename='js/master.js') }}?v=29"></script>
   <script src="{{ url_for('static', filename='js/mesa-paneles.js') }}?v=2"></script>
+  <script src="{{ url_for('static', filename='js/escenario.js') }}?v=5"></script>
   <script src="{{ url_for('static', filename='js/table_feed.js') }}?v=4" data-mode="master"></script>
   <script src="{{ url_for('static', filename='js/assistant.js') }}"></script>
   <script>

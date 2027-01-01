@@ -111,7 +111,7 @@ La pantalla para dirigir la partida. Tiene tres paneles: **Iniciativa** a la izq
 pizarra) se ensancha; pulsando la tira se despliegan. Entre cada panel lateral y el central hay un **asa** que se arrastra para cambiar
 el ancho (doble clic: el ancho de serie). Se recuerda en el navegador.
 
-**Cabecera:** el turno y la ronda; **📚 Biblioteca** (si tienes la biblioteca de PDF); **📱 Views** (las vistas para tablet);
+**Cabecera:** el turno y la ronda; la **🔥 antorcha** (una cuenta atrás en minutos para la luz, con pausa y ±5 minutos); **📚 Biblioteca** (si tienes la biblioteca de PDF); **📱 Views** (las vistas para tablet);
 **🔍 Presbicia** (letra más grande); **📊 GAC0** (en AD&D, la tabla de GAC0); y **Pantallas**, **Cargar** y **Guardar**, que guardan con un
 nombre las fichas que tengas fijadas, con su posición, para recuperarlas otro día.
 
@@ -119,8 +119,10 @@ nombre las fichas que tengas fijadas, con su posición, para recuperarlas otro d
 
 - Añade combatientes con nombre e iniciativa, o desde el grimorio (**+ Añadir** en la ficha de un monstruo, con sus PG tirados) y
   desde Jugadores (**⚔️ Iniciativa** en la tarjeta de un PJ).
-- **Siguiente ▶** y **⏪** pasan el turno; **📺 Ver** pone la iniciativa en la pantalla de jugadores; **Reset** la vacía.
+- **Siguiente ▶** y **⏪** pasan el turno; **📺 Ver** pone la iniciativa en la pantalla de jugadores; **Reset** la vacía. Los monstruos con 0 PV o menos siguen en la lista, pero su turno se salta (los PJ, nunca).
 - En cada combatiente se cambian la iniciativa y los PG; ✕ lo quita. Pulsar su nombre abre su ficha.
+- **Retratos en vídeo:** en las listas y en la ficha del turno se ve su primer fotograma, quieto. En la pantalla de iniciativa, el
+  retrato grande se reproduce **una vez** cuando le llega el turno.
 - Arriba del grimorio sale la **ficha del turno activo**: retrato, nombre, datos de combate (vida, defensa, ataque, nivel, PX) y
   características con su modificador.
 - **🏆 Calculadora de PX:** suma los PX de los monstruos derrotados y los extra (interpretación, objetivos…), los reparte entre los
@@ -131,19 +133,38 @@ nombre las fichas que tengas fijadas, con su posición, para recuperarlas otro d
 
 ### Escenario y multimedia
 
-- **🖼️ Img / 🎬 Vid:** elige una imagen o un vídeo y **📺 Enviar / ▶ Play** lo pone en la pantalla de jugadores.
-- **YouTube:** pega la dirección y **▶ YT** lo proyecta; **🔊 Solo audio** pone solo el sonido de fondo (sin tapar lo que se ve);
-  **🔇** lo para. Necesita internet.
-- **🌑** pone la pantalla de jugadores en negro; **🧹** la limpia.
-- **🔥 Antorcha:** una cuenta atrás en minutos para la luz, con pausa y ±5 minutos.
-- Pestañas:
-  - **Pizarra:** para dibujar mapas o esquemas de combate; se ve en la pantalla de jugadores.
-  - **Campañas:** leer y proyectar notas de tus campañas.
-  - **Web:** **🗺️ Proyectar mapa** pone el mapa de hexes con su niebla en la pantalla de jugadores (sigue al grupo), y también otras páginas.
-  - **Audio:** música y sonido ambiente, con filtros, listas de reproducción, aleatorio y repetir. Al darle a ▶, la música
-    suena en una ventanita propia, el **Reproductor**, que **sigue sonando aunque cambies de pantalla** (Campaña, Mapa…) y pasa sola
-    a la siguiente pista; la pestaña Audio la sigue controlando y enseña lo que suena. La primera vez, el navegador puede pedir
-    permitir ventanas emergentes de O.R.C.O., o pulsar «▶ Empezar» en el reproductor. Para pararla del todo, cierra su ventana.
+El panel central tiene tres pestañas: **Pizarra** (dibujar mapas o esquemas de combate, que se ven en la pantalla de jugadores),
+**Campañas** (leer y proyectar notas de tus campañas) y **🎬 Escenario**, donde se monta lo que ven y oyen los jugadores:
+
+- **Escenas** (arriba): una escena junta lo que hay en la tele, la música y la antorcha. Monta la escena a mano y pulsa
+  **+ Guardar lo de ahora**; luego, un clic en la escena lo pone todo a la vez (por ejemplo, «Taberna del Vado» o «Emboscada en el
+  bosque», preparadas en casa). La × la borra. Se guardan por mundo.
+- **Tele · lo que ven:**
+  - **En la tele ahora** enseña lo que está viendo la pantalla de jugadores; **Negro** la pone en negro y **Quitar** la vacía.
+  - **Pega un enlace o suelta un fichero**: reconoce si es una imagen, un vídeo, un vídeo de YouTube o una página web y abre una ficha
+    con su vista previa, **nombre** y **descripción**, para **Proyectar** ya o **Guardar en la biblioteca** y usarlo más adelante.
+    **Subir…** sube un fichero de este ordenador; si es un audio, va como pista de música.
+  - **📂 Explorar**: recorre por carpetas las imágenes y vídeos que ya tienes, los de la carpeta del **Mundo** (retratos, mapas,
+    adjuntos…) y lo **Subido** antes; al elegir uno se abre la misma ficha para proyectarlo o guardarlo con nombre.
+  - Los **vídeos se reproducen una vez** y se quedan en el último fotograma; con un vídeo o un YouTube en la tele, **↻ Volver a
+    reproducir** lo pone otra vez desde el principio (también al pulsarlo de nuevo en la biblioteca).
+  - **La biblioteca**: todo lo proyectable, con su miniatura; un clic lo pone en la tele (la que está puesta sale marcada en rojo).
+    Siempre están **Iniciativa**, **Mapa de hexes** (con la niebla; sigue al grupo, o al que escribas en «grupo») y **Pizarra**.
+    **Sonido en la tele:** los navegadores no dejan que una página suene hasta que alguien la toca. Al abrir la pantalla de
+    jugadores, toca o haz clic una vez en «Toca para iniciar la sesión». Si no se hizo, los vídeos y YouTube arrancan igual pero en
+    silencio, con el aviso «Toca la pantalla para activar el sonido»; un toque y suenan.
+    Se filtra por tipo y se busca por nombre o descripción; al pasar por encima, ✏ cambia su nombre y descripción y ✕ lo quita de la biblioteca (el fichero no se borra). YouTube necesita internet.
+- **Sonido · lo que oyen:**
+  - El **reproductor**: lo que suena, ▶ ⏸ ⏭ ⏹, repetir, aleatorio, volumen y la barra de tiempo. La música suena en una ventanita propia,
+    el **Reproductor**, que **sigue sonando aunque cambies de pantalla** (Campaña, Mapa…) y pasa sola a la siguiente pista. La primera vez,
+    el navegador puede pedir permitir ventanas emergentes de O.R.C.O., o pulsar «▶ Empezar» en el reproductor. Para pararla del todo,
+    cierra su ventana.
+  - **Ambientes**: Combate, Exploración, Tensión, Ciudad, Mazmorra, Descanso y Ambiente, con cuántas pistas tiene cada uno. Un toque
+    pone una pista de ese ambiente, y al cambiar de música la que sonaba baja y la nueva sube (fundido).
+  - **Efectos**: las pistas etiquetadas como «Efectos» salen como botones y suenan **encima** de la música, sin cortarla.
+  - **Pistas, etiquetas y listas** (plegado): todas las pistas, con filtros, la etiqueta 🏷 de cada una (de ahí salen ambientes y efectos),
+    las listas guardadas y **+ Pista** para subir música.
+  - **YouTube (solo audio)** (plegado): guarda vídeos de YouTube con un nombre para oír solo su sonido, sin tapar lo que se ve.
 
 ### Grimorio
 

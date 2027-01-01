@@ -4,7 +4,7 @@ from database.services import prepared_media_service as svc
 
 bp = Blueprint("api_prepared_media", __name__, url_prefix="/api/prepared-media")
 
-_TIPOS_VALIDOS = {"audio", "video", "html", "imagen"}
+_TIPOS_VALIDOS = {"audio", "video", "html", "imagen", "youtube"}
 
 
 def _to_dict(media) -> dict:
@@ -35,6 +35,18 @@ def add_media():
         return jsonify({"error": f"tipo debe ser uno de {sorted(_TIPOS_VALIDOS)}"}), 400
     media = svc.add_media(nombre, tipo, ruta, descripcion)
     return jsonify(_to_dict(media)), 201
+
+
+@bp.put("/<int:media_id>")
+def update_media(media_id):
+    """Cambia el nombre y/o la descripción: {nombre, descripcion}."""
+    data = request.get_json(silent=True) or {}
+    nombre = (data.get("nombre") or "").strip()[:150] or None
+    descripcion = data.get("descripcion")
+    media = svc.update_media(media_id, nombre, descripcion.strip()[:500] if isinstance(descripcion, str) else None)
+    if not media:
+        return jsonify({"error": "no existe"}), 404
+    return jsonify(_to_dict(media))
 
 
 @bp.delete("/<int:media_id>")

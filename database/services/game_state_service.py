@@ -40,54 +40,89 @@ def count_active_characters() -> int:
     return Character.query.filter_by(is_active=True, mundo=mundo_actual()).count()
 
 
+def _ordered_characters() -> list:
+    """Personajes activos en el mismo orden en que se ven en el rooster."""
+    from database.services.character_service import get_active_characters
+    from database.services.system_state_service import get_active_system_id
+    from systems.registry import get_system
+    system = get_system(get_active_system_id())
+    return get_active_characters(ascending=system.get("initiative_ascending", False))
+
+
+def _is_defeated_monster(ch: Character) -> bool:
+    """Un monstruo con 0 PV o menos sigue apareciendo en el rooster (marcado como
+    caído), pero su turno se salta. A los PJ no se les salta nunca."""
+    return ch.type_character == "monster" and (ch.health_points or 0) <= 0
+
+
 def next_turn() -> bool:
     """
-    Advances the game state to the next turn.
-    Retrieves the current game state and increments the turn counter. If the turn counter wraps around to zero, the round number is incremented. Commits the updated state to the database.
+    Advances the game state to the next turn, skipping defeated monsters.
+    Increments the turn counter; if it wraps around past the end of the roster the
+    round number is incremented. Monsters with 0 HP or less remain listed but their
+    turn is skipped. If every character is a defeated monster, it advances one step
+    as before.
     Returns:
         bool: True if the turn was successfully advanced, False if there are no active characters.
     """
     state = get_game_state()
-    total = count_active_characters()
-    if total != 0:
-        new_turn = (state.current_turn + 1) % total
-        if new_turn == 0:
-           state.round_number += 1
-        state.current_turn = new_turn
-        
-        db.session.commit()
-        change_made = True
+    chars = _ordered_characters()
+    total = len(chars)
+    if total == 0:
+        return False
+
+    idx = min(state.current_turn, total - 1)
+    first_step = None
+    for _ in range(total):
+        idx += 1
+        if idx >= total:
+            idx = 0
+            state.round_number += 1
+        if first_step is None:
+            first_step = (idx, state.round_number)
+        if not _is_defeated_monster(chars[idx]):
+            break
     else:
-        change_made = False
-    
-    return change_made
+        # Todos caídos: comportamiento clásico (un paso, sin saltar).
+        idx, state.round_number = first_step[0], first_step[1]
+    state.current_turn = idx
+    db.session.commit()
+    return True
 
 
 def prev_turn() -> bool:
     """
-    Moves the game state to the previous character's turn.
-    If the current turn is the first character and the round number is greater than one,
-    the round number is decremented. The function updates the current turn accordingly,
-    commits the change to the database, and returns True if successful. Returns False if
-    there are no active characters.
+    Moves the game state to the previous character's turn, skipping defeated monsters.
+    If it wraps from the first character to the last and the round number is greater
+    than one, the round number is decremented.
     Returns:
         bool: True if the turn was successfully moved to the previous character, False otherwise.
     """
     state = get_game_state()
-    total = count_active_characters()
-    if total != 0:
-        new_turn = (state.current_turn - 1 + total) % total
+    chars = _ordered_characters()
+    total = len(chars)
+    if total == 0:
+        return False
 
-        if state.current_turn == 0 and new_turn == (total - 1) and state.round_number > 1:
-            state.round_number -= 1
-
-        state.current_turn = new_turn
-        db.session.commit()
-        change_made = True
+    idx = min(state.current_turn, total - 1)
+    wrapped = False
+    first_step = None
+    for _ in range(total):
+        idx -= 1
+        if idx < 0:
+            idx = total - 1
+            wrapped = True
+        if first_step is None:
+            first_step = (idx, wrapped)
+        if not _is_defeated_monster(chars[idx]):
+            break
     else:
-        change_made = False
-    
-    return change_made
+        idx, wrapped = first_step
+    if wrapped and state.round_number > 1:
+        state.round_number -= 1
+    state.current_turn = idx
+    db.session.commit()
+    return True
 
 
 def touch() -> None:
